@@ -1,11 +1,22 @@
-// 단계 A 문장 규칙(spec §3.3): 메모 근거 문장 하나를 근거 메모 줄과 비교한다.
-// R1(근거 줄 없음)·R2m(숫자, 양방향 구절 짝)·R3m(금지 표현 반전)·Y7(짝 모호·짝 없는 구절)·EXC(검사 불가).
+// 단계 A 규칙(spec §3.3).
+// 문장: 메모 근거 문장 하나를 근거 메모 줄과 비교한다.
+//   R1(근거 줄 없음)·R2m(숫자, 양방향 구절 짝)·R3m(금지 표현 반전)·Y7(짝 모호·짝 없는 구절)·EXC(검사 불가).
+// 약 표 행: R4(원문 대조)·Y1(빈 칸)·Y2(범위 밖)·Y3(시간 칸)·Y4(사전에 없는 성분)·Y6(자유 용법)·EXC.
 // AI·네트워크·시간에 의존하지 않는 순수 함수이며 입력을 바꾸지 않는다.
 import type { CheckResult, Reason, Sentence } from '../domain/index.ts'
-import { phraseText } from '../phrases/index.ts'
+import type { Medication } from '../domain/medication.ts'
+import { type IngredientLookupResult, lookupIngredient, phraseText } from '../phrases/index.ts'
 import { type ClausePair, type ClausePairing, pairClauses, splitClauses } from './clauses.ts'
 import { isProhibition, type ProhibitionJudge, type ProhibitionResult } from './negation.ts'
-import { extractKo, type KoExtraction, sameByCategory } from './numbers.ts'
+import {
+  extractKo,
+  extractKoWithUnits,
+  type KoExtraction,
+  type KoUnit,
+  type KoUnitItem,
+  type NumberCategory,
+  sameByCategory,
+} from './numbers.ts'
 import { guardRule, statusOf } from './state.ts'
 
 /** 검사에 쓰는 바깥 의존성(테스트에서 바꿔 끼울 수 있다) */
@@ -14,6 +25,8 @@ export interface StageAOptions {
   readonly judge?: ProhibitionJudge
   /** 검수 문장 코드의 한국어 문장. 기본은 phraseText('ko', code) */
   readonly phraseKo?: (code: string) => string | undefined
+  /** 약 표 행의 성분 사전 조회. 기본은 번들 사전의 lookupIngredient */
+  readonly lookupIngredient?: (med: Medication) => IngredientLookupResult
 }
 
 // 사용자에게 보이는 사유 문구
@@ -24,6 +37,10 @@ const EXC_NEGATION = '금지 표현 비교 불가 (R3m)'
 const Y7_AMBIGUOUS_REASON: Reason = { rule: 'Y7', message: Y7_AMBIGUOUS }
 const Y7_UNPAIRED_REASON: Reason = { rule: 'Y7', message: Y7_UNPAIRED }
 const EXC_NUMBERS_REASON: Reason = { rule: 'EXC', message: EXC_NUMBERS }
+const EXC_NO_SOURCE_REASON: Reason = { rule: 'EXC', message: '원문 없음 — R4 검사 못 함' }
+const EXC_R4_NUMBERS_REASON: Reason = { rule: 'EXC', message: '숫자 비교 불가 (R4)' }
+const Y4_REASON: Reason = { rule: 'Y4', message: '사전에 없는 성분 — 확인 필요' }
+const Y6_REASON: Reason = { rule: 'Y6', message: '자유 용법 문장' }
 
 /** 메모 근거 문장의 비교 재료: 최종 한국어 구절·근거 메모 구절의 짝과 구절별 금지 판정 */
 interface Comparison {
@@ -211,4 +228,135 @@ function dedupe(reasons: readonly Reason[]): Reason[] {
     seen.add(key)
     return true
   })
+}
+
+// ── 약 표 행 ───────────────────────────────────────────────
+
+const isBlank = (text: string | undefined): boolean => text === undefined || text.trim() === ''
+
+// R4로 원문과 대조하는 숫자 필드, 사용자에게 보이는 칸 이름, 근거로 인정하는 원문 항목과 단위.
+// 일수는 단위 «일»(«일분» 포함)인 기간만 근거다. 기간은 환산하지 않는다(«2주»는 일수 14의 근거가 아니다, A-09)
+const R4_FIELDS = [
+  ['dose', '1회량', 'dose', undefined],
+  ['frequency', '횟수', 'count', undefined],
+  ['days', '일수', 'duration', '일'],
+] as const
+
+/** 원문 항목이 그 필드의 근거인가. 단위 없는 «기타» 숫자는 어느 필드에든 인정한다 */
+function isEvidence(item: KoUnitItem, category: NumberCategory, unit: KoUnit | undefined): boolean {
+  if (item.category === 'other') return true
+  return item.category === category && (unit === undefined || item.unit === unit)
+}
+
+// Y2 범위 표: [필드, 칸 이름, 최소, 최대, 자유 용법 약에도 적용하는가]
+const Y2_RANGES = [
+  ['frequency', '횟수', 1, 4, false],
+  ['days', '일수', 1, 90, true],
+] as const
+
+/**
+ * 약 표 행 하나의 단계 A 결과를 만든다. `index`는 `state.input.meds`의 위치다.
+ * 규칙마다 guardRule로 감싸 한 규칙이 던져도 나머지 규칙은 판정한다.
+ */
+export function checkMedA(
+  med: Medication,
+  index: number,
+  options: StageAOptions = {},
+): CheckResult {
+  const lookup = options.lookupIngredient ?? lookupIngredient
+  const reasons = dedupe([
+    ...guardRule('R4', () => r4Reasons(med)),
+    ...guardRule('Y1', () => y1Reasons(med)),
+    ...guardRule('Y2', () => y2Reasons(med)),
+    ...guardRule('Y3', () => y3Reasons(med)),
+    ...guardRule('Y4', () => y4Reasons(med, lookup)),
+    ...guardRule('Y6', () => y6Reasons(med)),
+  ])
+  return { target: { kind: 'med', index }, status: statusOf(reasons, 'med'), reasons }
+}
+
+// R4: pdf·text 행의 1회량·횟수·일수 값이 원문 숫자에 있어야 한다.
+// 의료진이 고친 필드(manualFields)는 빼고, 원문이 없으면 R4 대신 EXC(G13)
+function r4Reasons(med: Medication): Reason[] {
+  if (med.source === 'krcore') return []
+  const targets = R4_FIELDS.filter(
+    ([field]) => med[field] !== undefined && !med.manualFields.includes(field),
+  )
+  if (targets.length === 0) return []
+  if (isBlank(med.sourceText)) return [EXC_NO_SOURCE_REASON]
+
+  const { items, unparsable } = extractKoWithUnits(withLeadingZero(med.sourceText ?? ''))
+  // 시각·체온·날짜 항목은 어느 필드의 근거도 아니다
+  const missing = targets.flatMap(([field, label, category, unit]): Reason[] => {
+    const value = med[field]
+    const found = items.some(
+      (item) => isEvidence(item, category, unit) && Number(item.value) === value,
+    )
+    if (found) return []
+    return [{ rule: 'R4', message: `원문에 없는 숫자 — ${label} ${value}`, field }]
+  })
+  // 정규화 불가 숫자가 그 값일 수 있으므로 빨강을 유지하고 검사 불가도 함께 알린다
+  const exc = missing.length > 0 && unparsable.length > 0 ? [EXC_R4_NUMBERS_REASON] : []
+  return [...missing, ...exc]
+}
+
+// 줄 시작·공백 뒤의 «.5»처럼 정수부 없는 소수에 0을 붙인다(숫자 추출이 «.5»를 5로 읽지 않게).
+// «3회.5일분»처럼 다른 글자 뒤의 «.»는 구두점으로 보고 그대로 둔다
+const LEADING_DOT = /(^|\s)\.(?=\p{Nd})/gmu
+function withLeadingZero(text: string): string {
+  return text.replace(LEADING_DOT, (_match, before: string) => `${before}0.`)
+}
+
+// Y1: 정기 약은 제품명·1회량·단위·횟수·일수·시간 칸, 자유 용법 약은 제품명·용법 문장이 비면 노랑
+function y1Reasons(med: Medication): Reason[] {
+  const checks: readonly (readonly [string, boolean])[] = [
+    ['제품명', isBlank(med.productName)],
+    ...(med.irregular
+      ? ([['용법 문장', isBlank(med.freeText)]] as const)
+      : ([
+          ['1회량', med.dose === undefined],
+          ['단위', isBlank(med.unitCode)],
+          ['횟수', med.frequency === undefined],
+          ['일수', med.days === undefined],
+          ['시간 칸', med.slots.length === 0],
+        ] as const)),
+  ]
+  const missing = checks.filter(([, empty]) => empty).map(([name]) => name)
+  return missing.length > 0 ? [{ rule: 'Y1', message: `빈 칸 — ${missing.join(', ')}` }] : []
+}
+
+// Y2: 횟수 1~4 밖, 일수 1~90 밖. 자유 용법 약은 틀 밖 용법이므로 일수만 본다
+function y2Reasons(med: Medication): Reason[] {
+  return Y2_RANGES.flatMap(([field, label, min, max, forIrregular]): Reason[] => {
+    const value = med[field]
+    if (value === undefined || (med.irregular && !forIrregular)) return []
+    if (value >= min && value <= max) return []
+    return [{ rule: 'Y2', message: `${label} 범위 밖(${min}~${max}) — ${value}`, field }]
+  })
+}
+
+// Y3: 정기 약의 시간 칸 수 ≠ 횟수, 같은 칸 중복, 기본 칸 배치(slotsDefaulted)
+function y3Reasons(med: Medication): Reason[] {
+  if (med.irregular) return []
+  const names = med.slots.map((slot) => slot.slot)
+  const messages = [
+    med.frequency !== undefined && names.length !== med.frequency
+      ? `시간 칸 수(${names.length}) ≠ 횟수(${med.frequency})`
+      : undefined,
+    new Set(names).size !== names.length ? '같은 시간 칸 중복' : undefined,
+    med.slotsDefaulted === true ? '시간 칸 기본 배치 — 확인 필요' : undefined,
+  ]
+  return messages
+    .filter((message): message is string => message !== undefined)
+    .map((message): Reason => ({ rule: 'Y3', message }))
+}
+
+// Y4: 성분 사전에 없는 약
+function y4Reasons(med: Medication, lookup: (med: Medication) => IngredientLookupResult): Reason[] {
+  return lookup(med).found ? [] : [Y4_REASON]
+}
+
+// Y6: 틀에 맞지 않는 용법이라 자유 용법 문장으로 안내하는 약
+function y6Reasons(med: Medication): Reason[] {
+  return med.irregular ? [Y6_REASON] : []
 }
