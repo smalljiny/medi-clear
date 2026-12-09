@@ -1,0 +1,64 @@
+[
+  {
+    "productName": "세파클러건조시럽",
+    "ingredientCode": "J01DC04",
+    "dose": 5,
+    "unitCode": "ML",
+    "frequency": 3,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "noon",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 5,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "뮤테란과립100밀리그램",
+    "dose": 1,
+    "unitCode": "PACK",
+    "frequency": 3,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "noon",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 5,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "부루펜시럽",
+    "dose": 7,
+    "unitCode": "ML",
+    "freeText": "38.5도 이상 열이 날 때 7mL, 6시간 간격, 하루 4번까지",
+    "slots": [],
+    "irregular": true,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

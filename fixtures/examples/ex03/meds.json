@@ -1,0 +1,65 @@
+[
+  {
+    "productName": "타이레놀정500밀리그램",
+    "ingredientCode": "N02BE01",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 3,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "noon",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 5,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "무코스타정100밀리그램",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 3,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "noon",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 5,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "트리돌캡슐50밀리그램",
+    "dose": 1,
+    "unitCode": "CAP",
+    "days": 3,
+    "freeText": "통증이 심할 때 1캡슐, 하루 4번까지, 6시간 간격",
+    "slots": [],
+    "irregular": true,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]
