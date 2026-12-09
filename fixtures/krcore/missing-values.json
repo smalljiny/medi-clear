@@ -1,0 +1,331 @@
+{
+  "resourceType": "Bundle",
+  "id": "example-missing-values",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:7a2d0b13-0000-4000-8000-000000000001",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-no-dose",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationCodeableConcept": {
+          "extension": [
+            {
+              "url": "http://www.hl7korea.or.kr/fhir/krcore/StructureDefinition/krcore-medicationIngredient",
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.whocc.no/atc",
+                    "code": "N02BE01",
+                    "display": "paracetamol"
+                  }
+                ]
+              }
+            }
+          ],
+          "text": "타이레놀정500밀리그램"
+        },
+        "dosageInstruction": [
+          {
+            "text": "1일 3회 아침·점심·저녁 식후",
+            "timing": {
+              "repeat": {
+                "frequency": 3,
+                "period": 1,
+                "periodUnit": "d",
+                "when": ["PCM", "PCD", "PCV"]
+              }
+            }
+          }
+        ],
+        "dispenseRequest": {
+          "expectedSupplyDuration": {
+            "value": 3,
+            "unit": "일",
+            "system": "http://unitsofmeasure.org",
+            "code": "d"
+          }
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7a2d0b13-0000-4000-8000-000000000002",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-no-days",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationCodeableConcept": {
+          "extension": [
+            {
+              "url": "http://www.hl7korea.or.kr/fhir/krcore/StructureDefinition/krcore-medicationIngredient",
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.whocc.no/atc",
+                    "code": "C08CA01",
+                    "display": "amlodipine"
+                  }
+                ]
+              }
+            }
+          ],
+          "text": "노바스크정5밀리그램"
+        },
+        "dosageInstruction": [
+          {
+            "text": "1회 1정, 1일 1회 아침 식후",
+            "timing": {
+              "repeat": { "frequency": 1, "period": 1, "periodUnit": "d", "when": ["PCM"] }
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1,
+                  "unit": "정",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "{tbl}"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7a2d0b13-0000-4000-8000-000000000003",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-edi-only",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.hl7korea.or.kr/CodeSystem/hira-edi-medication",
+              "code": "999900031"
+            }
+          ]
+        },
+        "dosageInstruction": [
+          {
+            "text": "1회 1정, 1일 2회 아침·저녁 식후",
+            "timing": {
+              "repeat": { "frequency": 2, "period": 1, "periodUnit": "d", "when": ["PCM", "PCV"] }
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1,
+                  "unit": "정",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "{tbl}"
+                }
+              }
+            ]
+          }
+        ],
+        "dispenseRequest": {
+          "expectedSupplyDuration": {
+            "value": 7,
+            "unit": "일",
+            "system": "http://unitsofmeasure.org",
+            "code": "d"
+          }
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7a2d0b13-0000-4000-8000-000000000004",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-combination",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationCodeableConcept": {
+          "extension": [
+            {
+              "url": "http://www.hl7korea.or.kr/fhir/krcore/StructureDefinition/krcore-medicationIngredient",
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.whocc.no/atc",
+                    "code": "C08CA01",
+                    "display": "amlodipine"
+                  }
+                ]
+              }
+            },
+            {
+              "url": "http://www.hl7korea.or.kr/fhir/krcore/StructureDefinition/krcore-medicationIngredient",
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.whocc.no/atc",
+                    "code": "C10AA05",
+                    "display": "atorvastatin"
+                  }
+                ]
+              }
+            }
+          ],
+          "text": "카듀엣정5/10밀리그램"
+        },
+        "dosageInstruction": [
+          {
+            "text": "1회 1정, 1일 1회 저녁 식후",
+            "timing": {
+              "repeat": { "frequency": 1, "period": 1, "periodUnit": "d", "when": ["PCV"] }
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1,
+                  "unit": "정",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "{tbl}"
+                }
+              }
+            ]
+          }
+        ],
+        "dispenseRequest": {
+          "expectedSupplyDuration": {
+            "value": 30,
+            "unit": "일",
+            "system": "http://unitsofmeasure.org",
+            "code": "d"
+          }
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7a2d0b13-0000-4000-8000-000000000005",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-dose-range",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationCodeableConcept": {
+          "extension": [
+            {
+              "url": "http://www.hl7korea.or.kr/fhir/krcore/StructureDefinition/krcore-medicationIngredient",
+              "valueCodeableConcept": {
+                "coding": [
+                  { "system": "http://www.whocc.no/atc", "code": "M01AE01", "display": "ibuprofen" }
+                ]
+              }
+            }
+          ],
+          "text": "부루펜정400밀리그램"
+        },
+        "dosageInstruction": [
+          {
+            "timing": {
+              "repeat": { "frequency": 3, "period": 1, "periodUnit": "d", "when": ["PC"] }
+            },
+            "doseAndRate": [
+              {
+                "doseRange": {
+                  "low": {
+                    "value": 1,
+                    "unit": "정",
+                    "system": "http://unitsofmeasure.org",
+                    "code": "{tbl}"
+                  },
+                  "high": {
+                    "value": 2,
+                    "unit": "정",
+                    "system": "http://unitsofmeasure.org",
+                    "code": "{tbl}"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "dispenseRequest": {
+          "expectedSupplyDuration": {
+            "value": 5,
+            "unit": "일",
+            "system": "http://unitsofmeasure.org",
+            "code": "d"
+          }
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7a2d0b13-0000-4000-8000-000000000006",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-weekly",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationCodeableConcept": {
+          "extension": [
+            {
+              "url": "http://www.hl7korea.or.kr/fhir/krcore/StructureDefinition/krcore-medicationIngredient",
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.whocc.no/atc",
+                    "code": "H03AA01",
+                    "display": "levothyroxine"
+                  }
+                ]
+              }
+            }
+          ],
+          "text": "씬지로이드정0.1밀리그램"
+        },
+        "dosageInstruction": [
+          {
+            "text": "1회 1정, 주 2회(월·목) 아침 공복",
+            "timing": { "repeat": { "frequency": 2, "period": 1, "periodUnit": "wk" } },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1,
+                  "unit": "정",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "{tbl}"
+                }
+              }
+            ]
+          }
+        ],
+        "dispenseRequest": {
+          "expectedSupplyDuration": {
+            "value": 28,
+            "unit": "일",
+            "system": "http://unitsofmeasure.org",
+            "code": "d"
+          }
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7a2d0b13-0000-4000-8000-000000000007",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-malformed",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationCodeableConcept": { "text": "무코스타정100밀리그램" },
+        "dosageInstruction": {
+          "text": "1회 1정, 1일 3회 식후",
+          "timing": { "repeat": { "frequency": 3, "period": 1, "periodUnit": "d", "when": ["PC"] } }
+        }
+      }
+    }
+  ]
+}

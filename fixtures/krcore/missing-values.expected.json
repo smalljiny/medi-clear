@@ -1,0 +1,90 @@
+{
+  "meds": [
+    {
+      "productName": "타이레놀정500밀리그램",
+      "ingredientCode": "N02BE01",
+      "frequency": 3,
+      "slots": [
+        { "slot": "morning", "mealCode": "AFTER_MEAL" },
+        { "slot": "noon", "mealCode": "AFTER_MEAL" },
+        { "slot": "evening", "mealCode": "AFTER_MEAL" }
+      ],
+      "days": 3,
+      "irregular": false,
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    },
+    {
+      "productName": "노바스크정5밀리그램",
+      "ingredientCode": "C08CA01",
+      "dose": 1,
+      "unitCode": "TAB",
+      "frequency": 1,
+      "slots": [{ "slot": "morning", "mealCode": "AFTER_MEAL" }],
+      "irregular": false,
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    },
+    {
+      "productName": "EDI 999900031",
+      "dose": 1,
+      "unitCode": "TAB",
+      "frequency": 2,
+      "slots": [
+        { "slot": "morning", "mealCode": "AFTER_MEAL" },
+        { "slot": "evening", "mealCode": "AFTER_MEAL" }
+      ],
+      "days": 7,
+      "irregular": false,
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    },
+    {
+      "productName": "카듀엣정5/10밀리그램",
+      "dose": 1,
+      "unitCode": "TAB",
+      "frequency": 1,
+      "slots": [{ "slot": "evening", "mealCode": "AFTER_MEAL" }],
+      "days": 30,
+      "irregular": false,
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    },
+    {
+      "productName": "부루펜정400밀리그램",
+      "ingredientCode": "M01AE01",
+      "frequency": 3,
+      "slots": [],
+      "days": 5,
+      "irregular": true,
+      "freeText": "1회 1~2정, 1일마다 3회",
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    },
+    {
+      "productName": "씬지로이드정0.1밀리그램",
+      "ingredientCode": "H03AA01",
+      "dose": 1,
+      "unitCode": "TAB",
+      "slots": [],
+      "days": 28,
+      "irregular": true,
+      "freeText": "1회 1정, 주 2회(월·목) 아침 공복",
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    }
+  ],
+  "errors": [{ "index": 6, "reason": "invalidStructure" }]
+}

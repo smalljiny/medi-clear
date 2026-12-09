@@ -1,0 +1,23 @@
+{
+  "meds": [
+    {
+      "productName": "리피토정10밀리그램",
+      "ingredientCode": "C10AA05",
+      "dose": 1,
+      "unitCode": "TAB",
+      "frequency": 3,
+      "slots": [
+        { "slot": "morning", "mealCode": "AFTER_MEAL" },
+        { "slot": "noon", "mealCode": "AFTER_MEAL" },
+        { "slot": "evening", "mealCode": "AFTER_MEAL" }
+      ],
+      "days": 30,
+      "irregular": false,
+      "slotsDefaulted": true,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,50 @@
+{
+  "resourceType": "MedicationRequest",
+  "id": "example-single-codeable",
+  "status": "active",
+  "intent": "order",
+  "subject": { "reference": "Patient/example" },
+  "medicationCodeableConcept": {
+    "extension": [
+      {
+        "url": "http://www.hl7korea.or.kr/fhir/krcore/StructureDefinition/krcore-medicationIngredient",
+        "valueCodeableConcept": {
+          "coding": [
+            { "system": "http://www.whocc.no/atc", "code": "C10AA05", "display": "atorvastatin" }
+          ]
+        }
+      }
+    ],
+    "coding": [
+      {
+        "system": "http://www.hl7korea.or.kr/CodeSystem/hira-edi-medication",
+        "code": "999900021",
+        "display": "리피토정10밀리그램"
+      }
+    ]
+  },
+  "dosageInstruction": [
+    {
+      "text": "30일간 1회 1정, 1일 3회 매 식후",
+      "timing": { "repeat": { "frequency": 3, "period": 1, "periodUnit": "d", "when": ["PC"] } },
+      "doseAndRate": [
+        {
+          "doseQuantity": {
+            "value": 1,
+            "unit": "알",
+            "system": "http://unitsofmeasure.org",
+            "code": "{tbl}"
+          }
+        }
+      ]
+    }
+  ],
+  "dispenseRequest": {
+    "expectedSupplyDuration": {
+      "value": 30,
+      "unit": "일",
+      "system": "http://unitsofmeasure.org",
+      "code": "d"
+    }
+  }
+}
