@@ -85,9 +85,9 @@ function canonicalNumber(raw: string): string {
   return frac === '' ? int : `${int}.${frac}`
 }
 
-/** 시각을 HH:MM으로 맞춘다 */
-function canonicalClock(hour = '', minute = ''): string {
-  return `${hour.padStart(2, '0')}:${minute}`
+/** 시각을 HH:MM으로 맞춘다(분이 없으면 00) */
+function canonicalClock(hour = '', minute = '0'): string {
+  return `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`
 }
 
 // 한국어 단위 → 항목. 긴 단위부터 맞춘다(시간 > 시, 개월 > 월, mL > m)
@@ -128,7 +128,9 @@ function categoryAfter(rest: string): NumberCategory {
 // 한국어·외국어 토큰 정규식이 함께 쓰는 값 갈래
 const VALUE_ALTS = `(?<clock>${CLOCK})|(?<num>${ARABIC})|(?<han>${HAN_RUN})|(?<roman>${ROMAN_RUN})`
 const KO_DATE = String.raw`(?<month>\d{1,2})\s*월\s*(?<day>\d{1,2})\s*일`
-const KO_TOKEN = new RegExp(`(?<date>${KO_DATE})|${VALUE_ALTS}`, 'gu')
+// 한국어 시각(G15): «N시 M분»·«N시»(«시간»은 제외)를 HH:MM 값 하나로 센다. «M분» 단독은 숫자 갈래가 맡는다
+const KO_CLOCK = String.raw`(?<koHour>\d{1,2})\s*시(?!간)(?:\s*(?<koMinute>\d{1,2})\s*분)?`
+const KO_TOKEN = new RegExp(`(?<date>${KO_DATE})|(?<koClock>${KO_CLOCK})|${VALUE_ALTS}`, 'gu')
 const RANGE_GAP = /^\s*[~∼〜\-–]\s*$/u
 
 interface KoToken {
@@ -144,6 +146,11 @@ function koTokenOf(match: RegExpMatchArray, text: string): KoToken | string {
   const g = match.groups ?? {}
   const at = (item: KoItem): KoToken => ({ item, start, end })
   if (g.date) return at({ category: 'date', value: `${Number(g.month)}-${Number(g.day)}` })
+  if (g.koClock)
+    return at({
+      category: 'time',
+      value: canonicalClock(g.koHour, g.koMinute),
+    })
   if (g.clock) return at({ category: 'time', value: canonicalClock(g.hour, g.minute) })
   if (g.num)
     return at({
@@ -236,4 +243,30 @@ export function byCategory(items: readonly KoItem[]): Record<NumberCategory, str
       items.filter((it) => it.category === category).map((it) => it.value),
     ]),
   ) as Record<NumberCategory, string[]>
+}
+
+/**
+ * 두 (항목, 값) 목록이 항목별 값 목록(다중집합 + 등장 순서)까지 같은가(G17).
+ * 비교 전에 `base` 쪽 «기타»(단위 없음) 값을 아직 맞추지 않은 `target` 항목 중
+ * 같은 값인 첫 항목의 항목으로 바꾼다(기준 쪽 «기타»는 값만 같아도 인정, spec).
+ */
+export function sameByCategory(base: readonly KoItem[], target: readonly KoItem[]): boolean {
+  if (base.length !== target.length) return false
+  const claimed = new Set<number>()
+  const relabeled = base.map((item): KoItem => {
+    if (item.category !== 'other') return item
+    const at = target.findIndex((t, i) => !claimed.has(i) && t.value === item.value)
+    const match = target[at]
+    if (match === undefined) return item
+    claimed.add(at)
+    return { ...item, category: match.category }
+  })
+  const baseBy = byCategory(relabeled)
+  const targetBy = byCategory(target)
+  return NUMBER_CATEGORIES.every((category) => sameOrder(baseBy[category], targetBy[category]))
+}
+
+// 두 값 목록이 길이·값·순서까지 같은가
+function sameOrder(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((value, i) => value === b[i])
 }
