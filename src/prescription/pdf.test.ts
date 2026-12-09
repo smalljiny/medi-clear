@@ -97,6 +97,88 @@ describe('groupTextItems', () => {
   })
 })
 
+// 폭·높이가 있는 조각 (pdfjs 실제 조각 모양, 글자 크기 = transform[3])
+function sized(
+  str: string,
+  x: number,
+  width: number | undefined,
+  height: number | undefined,
+  size = 10,
+): PdfTextItem {
+  return { str, transform: [size, 0, 0, size, x, 0], width, height }
+}
+
+describe('groupTextItems — 조각 간격으로 잇기 (G18)', () => {
+  it.each<[string, PdfTextItem[], string]>([
+    // 글자 높이 10 → 기준 1.5
+    ['간격 0이면 공백 없이 붙인다', [sized('노', 0, 8, 10), sized('바', 8, 8, 10)], '노바'],
+    ['간격 1.49(기준 미만)면 붙인다', [sized('노', 0, 8, 10), sized('바', 9.49, 8, 10)], '노바'],
+    ['간격이 정확히 0.15배(1.5)면 공백', [sized('노', 0, 8, 10), sized('바', 9.5, 8, 10)], '노 바'],
+    [
+      '넓은 간격(낱말 사이 3)이면 공백',
+      [sized('아침', 0, 16, 10), sized('식후', 19, 16, 10)],
+      '아침 식후',
+    ],
+    [
+      '조각이 조금 겹쳐도(음수 간격) 붙인다',
+      [sized('노', 0, 8, 10), sized('바', 7.9, 8, 10)],
+      '노바',
+    ],
+    [
+      '앞 조각 width가 없으면 공백',
+      [sized('노', 0, undefined, 10), sized('바', 8, 8, 10)],
+      '노 바',
+    ],
+    [
+      'height가 없으면 transform[3]을 글자 높이로 쓴다',
+      [sized('노', 0, 8, undefined), sized('바', 9, 8, undefined)],
+      '노바',
+    ],
+    [
+      'height가 0(공백 조각 모양)이면 transform[3]을 쓴다',
+      [sized('노', 0, 8, 0), sized('바', 9, 8, 0)],
+      '노바',
+    ],
+    [
+      '글자 높이를 알 수 없으면 공백',
+      [sized('노', 0, 8, undefined, 0), sized('바', 8, 8, undefined, 0)],
+      '노 바',
+    ],
+    [
+      '두 조각 중 큰 글자 높이를 기준으로 쓴다',
+      [sized('A', 0, 8, 4, 4), sized('B', 9, 8, 10)],
+      'AB',
+    ],
+    [
+      '버려진 공백 조각을 건너뛰어도 실제 간격으로 판단한다',
+      [sized('아', 0, 8, 10), sized(' ', 8, 2.8, 0), sized('침', 10.8, 8, 10)],
+      '아 침',
+    ],
+    [
+      '조각이 품은 끝 공백은 간격이 좁아도 공백 한 칸으로 남긴다',
+      [sized('아침  ', 0, 20, 10), sized('식후', 20, 16, 10)],
+      '아침 식후',
+    ],
+    [
+      '조각이 품은 앞 공백도 공백 한 칸으로 남긴다',
+      [sized('아침', 0, 16, 10), sized(' 식후', 16, 20, 10)],
+      '아침 식후',
+    ],
+    [
+      'x 정렬 뒤에 간격을 잰다',
+      [sized('바', 8, 8, 10), sized('노', 0, 8, 10), sized('스', 16, 8, 10)],
+      '노바스',
+    ],
+    [
+      'width가 숫자가 아니면(NaN) 공백',
+      [sized('노', 0, Number.NaN, 10), sized('바', 8, 8, 10)],
+      '노 바',
+    ],
+  ])('%s', (_label, page, expected) => {
+    expect(groupTextItems([page])).toBe(expected)
+  })
+})
+
 describe('extractPdfText — 스캔 판정과 읽기 실패', () => {
   it('2쪽 문서에 공백 아닌 글자 39자 → notTextPdf', async () => {
     const loader = fakeLoader([[item('가'.repeat(20), 0, 0)], [item('나 '.repeat(19), 0, 0)]])
