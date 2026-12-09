@@ -1,0 +1,239 @@
+// 숫자 정규화와 (항목, 값) 추출 — 검사 엔진의 숫자 비교(spec §3.3)에 쓰는 순수 함수 모음
+
+/** 한국어 숫자의 항목 7종. 숫자 바로 뒤 단위로 정한다 */
+export const NUMBER_CATEGORIES = [
+  'dose',
+  'count',
+  'duration',
+  'temperature',
+  'time',
+  'date',
+  'other',
+] as const
+
+export type NumberCategory = (typeof NUMBER_CATEGORIES)[number]
+
+export interface KoItem {
+  readonly category: NumberCategory
+  readonly value: string
+}
+
+export interface KoExtraction {
+  readonly items: readonly KoItem[]
+  readonly unparsable: readonly string[]
+}
+
+export interface ValueExtraction {
+  readonly values: readonly string[]
+  readonly unparsable: readonly string[]
+}
+
+const ND = /\p{Nd}/u
+// ASCII가 아닌 Nd 숫자만 바꾼다(ASCII 숫자는 콜백을 거치지 않는다)
+const NON_ASCII_ND = /[^\P{Nd}0-9]/gu
+
+/** 숫자 글자의 값(0~9). Nd 글자는 0~9가 연속 코드 포인트 묶음이므로 연속 구간 시작에서의 거리로 센다 */
+function digitValue(char: string): number {
+  const cp = char.codePointAt(0) ?? 0
+  let start = cp
+  while (start > 0 && ND.test(String.fromCodePoint(start - 1))) start -= 1
+  return (cp - start) % 10
+}
+
+/** 모든 `\p{Nd}` 숫자를 ASCII 숫자로 바꾼다(태국·전각 등). 소수점 등 다른 글자는 그대로 둔다 */
+export function normalizeDigits(text: string): string {
+  return text.replace(NON_ASCII_ND, (char) => String(digitValue(char)))
+}
+
+const HAN_DIGITS: Readonly<Record<string, number>> = {
+  一: 1,
+  二: 2,
+  两: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+}
+
+/** 1~99 한자 숫자를 읽는다. 百·千·万·零, 로마 숫자, 틀에 맞지 않는 연속은 null(정규화 불가) */
+export function parseHanNumeral(s: string): number | null {
+  const chars = [...s]
+  const tenAt = chars.indexOf('十')
+  if (tenAt === -1) return chars.length === 1 ? (HAN_DIGITS[chars[0] ?? ''] ?? null) : null
+  if (chars.lastIndexOf('十') !== tenAt || tenAt > 1 || chars.length - tenAt > 2) return null
+  const tens = tenAt === 0 ? 1 : (HAN_DIGITS[chars[0] ?? ''] ?? null)
+  const ones = tenAt === chars.length - 1 ? 0 : (HAN_DIGITS[chars[tenAt + 1] ?? ''] ?? null)
+  if (tens === null || ones === null) return null
+  return tens * 10 + ones
+}
+
+// 아라비아 숫자: 천 단위 쉼표(1,000)·소수(38.5) 허용
+const ARABIC = String.raw`\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?`
+const CLOCK = String.raw`(?<hour>\d{1,2}):(?<minute>\d{2})(?!\d)`
+const HAN_RUN = '[零〇一二两三四五六七八九十百千万]+'
+const ROMAN_RUN = String.raw`\p{Nl}+`
+
+/** 숫자 문자열을 비교용으로 맞춘다: 쉼표·앞 0·소수 끝 0 제거 */
+function canonicalNumber(raw: string): string {
+  const plain = raw.replaceAll(',', '')
+  const [intPart = '', fracPart = ''] = plain.split('.')
+  const int = intPart.replace(/^0+(?=\d)/, '')
+  const frac = fracPart.replace(/0+$/, '')
+  return frac === '' ? int : `${int}.${frac}`
+}
+
+/** 시각을 HH:MM으로 맞춘다 */
+function canonicalClock(hour = '', minute = ''): string {
+  return `${hour.padStart(2, '0')}:${minute}`
+}
+
+// 한국어 단위 → 항목. 긴 단위부터 맞춘다(시간 > 시, 개월 > 월, mL > m)
+const KO_UNIT_LIST: readonly (readonly [string, NumberCategory])[] = [
+  ['mg', 'dose'],
+  ['ml', 'dose'],
+  ['g', 'dose'],
+  ['정', 'dose'],
+  ['알', 'dose'],
+  ['캡슐', 'dose'],
+  ['포', 'dose'],
+  ['방울', 'dose'],
+  ['회', 'count'],
+  ['번', 'count'],
+  ['일', 'duration'],
+  ['주', 'duration'],
+  ['개월', 'duration'],
+  ['시간', 'duration'],
+  ['도', 'temperature'],
+  ['°c', 'temperature'],
+  ['℃', 'temperature'],
+  ['시', 'time'],
+  ['분', 'time'],
+  // 단위 글자로 시작하지만 단위가 아닌 낱말(«38 정도» → 용량 아님). 긴 단위 우선 규칙으로 '정'보다 먼저 맞는다
+  ['정도', 'other'],
+]
+const KO_UNITS = [...KO_UNIT_LIST].sort((a, b) => b[0].length - a[0].length)
+// 단위 판정에 보는 숫자 뒤 글자 수(공백 몇 칸 + 가장 긴 단위)
+const UNIT_WINDOW = 12
+
+/** 숫자 바로 뒤 글자(공백 허용)로 항목을 정한다 */
+function categoryAfter(rest: string): NumberCategory {
+  const head = rest.trimStart().toLowerCase()
+  const hit = KO_UNITS.find(([unit]) => head.startsWith(unit))
+  return hit ? hit[1] : 'other'
+}
+
+// 한국어·외국어 토큰 정규식이 함께 쓰는 값 갈래
+const VALUE_ALTS = `(?<clock>${CLOCK})|(?<num>${ARABIC})|(?<han>${HAN_RUN})|(?<roman>${ROMAN_RUN})`
+const KO_DATE = String.raw`(?<month>\d{1,2})\s*월\s*(?<day>\d{1,2})\s*일`
+const KO_TOKEN = new RegExp(`(?<date>${KO_DATE})|${VALUE_ALTS}`, 'gu')
+const RANGE_GAP = /^\s*[~∼〜\-–]\s*$/u
+
+interface KoToken {
+  readonly item: KoItem
+  readonly start: number
+  readonly end: number
+}
+
+/** 한국어 문장의 정규식 매치 하나를 항목 토큰 또는 정규화 불가 글자로 바꾼다 */
+function koTokenOf(match: RegExpMatchArray, text: string): KoToken | string {
+  const start = match.index ?? 0
+  const end = start + match[0].length
+  const g = match.groups ?? {}
+  const at = (item: KoItem): KoToken => ({ item, start, end })
+  if (g.date) return at({ category: 'date', value: `${Number(g.month)}-${Number(g.day)}` })
+  if (g.clock) return at({ category: 'time', value: canonicalClock(g.hour, g.minute) })
+  if (g.num)
+    return at({
+      category: categoryAfter(text.slice(end, end + UNIT_WINDOW)),
+      value: canonicalNumber(g.num),
+    })
+  // 한국어 문장의 한자·로마 숫자는 항목을 정할 수 없으므로 정규화 불가로 둔다
+  return match[0]
+}
+
+/** 범위(«1~2정»)의 앞 숫자가 단위 없이 끝나면 뒤 숫자의 항목을 따른다 */
+function applyRanges(tokens: readonly KoToken[], text: string): KoItem[] {
+  return tokens.map((token, i) => {
+    const next = tokens[i + 1]
+    const isRangeHead =
+      token.item.category === 'other' && next && RANGE_GAP.test(text.slice(token.end, next.start))
+    return isRangeHead ? { ...token.item, category: next.item.category } : token.item
+  })
+}
+
+/** 한국어 문장에서 (항목, 값)을 등장 순서대로 뽑는다 */
+export function extractKo(text: string): KoExtraction {
+  const normalized = normalizeDigits(text)
+  const tokens: KoToken[] = []
+  const unparsable: string[] = []
+  for (const match of normalized.matchAll(KO_TOKEN)) {
+    const token = koTokenOf(match, normalized)
+    if (typeof token === 'string') unparsable.push(token)
+    else tokens.push(token)
+  }
+  return { items: applyRanges(tokens, normalized), unparsable }
+}
+
+// 한자 숫자를 값으로 세는 수량 단위(G10). 두 글자 단위는 첫 글자로 시작 여부만 본다
+const HAN_UNITS = ['小时', '毫克', '毫升', ...'次片粒天日周个克度点分岁包滴月号']
+// 한자 숫자+단위 글자이지만 수량이 아닌 낱말(一点 '조금', 十分 '매우')
+const HAN_NON_NUMBER_WORDS = ['一点', '十分']
+
+const VALUE_TOKEN = new RegExp(VALUE_ALTS, 'gu')
+
+type ValueOrBad = { readonly value: string } | { readonly bad: string }
+
+/** 외국어 문장의 매치 하나를 값·정규화 불가·무시(null) 중 하나로 분류한다 */
+function classifyMatch(match: RegExpMatchArray, text: string): ValueOrBad | null {
+  const g = match.groups ?? {}
+  if (g.clock) return { value: canonicalClock(g.hour, g.minute) }
+  if (g.num) return { value: canonicalNumber(g.num) }
+  if (g.roman) return { bad: g.roman }
+  const start = match.index ?? 0
+  const end = start + match[0].length
+  // 수량 단위가 뒤따르지 않는 한자(一起·一下)는 숫자가 아니다
+  if (!HAN_UNITS.some((unit) => text.startsWith(unit, end))) return null
+  if (HAN_NON_NUMBER_WORDS.some((word) => text.startsWith(word, start))) return null
+  const n = parseHanNumeral(g.han ?? '')
+  return n === null ? { bad: match[0] } : { value: String(n) }
+}
+
+/** 외국어 문장의 숫자 값을 단위 없이 등장 순서대로 뽑는다 */
+export function extractValues(text: string): ValueExtraction {
+  const normalized = normalizeDigits(text)
+  const values: string[] = []
+  const unparsable: string[] = []
+  for (const match of normalized.matchAll(VALUE_TOKEN)) {
+    const result = classifyMatch(match, normalized)
+    if (result === null) continue
+    if ('value' in result) values.push(result.value)
+    else unparsable.push(result.bad)
+  }
+  return { values, unparsable }
+}
+
+/** 두 값 목록이 순서와 무관하게 같은 다중집합인지 본다 */
+export function sameMultiset(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false
+  const counts = new Map<string, number>()
+  for (const v of a) counts.set(v, (counts.get(v) ?? 0) + 1)
+  for (const v of b) {
+    const left = counts.get(v) ?? 0
+    if (left === 0) return false
+    counts.set(v, left - 1)
+  }
+  return true
+}
+
+/** 항목별 값 목록(등장 순서). 7개 항목 키를 모두 둔다 */
+export function byCategory(items: readonly KoItem[]): Record<NumberCategory, string[]> {
+  return Object.fromEntries(
+    NUMBER_CATEGORIES.map((category) => [
+      category,
+      items.filter((it) => it.category === category).map((it) => it.value),
+    ]),
+  ) as Record<NumberCategory, string[]>
+}
