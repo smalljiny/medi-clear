@@ -157,9 +157,12 @@ function scanSentences(section: string, value: unknown): PlaceholderIssue[] {
   )
 }
 
+// 자리 표시자를 둘 수 없는 영역(문장·사전 값). 사전 값은 복용 문장과 화면에 그대로 들어간다
+const PLAIN_SECTIONS = ['education', 'fixed', 'units', 'slots', 'meals', 'departments'] as const
+
 /**
  * 언어 파일 하나의 틀마다 자리 표시자 집합이 기대 집합과 같은지 본다.
- * `education.*`·`fixed.*` 문장에 자리 표시자가 있어도 보고한다.
+ * `education`·`fixed` 문장과 `units`·`slots`·`meals`·`departments` 값에 자리 표시자가 있어도 보고한다.
  */
 export function checkExpectedPlaceholders(
   file: unknown,
@@ -177,8 +180,7 @@ export function checkExpectedPlaceholders(
     : []
   return [
     ...templateIssues,
-    ...scanSentences('education', file.education),
-    ...scanSentences('fixed', file.fixed),
+    ...PLAIN_SECTIONS.flatMap((section) => scanSentences(section, file[section])),
   ]
 }
 
@@ -231,6 +233,14 @@ function describePlaceholderIssue(issue: PlaceholderIssue): string {
     .join('; ')
 }
 
+// 파일에 적힌 언어(meta.lang)가 검사 중인 언어와 다르면 보고한다(잘못 복사한 파일 차단)
+function langMismatch(lang: Lang5, file: unknown): { path: string; message: string }[] {
+  if (!isPlainObject(file) || !isPlainObject(file.meta)) return []
+  const declared = file.meta.lang
+  if (typeof declared !== 'string' || declared === lang) return []
+  return [{ path: 'meta.lang', message: `파일 언어 불일치: meta.lang=${declared}, 기대=${lang}` }]
+}
+
 // 언어 파일 하나의 검사 결과(같은 경로 오류는 처음 것만 남긴다)
 function checkOne(
   lang: Lang5,
@@ -239,6 +249,7 @@ function checkOne(
   const parsed = LanguageFileSchema.safeParse(file)
   const found = [
     ...(parsed.success ? [] : zodIssues(parsed.error.issues)),
+    ...langMismatch(lang, file),
     ...compareToContract(file).map(({ path, kind }) => ({
       path,
       message: kind === 'missing' ? '계약에 있는 키가 없음' : '계약에 없는 키',
@@ -260,7 +271,7 @@ function checkOne(
 
 /**
  * 5개 언어 원본 객체를 언어마다 독립적으로 검사한다:
- * Zod 구조 → 계약 대비 빠진 키·추가 키 → 기대 자리 표시자 → 빈 값.
+ * Zod 구조 → 파일 언어 일치 → 계약 대비 빠진 키·추가 키 → 기대 자리 표시자 → 빈 값.
  * 오류가 난 언어만 `valid`에서 빠진다. 원본 텍스트 중복 키는 검사하지 않는다(R14).
  */
 export function checkLanguageFiles(raw: Record<Lang5, unknown>): LanguageCheckResult {

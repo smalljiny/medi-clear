@@ -10,7 +10,11 @@ const EntrySchema = z.object({
   worktree: z.string().nullable(),
 })
 
-const SnapshotSchema = z.record(z.string(), EntrySchema)
+// z.record는 JSON의 자체 키 `__proto__`를 건너뛰므로 객체 모양만 보고 항목은 키마다 검증한다
+const SnapshotObjectSchema = z.custom<Record<string, unknown>>(
+  (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+  { message: '스냅숏은 객체여야 한다' },
+)
 
 export type SnapshotEntry = z.infer<typeof EntrySchema>
 export type Snapshot = Readonly<Record<string, SnapshotEntry>>
@@ -22,8 +26,16 @@ export type Change = {
   readonly kind: ChangeKind
 }
 
+// 자체 키를 모두 보존한다(Object.fromEntries는 `__proto__`도 자체 속성으로 만든다)
 export function parseSnapshot(input: unknown): Snapshot {
-  return SnapshotSchema.parse(input)
+  const raw = SnapshotObjectSchema.parse(input)
+  return Object.fromEntries(
+    Object.keys(raw).map((path): [string, SnapshotEntry] => {
+      const entry = EntrySchema.safeParse(raw[path])
+      if (!entry.success) throw new Error(`스냅숏 항목 형식 오류: ${path}: ${entry.error.message}`)
+      return [path, entry.data]
+    }),
+  )
 }
 
 // `git hash-object`와 같은 SHA-1: "blob <길이>\0" + 내용

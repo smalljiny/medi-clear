@@ -18,6 +18,8 @@ export type FillDoseResult =
 
 interface SlotWords {
   readonly slot: string
+  /** 틀 고르기 기준(번역 문자열이 같아도 코드로 구분한다) */
+  readonly mealCode?: string
   readonly meal?: string
 }
 
@@ -36,7 +38,7 @@ function slotWords(file: LanguageFile, slots: Medication['slots']): SlotWords[] 
     if (slotWord === undefined) return undefined
     if (mealCode === undefined) return { slot: slotWord }
     const mealWord = own(file.meals, mealCode)
-    return mealWord === undefined ? undefined : { slot: slotWord, meal: mealWord }
+    return mealWord === undefined ? undefined : { slot: slotWord, mealCode, meal: mealWord }
   })
   return words.length > 0 && words.every((w): w is SlotWords => w !== undefined) ? words : undefined
 }
@@ -48,12 +50,12 @@ const PLACEHOLDER = /\{([a-z][A-Za-z0-9]*)\}/g
 const fill = (template: string, values: Lookup): string =>
   template.replace(PLACEHOLDER, (whole, name: string) => own(values, name) ?? whole)
 
-// 틀 고르기: 식사 조건 없음 → doseNoMeal, 모두 같음 → dose, 그 밖 → doseSlotMeals
+// 틀 고르기(mealCode 집합 기준): 식사 조건 없음 → doseNoMeal, 모두 같음 → dose, 그 밖 → doseSlotMeals
 function chooseTemplate(file: LanguageFile, words: readonly SlotWords[], base: Lookup): string {
   const { templates } = file
-  const meals = new Set(words.map((w) => w.meal))
-  if (meals.size === 1) {
-    const [meal] = meals
+  const mealCodes = new Set(words.map((w) => w.mealCode))
+  if (mealCodes.size === 1) {
+    const meal = words[0]?.meal
     const slots = words.map((w) => w.slot).join(templates.listSep)
     return meal === undefined
       ? fill(templates.doseNoMeal, { ...base, slots })

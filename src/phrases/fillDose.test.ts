@@ -83,6 +83,21 @@ describe('fillDoseWith — 틀 고르기', () => {
     )
   })
 
+  it('서로 다른 mealCode의 번역이 같아도 코드 기준으로 doseSlotMeals 틀을 고른다', () => {
+    const meals = { ...en.meals, BEFORE_MEAL: 'with food', AFTER_MEAL: 'with food' }
+    const fileWithSame = checked({ ...RAW, en: { ...enJson, meals } }).en
+    const m = med({
+      frequency: 2,
+      slots: [
+        { slot: 'morning', mealCode: 'BEFORE_MEAL' },
+        { slot: 'evening', mealCode: 'AFTER_MEAL' },
+      ],
+    })
+    expect(okText(fillDoseWith(fileWithSame, m))).toBe(
+      `Take 2 ${en.units.TAB} 2 times a day (${en.slots.morning} with food, ${en.slots.evening} with food) for 5 days.`,
+    )
+  })
+
   it('일부 칸만 mealCode → doseSlotMeals, 식사 조건 없는 칸은 칸 이름만', () => {
     const m = med({
       frequency: 2,

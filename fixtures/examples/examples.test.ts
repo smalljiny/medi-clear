@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+import koJson from '../../src/data/i18n/ko.json'
 import { type Medication, MedicationSchema } from '../../src/domain/medication.ts'
 import { DEPARTMENT_CODES, MEAL_CODES, UNIT_CODES } from '../../src/phrases/schema.ts'
 
@@ -207,5 +208,21 @@ describe('가명 예시 세트: index.json', () => {
 
   it('서로 다른 진료과가 4개 이상이다', () => {
     expect(new Set(index().map((e) => e.dept)).size).toBeGreaterThanOrEqual(4)
+  })
+
+  it('메모에 적힌 외래 진료과는 index.json의 dept와 같은 진료과다', () => {
+    // 진료과를 적지 않은 예시만 건너뛴다(문구가 바뀌어 대조가 조용히 빠지지 않게 고정)
+    const NO_DEPT_IN_MEMO = new Set(['ex02'])
+    const deptOf = new Map(index().map((e) => [e.id, e.dept]))
+    const compared = loadExamples().filter((ex) => !NO_DEPT_IN_MEMO.has(ex.id))
+    expect(compared).toHaveLength(9)
+    for (const ex of compared) {
+      const named = /(\S+과) 외래/.exec(ex.memo)?.[1]
+      const dept = deptOf.get(ex.id)
+      expect({ id: ex.id, dept: named }).toEqual({
+        id: ex.id,
+        dept: dept === undefined ? undefined : koJson.departments[dept],
+      })
+    }
   })
 })

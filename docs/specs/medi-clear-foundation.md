@@ -38,7 +38,7 @@
 
 ### npm 스크립트와 실행 환경
 
-Node 22.18 이상이 필요하다(`engines`, `.nvmrc`). `scripts/`와 `src/styles/{tokens,cssText}.ts`는 Node의 타입 제거로 직접 실행하므로 지울 수 있는 문법만 쓰고 import에 `.ts` 확장자를 붙인다(`erasableSyntaxOnly`, `allowImportingTsExtensions`).
+Node `^22.22.2 || ^24.15.0 || >=26.0.0`이 필요하다(`engines`, `.nvmrc`). 이 범위는 잠금 파일 의존성(`jsdom` 등)이 요구하는 범위와 같다. `scripts/`와 `src/styles/{tokens,cssText}.ts`는 Node의 타입 제거로 직접 실행하므로 지울 수 있는 문법만 쓰고 import에 `.ts` 확장자를 붙인다(`erasableSyntaxOnly`, `allowImportingTsExtensions`).
 
 | 스크립트 | 동작 |
 |----------|------|
@@ -98,7 +98,7 @@ Node 22.18 이상이 필요하다(`engines`, `.nvmrc`). `scripts/`와 `src/style
 
 | 키 | 내용 |
 |----|------|
-| `meta` | `{ lang, reviewed: boolean, sources: string[] }` (`lang`은 파일 언어, `sources`는 빈 배열 허용) |
+| `meta` | `{ lang, reviewed: boolean, sources: string[] }` (`lang`은 파일 언어이며 파일 이름의 언어와 같아야 한다, `sources`는 빈 배열 허용) |
 | `fixed` | 책자 고정 문구. 중첩 객체를 점 경로로 펼친 43개 키 (아래) |
 | `education` | 교육 문장 15개 코드 → 문장 |
 | `units` | `TAB`·`CAP`·`PACK`·`ML` → 단위 이름 (en은 단수·복수 구분 없이 `tablet(s)` 형 한 가지) |
@@ -134,7 +134,7 @@ Node 22.18 이상이 필요하다(`engines`, `.nvmrc`). `scripts/`와 `src/style
 | `slotMeal` | `slot` `meal` | `{slotMeals}`의 한 칸 (예: en `{slot} {meal}`) |
 | `listSep` | 없음 | 목록 구분자 (zh `、`, 나머지 `, `) |
 
-`education`·`fixed` 문장에는 자리 표시자를 넣지 않는다.
+`education`·`fixed` 문장과 `units`·`slots`·`meals`·`departments` 값에는 자리 표시자를 넣지 않는다(사전 값은 복용 문장과 화면에 그대로 들어간다).
 
 ### 계약 상수 (`src/phrases/schema.ts`)
 
@@ -236,7 +236,7 @@ Node 22.18 이상이 필요하다(`engines`, `.nvmrc`). `scripts/`와 `src/style
 - 언어 파일 5개와 성분명 사전을 처음 쓸 때 한 번 검증하고 결과를 보관한다. 이후 호출은 같은 결과 객체를 돌려준다.
 - 오류 항목은 `{ lang, path, message }`다. `lang`은 `"ko"|"en"|"zh"|"vi"|"th"|"ingredients"`, `path`는 점 경로(예: `templates.dose`, `fixed.help.119.name`)다. 점이 있거나 빈 키는 `["a.b"]` 형태로 표기한다.
 - 6개 부분(언어 5 + 사전)을 각각 독립적으로 검증하고 오류를 한 목록으로 모은다. 언어 오류가 먼저(ko, en, zh, vi, th 순), 사전 오류가 뒤에 온다. 한 부분이 깨져도 나머지는 정상으로 남으며, `phraseText`·`fillDose`는 깨진 언어에서만 방어 동작을 한다. 같은 `(lang, path)`의 언어 파일 오류는 하나로 합친다.
-- 언어 파일 판정 순서는 Zod 구조 → 계약 대비 빠진 키·추가 키 → 틀별 자리 표시자 집합과 형식(`education`·`fixed`의 자리 표시자 포함) → 빈 값(공백만 있는 문자열, 빈 배열, 빈 객체. `meta.sources` 빈 배열은 허용)이다. 판정 함수는 `checkLanguageFiles`(`consistency.ts`)이고 배포 전 테스트와 같다.
+- 언어 파일 판정 순서는 Zod 구조 → 파일 언어 일치(`meta.lang`이 검사 중인 언어와 다르면 `meta.lang` 오류) → 계약 대비 빠진 키·추가 키 → 틀별 자리 표시자 집합과 형식(`education`·`fixed`·`units`·`slots`·`meals`·`departments`의 자리 표시자 포함) → 빈 값(공백만 있는 문자열, 빈 배열, 빈 객체. `meta.sources` 빈 배열은 허용)이다. 판정 함수는 `checkLanguageFiles`(`consistency.ts`)이고 배포 전 테스트와 같다.
 - 사전 판정 함수는 `validateIngredients`(`dictionary.ts`)다. ATC 형식, 키와 `atc` 일치, strict 객체, 정규화 후 별칭 중복을 본다.
 - 원본 JSON 중복 키는 원본 텍스트가 필요하므로 배포 전 테스트(`findDuplicateKeys`)에서만 검사한다.
 
@@ -261,7 +261,7 @@ Node 22.18 이상이 필요하다(`engines`, `.nvmrc`). `scripts/`와 `src/style
 
 **칸 순서**: `slots` 배열 순서와 무관하게 morning → noon → evening → bedtime 순으로 쓴다.
 
-**틀 선택**: 칸들의 `mealCode` 값 집합 크기로 정한다.
+**틀 선택**: 칸들의 `mealCode` 값 집합 크기로 정한다. 번역 문자열이 아니라 코드로 비교하므로, 서로 다른 코드의 번역이 같아도 `doseSlotMeals`를 쓴다.
 
 | 조건 | 틀 |
 |------|-----|

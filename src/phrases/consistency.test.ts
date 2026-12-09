@@ -235,6 +235,16 @@ describe('checkExpectedPlaceholders', () => {
     })
   })
 
+  it.each([
+    ['units.TAB', 'tablet(s) {extra}'],
+    ['slots.morning', 'morning {x'],
+    ['meals.AFTER_MEAL', '{{meal}}'],
+    ['departments.IM', 'Internal {dept}'],
+  ])('복용 문장·화면에 들어가는 사전 값 %s의 자리 표시자도 보고한다', (path, text) => {
+    const file = set(validFile('en'), path, text)
+    expect(pathsOf(checkExpectedPlaceholders(file, EXPECTED_PLACEHOLDERS))).toEqual([path])
+  })
+
   it('문자열이 아니거나 빠진 틀, 객체가 아닌 입력은 예외 없이 건너뛴다', () => {
     const noTemplate = remove(validFile('en'), 'templates.dose')
     expect(checkExpectedPlaceholders(noTemplate, EXPECTED_PLACEHOLDERS)).toEqual([])
@@ -329,6 +339,22 @@ describe('checkLanguageFiles', () => {
     expect(langPaths(result.errors)).toEqual([{ lang, path }])
     expect(result.valid[lang]).toBeUndefined()
     for (const other of others(lang)) expect(result.valid[other]).toBeDefined()
+  })
+
+  it('en 자리에 ko 파일이 들어가면(meta.lang 불일치) en만 meta.lang으로 보고하고 valid에서 뺀다', () => {
+    const raw = { ...validFiles(), en: validFile('ko') }
+    const result = checkLanguageFiles(raw)
+    expect(langPaths(result.errors)).toEqual([{ lang: 'en', path: 'meta.lang' }])
+    expect(result.errors[0]?.message).toMatch(/en/)
+    expect(result.valid.en).toBeUndefined()
+    for (const lang of others('en')) expect(result.valid[lang]).toBeDefined()
+  })
+
+  it('en units.TAB 값에 자리 표시자가 있으면 en·units.TAB을 보고하고 valid에서 뺀다', () => {
+    const raw = { ...validFiles(), en: set(validFile('en'), 'units.TAB', 'tablet(s) {extra}') }
+    const result = checkLanguageFiles(raw)
+    expect(langPaths(result.errors)).toEqual([{ lang: 'en', path: 'units.TAB' }])
+    expect(result.valid.en).toBeUndefined()
   })
 
   it('en templates.dose에 {days} 대신 {dayz}가 있으면 en·templates.dose를 보고한다', () => {

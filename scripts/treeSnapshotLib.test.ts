@@ -103,8 +103,23 @@ describe('parseSnapshot', () => {
     expect(parseSnapshot(snap)).toEqual(snap)
   })
 
+  it('__proto__ 파일 경로도 자체 키로 보존하고 변경을 잡는다', () => {
+    const start = parseSnapshot(
+      JSON.parse('{"__proto__": {"index": "100644 aaa", "worktree": "aaa"}}'),
+    )
+    expect(Object.keys(start)).toEqual(['__proto__'])
+    const end = parseSnapshot(
+      JSON.parse('{"__proto__": {"index": "100644 aaa", "worktree": "bbb"}}'),
+    )
+    expect(diffSnapshots(start, end)).toEqual([{ path: '__proto__', kind: 'modified' }])
+    expect(diffSnapshots(start, parseSnapshot({}))).toEqual([
+      { path: '__proto__', kind: 'deleted' },
+    ])
+  })
+
   it('형식이 틀리면 예외를 던진다', () => {
-    expect(() => parseSnapshot({ 'a.txt': { index: 1 } })).toThrow()
+    expect(() => parseSnapshot({ 'a.txt': { index: 1 } })).toThrow(/a\.txt/)
     expect(() => parseSnapshot([])).toThrow()
+    expect(() => parseSnapshot(null)).toThrow()
   })
 })

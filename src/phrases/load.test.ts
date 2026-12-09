@@ -31,6 +31,16 @@ describe('validateParts', () => {
     expect(result.errors.every((issue) => issue.lang === 'ko')).toBe(true)
   })
 
+  it('en 자리에 ko 파일 → languages.en만 없고 en·meta.lang을 보고한다', () => {
+    const base = validRaw()
+    const raw = { ...base, en: structuredClone(base.ko) }
+    const result = validateParts(raw)
+    expect(langsOf(raw)).toEqual(['ko', 'th', 'vi', 'zh'])
+    expect(result.errors.map(({ lang, path }) => ({ lang, path }))).toEqual([
+      { lang: 'en', path: 'meta.lang' },
+    ])
+  })
+
   it('en에만 templates.doseX 추가 키 → languages.en만 없고 그 경로를 보고한다', () => {
     const base = validRaw()
     const raw = { ...base, en: set(base.en as Record<string, unknown>, 'templates.doseX', 'x') }
