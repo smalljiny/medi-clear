@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  PARSE_TEXT_FIELD_MAX_LENGTH,
   PARSE_TEXT_MAX_LENGTH,
+  PARSE_TEXT_MAX_ROWS,
   ParseTextRequestSchema,
   ParseTextResponseSchema,
   ParseTextRowSchema,
@@ -86,7 +88,35 @@ describe('ParseTextRowSchema', () => {
   })
 })
 
+describe('ParseTextRowSchema 길이 상한', () => {
+  it('문자열 칸 상한은 500자다', () => {
+    expect(PARSE_TEXT_FIELD_MAX_LENGTH).toBe(500)
+  })
+
+  it.each(['productName', 'doseText', 'unitText', 'frequencyText', 'daysText', 'usageText'])(
+    '%s 500자는 받고 501자는 거절한다',
+    (field) => {
+      const base = { line: 1, productName: 'a' }
+      expect(ParseTextRowSchema.safeParse({ ...base, [field]: 'a'.repeat(500) }).success).toBe(true)
+      expect(ParseTextRowSchema.safeParse({ ...base, [field]: 'a'.repeat(501) }).success).toBe(
+        false,
+      )
+    },
+  )
+})
+
 describe('ParseTextResponseSchema', () => {
+  it('행 상한은 200개다', () => {
+    expect(PARSE_TEXT_MAX_ROWS).toBe(200)
+  })
+
+  it('행 200개는 받고 201개는 거절한다', () => {
+    const rows = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({ line: index + 1, productName: 'a' }))
+    expect(ParseTextResponseSchema.safeParse({ rows: rows(200) }).success).toBe(true)
+    expect(ParseTextResponseSchema.safeParse({ rows: rows(201) }).success).toBe(false)
+  })
+
   it('행 배열을 받는다(빈 배열 포함)', () => {
     expect(ParseTextResponseSchema.safeParse({ rows: [] }).success).toBe(true)
     expect(

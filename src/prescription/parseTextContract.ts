@@ -5,6 +5,12 @@ import { z } from 'zod'
 /** 요청 글자 상한(코드 포인트 기준, 원본 스펙 §3.2 입력 상한) */
 export const PARSE_TEXT_MAX_LENGTH = 10_000
 
+/** 응답 행 수 상한. 모델 응답이 넘치면 형식 오류로 본다 */
+export const PARSE_TEXT_MAX_ROWS = 200
+
+/** 응답 행 문자열 칸 하나의 길이 상한(UTF-16 길이) */
+export const PARSE_TEXT_FIELD_MAX_LENGTH = 500
+
 /** 코드 포인트 수. 이모지 같은 보조 평면 글자를 1자로 센다 */
 function codePointLength(text: string): number {
   return Array.from(text).length
@@ -25,17 +31,17 @@ export type ParseTextRequest = z.infer<typeof ParseTextRequestSchema>
  */
 export const ParseTextRowSchema = z.object({
   line: z.number().int().min(1),
-  productName: z.string(),
-  doseText: z.string().optional(),
-  unitText: z.string().optional(),
-  frequencyText: z.string().optional(),
-  daysText: z.string().optional(),
-  usageText: z.string().optional(),
+  productName: z.string().max(PARSE_TEXT_FIELD_MAX_LENGTH),
+  doseText: z.string().max(PARSE_TEXT_FIELD_MAX_LENGTH).optional(),
+  unitText: z.string().max(PARSE_TEXT_FIELD_MAX_LENGTH).optional(),
+  frequencyText: z.string().max(PARSE_TEXT_FIELD_MAX_LENGTH).optional(),
+  daysText: z.string().max(PARSE_TEXT_FIELD_MAX_LENGTH).optional(),
+  usageText: z.string().max(PARSE_TEXT_FIELD_MAX_LENGTH).optional(),
 })
 export type ParseTextRow = z.infer<typeof ParseTextRowSchema>
 
-/** 응답 본문 `{ rows }` */
+/** 응답 본문 `{ rows }`. 행은 최대 200개 */
 export const ParseTextResponseSchema = z.object({
-  rows: z.array(ParseTextRowSchema),
+  rows: z.array(ParseTextRowSchema).max(PARSE_TEXT_MAX_ROWS),
 })
 export type ParseTextResponse = z.infer<typeof ParseTextResponseSchema>
