@@ -225,6 +225,10 @@ type ValueOrBad = { readonly value: string; readonly optional?: true } | { reado
 
 const ZH_OPTIONAL_ONE: ValueOrBad = { value: '1', optional: true }
 
+// zh 一을 선택 값으로 두는 기간 단위(G18 ②, S11에서 좁힘). «하루»·«한 달»처럼 한국어에 숫자가 없을 수 있다.
+// 一次·一片 같은 다른 단위의 一은 필수 값 1이다(«2주» ↔ «两周一次»를 놓치지 않도록)
+const ZH_OPTIONAL_ONE_UNITS = ['天', '日', '周', '个月']
+
 /** 외국어 문장의 매치 하나를 값·정규화 불가·무시(null) 중 하나로 분류한다 */
 function classifyMatch(
   match: RegExpMatchArray,
@@ -238,8 +242,7 @@ function classifyMatch(
   const start = match.index ?? 0
   const end = start + match[0].length
   const han = g.han ?? ''
-  // zh 한자 一은 선택 값이다(G18): 서수 第一은 단위가 없어도, 그 밖에는 수량 단위가 붙을 때.
-  // «하루»·«한 번»처럼 한국어에 숫자가 없을 수 있다
+  // zh 한자 一은 서수 第一과 기간 단위(一天·一日·一周·一个月)가 붙을 때만 선택 값이다(G18 ②)
   const zhOne = lang === 'zh' && han === '一'
   if (zhOne && text.startsWith('第', start - 1)) return ZH_OPTIONAL_ONE
   // 수량 단위가 뒤따르지 않는 한자(一起·一下)는 숫자가 아니다
@@ -247,7 +250,8 @@ function classifyMatch(
   if (HAN_NON_NUMBER_WORDS.some((word) => text.startsWith(word, start))) return null
   const n = parseHanNumeral(han)
   if (n === null) return { bad: match[0] }
-  return zhOne ? ZH_OPTIONAL_ONE : { value: String(n) }
+  const optionalOne = zhOne && ZH_OPTIONAL_ONE_UNITS.some((unit) => text.startsWith(unit, end))
+  return optionalOne ? ZH_OPTIONAL_ONE : { value: String(n) }
 }
 
 // vi 숫자 표기(G18): 점 뒤 정확히 세 자리는 천 단위, 쉼표 뒤 한두 자리는 소수점

@@ -148,9 +148,21 @@ describe('checkStageB — R2t 번역문 숫자(다중집합)', () => {
       expectPass(check(free('하루 3번 드세요', '一天三次'), 'zh'))
     })
 
-    it('zh «一次两片» ↔ «1회 2정» 통과(선택 값 一이 한국어 1과 짝지어진다)', () => {
+    it('zh «一次两片» ↔ «1회 2정» 통과(一次의 一은 필수 값 1로 한국어 1과 맞는다)', () => {
       expectPass(check(free('1회 2정 드세요', '一次两片'), 'zh'))
     })
+
+    it('zh «一天一次» ↔ «하루 1회» 통과(一天은 선택 값, 一次는 필수 값)', () => {
+      expectPass(check(free('하루 1회 드세요', '一天一次'), 'zh'))
+    })
+
+    // 一次의 一은 선택 값이 아니므로 역번역이 없어도(backFailed) 빨강이다
+    it.each(['ok', 'backFailed'] as const)(
+      'zh «两周一次» ↔ «2주»는 빨강이다(translateState %s)',
+      (translateState) => {
+        expectRed(check({ ...free('2주 동안 드세요', '两周一次'), translateState }, 'zh'), 'R2t')
+      },
+    )
 
     it('zh 아라비아 숫자 1이 빠지면 빨강이다', () => {
       expectRed(check(free('하루 1번 2정 드세요', '每天2片'), 'zh'), 'R2t')
