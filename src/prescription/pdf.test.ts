@@ -1,6 +1,22 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { extractPdfText, groupTextItems, type PdfLoader, type PdfTextItem } from './pdf.ts'
+import {
+  buildPdfDocumentParams,
+  defaultPdfLoader,
+  extractPdfText,
+  groupTextItems,
+  MAX_PDF_BYTES,
+  MAX_PDF_PAGES,
+  type PdfLoader,
+  type PdfTextItem,
+} from './pdf.ts'
+
+// 기본 로더가 pdfjs에 넘기는 인자를 확인하려고 pdfjs-dist를 가짜로 바꾼다(다른 테스트는 가짜 로더를 쓴다)
+const pdfjsMock = vi.hoisted(() => ({
+  getDocument: vi.fn(),
+  GlobalWorkerOptions: { workerSrc: '' },
+}))
+vi.mock('pdfjs-dist', () => pdfjsMock)
 
 // 글자 조각 하나를 만든다 (x = transform[4], y = transform[5])
 function item(str: string, x: number, y: number): PdfTextItem {
@@ -47,6 +63,27 @@ describe('extractPdfText — 파일 형식 확인', () => {
     const loader = fakeLoader([[item('x'.repeat(50), 0, 0)]])
     const result = await extractPdfText(file, loader)
     expect(result).toEqual({ ok: false, reason: 'notTextPdf' })
+    expect(loader).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['type이 빈 파일(일부 OS·끌어 놓기)', ''],
+    ['application/pdf 파일', 'application/pdf'],
+  ])('%s이고 PDF 머리가 있으면 로더까지 간다', async (_label, type) => {
+    const loader = fakeLoader([[item('가'.repeat(20), 0, 0)]])
+    const file = new File(['%PDF-1.7\nbody'], 'a.pdf', { type })
+    expect(await extractPdfText(file, loader)).toEqual({
+      ok: true,
+      text: '가'.repeat(20),
+      pageCount: 1,
+    })
+    expect(loader).toHaveBeenCalledTimes(1)
+  })
+
+  it('type이 빈 파일이라도 %PDF- 머리가 없으면 notTextPdf', async () => {
+    const loader = fakeLoader([[item('x'.repeat(50), 0, 0)]])
+    const file = new File(['hello world'], 'a', { type: '' })
+    expect(await extractPdfText(file, loader)).toEqual({ ok: false, reason: 'notTextPdf' })
     expect(loader).not.toHaveBeenCalled()
   })
 
@@ -258,5 +295,91 @@ describe('extractPdfText — 스캔 판정과 읽기 실패', () => {
       ok: false,
       reason: 'unreadable',
     })
+  })
+})
+
+describe('extractPdfText — 크기·쪽 수 상한', () => {
+  it('상한은 20MB, 50쪽이다', () => {
+    expect(MAX_PDF_BYTES).toBe(20 * 1024 * 1024)
+    expect(MAX_PDF_PAGES).toBe(50)
+  })
+
+  it('20MB를 넘는 파일은 읽지 않고 unreadable, 로더를 부르지 않는다', async () => {
+    const arrayBuffer = vi.fn()
+    const huge = {
+      type: 'application/pdf',
+      size: MAX_PDF_BYTES + 1,
+      arrayBuffer,
+    } as unknown as File
+    const loader = fakeLoader([[item('가'.repeat(20), 0, 0)]])
+    expect(await extractPdfText(huge, loader)).toEqual({ ok: false, reason: 'unreadable' })
+    expect(arrayBuffer).not.toHaveBeenCalled()
+    expect(loader).not.toHaveBeenCalled()
+  })
+
+  it('정확히 20MB인 파일은 받는다', async () => {
+    const bytes = new TextEncoder().encode('%PDF-1.7\nbody')
+    const file = {
+      type: 'application/pdf',
+      size: MAX_PDF_BYTES,
+      arrayBuffer: async () => bytes.buffer,
+    } as unknown as File
+    const loader = fakeLoader([[item('가'.repeat(20), 0, 0)]])
+    expect((await extractPdfText(file, loader)).ok).toBe(true)
+  })
+
+  it('50쪽을 넘는 문서는 앞 50쪽만 읽고 pageCount는 읽은 쪽 수(50)다', async () => {
+    const pages = Array.from({ length: MAX_PDF_PAGES + 5 }, (_, i) => [
+      item(`${i + 1}쪽`.padEnd(20, '가'), 0, 0),
+    ])
+    const getPage = vi.fn(async (n: number) => ({
+      getTextContent: async () => ({ items: pages[n - 1] ?? [] }),
+    }))
+    const loader: PdfLoader = async () => ({ numPages: pages.length, getPage })
+    const result = await extractPdfText(pdfFile(), loader)
+    expect(result.ok && result.pageCount).toBe(MAX_PDF_PAGES)
+    expect(getPage).toHaveBeenCalledTimes(MAX_PDF_PAGES)
+    expect(getPage).not.toHaveBeenCalledWith(MAX_PDF_PAGES + 1)
+  })
+})
+
+describe('기본 로더 — pdfjs 인자', () => {
+  it('buildPdfDocumentParams는 BASE_URL 아래 CMap·표준 글꼴 경로와 보안 옵션을 넣는다', () => {
+    const data = new Uint8Array([1, 2, 3])
+    expect(buildPdfDocumentParams(data, '/app/')).toEqual({
+      data,
+      cMapUrl: '/app/pdfjs/cmaps/',
+      cMapPacked: true,
+      standardFontDataUrl: '/app/pdfjs/standard_fonts/',
+      isEvalSupported: false,
+      enableXfa: false,
+    })
+  })
+
+  it('base를 주지 않으면 import.meta.env.BASE_URL을 쓴다', () => {
+    const params = buildPdfDocumentParams(new Uint8Array())
+    expect(params.cMapUrl).toBe(`${import.meta.env.BASE_URL}pdfjs/cmaps/`)
+    expect(params.standardFontDataUrl).toBe(`${import.meta.env.BASE_URL}pdfjs/standard_fonts/`)
+  })
+
+  it('defaultPdfLoader는 getDocument에 위 인자를 넘기고 워커 URL을 지정한다', async () => {
+    const doc = { numPages: 0, getPage: vi.fn() }
+    pdfjsMock.getDocument.mockReturnValueOnce({ promise: Promise.resolve(doc), destroy: vi.fn() })
+    const data = new Uint8Array([7])
+    expect(await defaultPdfLoader(data)).toBe(doc)
+    expect(pdfjsMock.getDocument).toHaveBeenCalledWith(buildPdfDocumentParams(data))
+    expect(pdfjsMock.GlobalWorkerOptions.workerSrc).not.toBe('')
+  })
+
+  it('defaultPdfLoader는 열기에 실패하면 로딩 작업을 해제하고 예외를 다시 던진다', async () => {
+    const destroy = vi.fn(async () => {
+      throw new Error('destroy failed')
+    })
+    pdfjsMock.getDocument.mockReturnValueOnce({
+      promise: Promise.reject(new Error('bad pdf')),
+      destroy,
+    })
+    await expect(defaultPdfLoader(new Uint8Array([7]))).rejects.toThrow('bad pdf')
+    expect(destroy).toHaveBeenCalledTimes(1)
   })
 })

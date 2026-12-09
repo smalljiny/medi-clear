@@ -33,12 +33,34 @@ const MIN_CHARS_PER_PAGE = 20
 // 예시 PDF(9pt)에서 낱말 안 간격은 0, 공백 글자 폭은 약 0.31배라 그 사이 값을 쓴다
 const JOIN_GAP_RATIO = 0.15
 const PDF_HEADER = '%PDF-'
+// 이보다 큰 파일은 읽지 않고 unreadable로 거절한다 (처방전은 보통 1~2쪽, 수백 KB)
+export const MAX_PDF_BYTES = 20 * 1024 * 1024
+// 이 쪽 수까지만 글자를 읽는다. 넘는 쪽은 무시하고 pageCount는 읽은 쪽 수다
+export const MAX_PDF_PAGES = 50
+// type이 비어 있는 파일(일부 OS·끌어 놓기)도 %PDF- 머리 검사로 넘긴다
+const ACCEPTED_TYPES: readonly string[] = ['', 'application/pdf']
+
+// pdfjs getDocument 인자. CMap·표준 글꼴은 빌드 때 vite.config.ts 플러그인이 `<base>pdfjs/` 아래로 복사한다.
+// 없으면 글꼴을 품지 않은 한글 CID 글꼴(Adobe-Korea1·UniKS-UCS2-H)을 글자로 옮기지 못한다
+export function buildPdfDocumentParams(
+  data: Uint8Array,
+  baseUrl: string = import.meta.env.BASE_URL,
+) {
+  return {
+    data,
+    cMapUrl: `${baseUrl}pdfjs/cmaps/`,
+    cMapPacked: true,
+    standardFontDataUrl: `${baseUrl}pdfjs/standard_fonts/`,
+    isEvalSupported: false,
+    enableXfa: false,
+  }
+}
 
 // 기본 로더: pdfjs-dist를 처음 쓸 때만 불러오고 워커는 Vite가 만든 URL로 지정한다
 export const defaultPdfLoader: PdfLoader = async (data) => {
   const pdfjs = await import('pdfjs-dist')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
-  const loadingTask = pdfjs.getDocument({ data })
+  const loadingTask = pdfjs.getDocument(buildPdfDocumentParams(data))
   try {
     return await loadingTask.promise
   } catch (error) {
@@ -124,7 +146,8 @@ function hasPdfHeader(bytes: Uint8Array): boolean {
 
 async function readPages(doc: PdfDocumentLike): Promise<PdfTextItem[][]> {
   const pages: PdfTextItem[][] = []
-  for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
+  const lastPage = Math.min(doc.numPages, MAX_PDF_PAGES)
+  for (let pageNumber = 1; pageNumber <= lastPage; pageNumber += 1) {
     const page = await doc.getPage(pageNumber)
     const content = await page.getTextContent()
     pages.push(content.items.filter(isTextItem))
@@ -137,7 +160,8 @@ export async function extractPdfText(
   file: File,
   loader: PdfLoader = defaultPdfLoader,
 ): Promise<ExtractPdfTextResult> {
-  if (file.type !== 'application/pdf') return { ok: false, reason: 'notTextPdf' }
+  if (!ACCEPTED_TYPES.includes(file.type)) return { ok: false, reason: 'notTextPdf' }
+  if (file.size > MAX_PDF_BYTES) return { ok: false, reason: 'unreadable' }
   let doc: PdfDocumentLike | undefined
   try {
     const bytes = new Uint8Array(await file.arrayBuffer())
