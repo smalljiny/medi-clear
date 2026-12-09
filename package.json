@@ -11,7 +11,8 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "lint": "biome check .",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "tokens:css": "node scripts/gen-tokens-css.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -7,7 +7,15 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/dist", "!**/coverage", "!**/node_modules", "!**/docs", "!**/references"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/coverage",
+      "!**/node_modules",
+      "!**/docs",
+      "!**/references",
+      "!src/styles/tokens.css"
+    ]
   },
   "formatter": {
     "enabled": true,
