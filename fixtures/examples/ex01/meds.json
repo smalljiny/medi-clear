@@ -1,0 +1,36 @@
+[
+  {
+    "productName": "노바스크정5밀리그램",
+    "ingredientCode": "C08CA01",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "morning"
+      }
+    ],
+    "days": 14,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "리피토정10밀리그램",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 14,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "productName": "플라빅스정75밀리그램",
+    "ingredientCode": "B01AC04",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 28,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "리피토정20밀리그램",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "bedtime"
+      }
+    ],
+    "days": 28,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]
