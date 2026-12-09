@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "lang": "zh",
+    "reviewed": false,
+    "sources": [
+      "AHRQ — Universal Medication Schedule (UMS) standardized prescription label instructions, Chinese translation",
+      "California State Board of Pharmacy — Translated patient-centered prescription label directions (16 CCR §1707.5), Chinese"
+    ]
+  },
+  "fixed": {
+    "chapters": {
+      "cover": "出院指导",
+      "myMeds": "我的药",
+      "myCondition": "我的病情",
+      "todoDont": "要做的事 · 不要做的事",
+      "callIf": "出现这些情况时请联系",
+      "nextVisit": "下次就诊",
+      "record": "记录表",
+      "help": "求助电话",
+      "questions": "我的问题",
+      "emergency": "急救卡"
+    },
+    "disclaimer": "本指导已由医护人员确认，不能代替医护人员的咨询。",
+    "aiBadge": "AI 翻译",
+    "aiNote": "标有 AI 翻译的句子已回译成韩语并由医护人员确认。",
+    "scanQr": "扫描二维码，可在手机上再次查看。",
+    "langName": "中文",
+    "record": {
+      "date": "日期",
+      "temperature": "体温",
+      "pain": "疼痛（0–10）",
+      "dose": "已服药"
+    },
+    "help": {
+      "1345": {
+        "name": "外国人综合服务中心 1345",
+        "hours": "工作日 9:00–22:00"
+      },
+      "danuri": {
+        "name": "Danuri 呼叫中心 1577-1366",
+        "hours": "24 小时（三方通话翻译）"
+      },
+      "119": {
+        "name": "119 急救",
+        "hours": "24 小时"
+      }
+    },
+    "questions": {
+      "q1": "我的主要问题是什么？",
+      "q2": "我需要做什么？",
+      "q3": "为什么这样做对我很重要？"
+    },
+    "emergency": {
+      "procedures": "做过的手术或操作",
+      "meds": "正在服用的药",
+      "allergies": "过敏",
+      "wardPhone": "病房电话"
+    },
+    "menu": {
+      "review": "查看指导",
+      "question": "写问题",
+      "callIf": "什么时候联系？",
+      "nextVisitMeds": "下次就诊 · 药",
+      "emergency": "急救卡",
+      "help": "求助电话"
+    },
+    "patient": {
+      "errorReissue": "链接无效。请向医院重新领取二维码。",
+      "offline": "请连接网络后重试。",
+      "toKorean": "用韩语显示",
+      "addCalendar": "添加到日历",
+      "calendarTitle": "医院就诊"
+    }
+  },
+  "education": {
+    "SWALLOW_WHOLE": "药物须整个吞服，不要咀嚼、压碎或掰开。",
+    "WITH_WATER": "用一整杯水送服。",
+    "MISSED_DOSE": "如果漏服，想起后立即服用。如果快到下次服药时间，就跳过漏服的这一次。不要一次服用两倍剂量。",
+    "NO_ALCOHOL": "服用此药期间不要饮酒。",
+    "NO_DRIVING": "此药可能引起嗜睡。不要开车或操作机器。",
+    "NO_GRAPEFRUIT": "服用此药期间不要吃西柚或喝西柚汁。",
+    "GAP_DAIRY": "此药与牛奶或乳制品之间要间隔 2 小时服用。",
+    "NO_STOP": "未经医生同意，不要停药。",
+    "FINISH_ANTIBIOTIC": "即使感觉好转，也要把抗生素按处方全部服完。",
+    "SEEK_CARE_NOW": "如果呼吸困难、胸痛或意识模糊，请立即拨打 119。",
+    "DIZZY_SIT": "如果感到头晕，请立即坐下或躺下。",
+    "CALL_IF_RASH": "如果出现皮疹或瘙痒，请联系医院。",
+    "STORE_ROOM": "在室温下保存，避免光照和潮湿。",
+    "STORE_FRIDGE": "此药请冷藏保存（2–8°C）。",
+    "AWAY_CHILDREN": "将所有药物放在儿童够不到的地方。"
+  },
+  "units": {
+    "TAB": "片",
+    "CAP": "粒",
+    "PACK": "包",
+    "ML": "毫升"
+  },
+  "slots": {
+    "morning": "早上",
+    "noon": "中午",
+    "evening": "晚上",
+    "bedtime": "睡前"
+  },
+  "meals": {
+    "BEFORE_MEAL": "饭前",
+    "WITH_MEAL": "随餐",
+    "AFTER_MEAL": "饭后",
+    "EMPTY_STOMACH": "空腹"
+  },
+  "departments": {
+    "IM": "内科",
+    "GS": "外科",
+    "OS": "骨科",
+    "OG": "妇产科",
+    "PED": "儿科",
+    "NS": "神经外科",
+    "URO": "泌尿外科",
+    "CS": "心胸外科"
+  },
+  "templates": {
+    "dose": "每次 {dose} {unit}，每天 {freq} 次（{slots}，{meal}），共 {days} 天。",
+    "doseSlotMeals": "每次 {dose} {unit}，每天 {freq} 次（{slotMeals}），共 {days} 天。",
+    "doseNoMeal": "每次 {dose} {unit}，每天 {freq} 次（{slots}），共 {days} 天。",
+    "slotMeal": "{slot}{meal}",
+    "listSep": "、"
+  }
+}
