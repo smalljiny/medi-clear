@@ -100,3 +100,15 @@ const bundledJudge = createProhibitionJudge(negationJson)
 export function isProhibition(clause: string): ProhibitionResult {
   return bundledJudge(clause)
 }
+
+/** 구절별 판정 결과를 기억하는 판정 함수(던지면 기억하지 않고 그대로 던진다) */
+export function cachedJudge(judge: ProhibitionJudge): ProhibitionJudge {
+  const cache = new Map<string, ProhibitionResult>()
+  return (clause) => {
+    const hit = cache.get(clause)
+    if (hit !== undefined) return hit
+    const result = judge(clause)
+    cache.set(clause, result)
+    return result
+  }
+}

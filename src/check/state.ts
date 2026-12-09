@@ -126,10 +126,48 @@ export function syncSentences(
 }
 
 // 규칙 판정이 던지면 조용히 통과시키지 않고 EXC 노랑 사유 하나로 바꾼다(spec §3.3 EXC)
-export function guardRule(rule: RuleId, fn: () => Reason[]): Reason[] {
+// field를 주면 EXC 사유에도 단다(단계 B가 다시 부를 때 자기 사유를 지울 수 있게, G5)
+export function guardRule(rule: RuleId, fn: () => Reason[], field?: string): Reason[] {
   try {
     return fn()
   } catch {
-    return [{ rule: 'EXC', message: `검사 중 예외 (${rule})` }]
+    const reason: Reason = { rule: 'EXC', message: `검사 중 예외 (${rule})` }
+    return [field === undefined ? reason : { ...reason, field }]
+  }
+}
+
+/** 같은 규칙·문구·필드의 사유는 하나만 남긴다(등장 순서 유지) */
+export function dedupeReasons(reasons: readonly Reason[]): Reason[] {
+  const seen = new Set<string>()
+  return reasons.filter((reason) => {
+    const key = `${reason.rule}\u0000${reason.message}\u0000${reason.field ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+/** 없거나 공백만 있는 글인가 */
+export function isBlank(text: string | undefined): text is undefined {
+  return text === undefined || text.trim() === ''
+}
+
+type Outcome<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: unknown }
+
+/** 처음 부를 때 한 번만 계산하고 값 또는 던진 오류를 기억한다(이후 호출은 같은 값을 돌려주거나 같은 오류를 던진다) */
+export function memoize<T>(fn: () => T): () => T {
+  let outcome: Outcome<T> | undefined
+  return () => {
+    if (outcome === undefined) {
+      try {
+        outcome = { ok: true, value: fn() }
+      } catch (error) {
+        outcome = { ok: false, error }
+      }
+    }
+    if (!outcome.ok) throw outcome.error
+    return outcome.value
   }
 }

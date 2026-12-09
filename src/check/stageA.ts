@@ -7,17 +7,30 @@ import type { CheckResult, Reason, Sentence } from '../domain/index.ts'
 import type { Medication } from '../domain/medication.ts'
 import { type IngredientLookupResult, lookupIngredient, phraseText } from '../phrases/index.ts'
 import { type ClausePair, type ClausePairing, pairClauses, splitClauses } from './clauses.ts'
-import { isProhibition, type ProhibitionJudge, type ProhibitionResult } from './negation.ts'
+import {
+  cachedJudge,
+  isProhibition,
+  type ProhibitionJudge,
+  type ProhibitionResult,
+} from './negation.ts'
 import {
   extractKo,
   extractKoWithUnits,
-  type KoExtraction,
+  hasNumbers,
   type KoUnit,
   type KoUnitItem,
   type NumberCategory,
   sameByCategory,
 } from './numbers.ts'
-import { type CheckState, guardRule, statusOf, syncSentences } from './state.ts'
+import {
+  type CheckState,
+  dedupeReasons as dedupe,
+  guardRule,
+  isBlank,
+  memoize,
+  statusOf,
+  syncSentences,
+} from './state.ts'
 
 /** 검사에 쓰는 바깥 의존성(테스트에서 바꿔 끼울 수 있다) */
 export interface StageAOptions {
@@ -152,38 +165,6 @@ function memoReasons(sentence: Sentence, memo: string, options: StageAOptions): 
   ])
 }
 
-// 구절별 판정 결과를 기억하는 판정 함수(던지면 기억하지 않고 그대로 던진다)
-function cachedJudge(judge: ProhibitionJudge): ProhibitionJudge {
-  const cache = new Map<string, ProhibitionResult>()
-  return (clause) => {
-    const hit = cache.get(clause)
-    if (hit !== undefined) return hit
-    const result = judge(clause)
-    cache.set(clause, result)
-    return result
-  }
-}
-
-type Outcome<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: unknown }
-
-// 처음 부를 때 한 번만 계산하고 값 또는 던진 오류를 기억한다(이후 호출은 같은 값을 돌려주거나 같은 오류를 던진다)
-function memoize<T>(fn: () => T): () => T {
-  let outcome: Outcome<T> | undefined
-  return () => {
-    if (outcome === undefined) {
-      try {
-        outcome = { ok: true, value: fn() }
-      } catch (error) {
-        outcome = { ok: false, error }
-      }
-    }
-    if (!outcome.ok) throw outcome.error
-    return outcome.value
-  }
-}
-
 /** 검사할 최종 한국어(G3): 코드로 치환된 검수 문장은 코드의 한국어 문장, 없으면 sentence.ko */
 function finalKo(sentence: Sentence, options: StageAOptions): string {
   if (sentence.kind !== 'phrase' || sentence.code === undefined) return sentence.ko
@@ -215,11 +196,6 @@ function r2mReasons({ pairing }: Comparison): Reason[] {
     ]
   })
   return [...fromPairs, ...fromUnpaired]
-}
-
-// 숫자(정규화 불가 포함)가 하나라도 있는가
-function hasNumbers({ items, unparsable }: KoExtraction): boolean {
-  return items.length > 0 || unparsable.length > 0
 }
 
 function unparsableReasons(unparsable: readonly string[]): Reason[] {
@@ -274,20 +250,7 @@ function isPlainClause(clause: string, judged: ProhibitionResult): boolean {
   return judged.kind === 'allowed' && !hasNumbers(extractKo(clause))
 }
 
-// 같은 규칙·문구의 사유는 하나만 남긴다(등장 순서 유지)
-function dedupe(reasons: readonly Reason[]): Reason[] {
-  const seen = new Set<string>()
-  return reasons.filter((reason) => {
-    const key = `${reason.rule}\u0000${reason.message}`
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
-
 // ── 약 표 행 ───────────────────────────────────────────────
-
-const isBlank = (text: string | undefined): boolean => text === undefined || text.trim() === ''
 
 // R4로 원문과 대조하는 숫자 필드, 사용자에게 보이는 칸 이름, 근거로 인정하는 원문 항목과 단위.
 // 일수는 단위 «일»(«일분» 포함)인 기간만 근거다. 기간은 환산하지 않는다(«2주»는 일수 14의 근거가 아니다, A-09)
