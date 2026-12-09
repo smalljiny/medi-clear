@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { type CheckState, CheckStateSchema } from '../../src/check/index.ts'
+import { statusOf } from '../../src/check/state.ts'
 import { type CheckTarget, CheckTargetSchema } from '../../src/domain/check.ts'
 import { RuleIdSchema } from '../../src/domain/common.ts'
 import { CLEAN_IDS, EXAMPLES_DIR, loadClean, readJson, runAll } from './checkFixtures.ts'
@@ -91,6 +92,13 @@ describe('오류 주입 판: 파일별', () => {
       const label = `${targetKey(target)} ${rule}`
       expect(result?.status, label).toBe('red')
       expect(result?.reasons.map((r) => r.rule) ?? [], label).toContain(rule)
+      // neg 사례는 금지 반전만 확인한다: 대상의 빨강 사유는 R3m·R3b뿐(숫자 오류가 섞이지 않는다)
+      if (c.category === 'neg') {
+        const redRules = (result?.reasons ?? [])
+          .filter((reason) => statusOf([reason], 'free') === 'red')
+          .map((reason) => reason.rule)
+        for (const red of redRules) expect(['R3m', 'R3b'], `${label} ${red}`).toContain(red)
+      }
     }
 
     // 기대한 대상 외에는 빨강이 없다(주입이 아닌 다른 이유로 빨강이 생기지 않았다)
@@ -137,5 +145,26 @@ describe('오류 주입 판: 범주 구성', () => {
     )
     expect(rules.length).toBeGreaterThan(0)
     for (const rule of rules) expect(['R2m', 'R2t', 'R2b']).toContain(rule)
+  })
+
+  it('neg 범주가 10개 이상이고 세부 유형(정리 단계 반전·지시별 역번역 반전)이 각각 4개 이상이다', () => {
+    expect(stats((c) => c.category === 'neg').count).toBeGreaterThanOrEqual(10)
+    for (const subtype of SUBTYPES.filter((s) => s.startsWith('neg-'))) {
+      expect(stats((c) => c.subtype === subtype).count, subtype).toBeGreaterThanOrEqual(4)
+    }
+  })
+
+  it('neg 범주의 기대 규칙은 세부 유형에 맞는 금지 규칙(neg-memo → R3m, neg-back → R3b)이다', () => {
+    for (const c of CASES.filter((c) => c.category === 'neg')) {
+      const want = c.subtype === 'neg-memo' ? 'R3m' : 'R3b'
+      for (const { rule } of loadInjected(c.path).expect) expect(rule, c.file).toBe(want)
+    }
+  })
+
+  it('주입 판 전체가 30개 이상이고 범주(r1·num·neg) 각각 10개 이상이다', () => {
+    expect(stats(() => true).count).toBeGreaterThanOrEqual(30)
+    for (const category of ['r1', 'num', 'neg']) {
+      expect(stats((c) => c.category === category).count, category).toBeGreaterThanOrEqual(10)
+    }
   })
 })
