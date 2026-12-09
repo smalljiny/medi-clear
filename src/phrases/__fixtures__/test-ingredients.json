@@ -1,0 +1,26 @@
+{
+  "N02BE01": {
+    "atc": "N02BE01",
+    "aliases": {
+      "productNames": ["테스트정 500밀리그램"],
+      "ediCodes": ["641900010"]
+    },
+    "names": {
+      "ko": "아세트아미노펜",
+      "inn": "paracetamol",
+      "innZh": "对乙酰氨基酚"
+    }
+  },
+  "M01AE01": {
+    "atc": "M01AE01",
+    "aliases": {
+      "productNames": ["시험시럽", "EDI 999999999", "EDIX 641900010", "EDI"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "이부프로펜",
+      "inn": "ibuprofen",
+      "innZh": "布洛芬"
+    }
+  }
+}

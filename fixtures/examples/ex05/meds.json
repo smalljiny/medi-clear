@@ -1,0 +1,30 @@
+[
+  {
+    "productName": "타이레놀정500밀리그램",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 4,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "noon",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "bedtime"
+      }
+    ],
+    "days": 7,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "productName": "씬지로이드정0.1밀리그램",
+    "ingredientCode": "H03AA01",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "EMPTY_STOMACH"
+      }
+    ],
+    "days": 42,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "넥시움정20밀리그램",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "BEFORE_MEAL"
+      }
+    ],
+    "days": 14,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "lang": "vi",
+    "reviewed": false,
+    "sources": [
+      "AHRQ — Universal Medication Schedule (UMS) standardized prescription label instructions, Vietnamese translation",
+      "California State Board of Pharmacy — Translated patient-centered prescription label directions (16 CCR §1707.5), Vietnamese"
+    ]
+  },
+  "fixed": {
+    "chapters": {
+      "cover": "Hướng dẫn khi xuất viện",
+      "myMeds": "Thuốc của tôi",
+      "myCondition": "Bệnh của tôi",
+      "todoDont": "Việc nên làm · Việc không được làm",
+      "callIf": "Khi nào cần gọi",
+      "nextVisit": "Lần khám tới",
+      "record": "Bảng ghi chép",
+      "help": "Số điện thoại hỗ trợ",
+      "questions": "Câu hỏi của tôi",
+      "emergency": "Thẻ khẩn cấp"
+    },
+    "disclaimer": "Nhân viên y tế đã kiểm tra hướng dẫn này. Hướng dẫn không thay thế việc tư vấn với nhân viên y tế.",
+    "aiBadge": "Dịch bằng AI",
+    "aiNote": "Các câu có nhãn Dịch bằng AI đã được dịch ngược sang tiếng Hàn và nhân viên y tế đã kiểm tra.",
+    "scanQr": "Quét mã QR để xem lại trên điện thoại.",
+    "langName": "Tiếng Việt",
+    "record": {
+      "date": "Ngày",
+      "temperature": "Nhiệt độ",
+      "pain": "Mức đau (0–10)",
+      "dose": "Đã uống thuốc"
+    },
+    "help": {
+      "1345": {
+        "name": "Trung tâm hỗ trợ người nước ngoài 1345",
+        "hours": "Ngày thường 9:00–22:00"
+      },
+      "danuri": {
+        "name": "Tổng đài Danuri 1577-1366",
+        "hours": "24 giờ (gọi ba bên có phiên dịch)"
+      },
+      "119": {
+        "name": "Cấp cứu 119",
+        "hours": "24 giờ"
+      }
+    },
+    "questions": {
+      "q1": "Vấn đề chính của tôi là gì?",
+      "q2": "Tôi cần làm gì?",
+      "q3": "Tại sao việc này quan trọng với tôi?"
+    },
+    "emergency": {
+      "procedures": "Phẫu thuật hoặc thủ thuật đã làm",
+      "meds": "Thuốc đang dùng",
+      "allergies": "Dị ứng",
+      "wardPhone": "Điện thoại khoa"
+    },
+    "menu": {
+      "review": "Xem lại tờ hướng dẫn",
+      "question": "Viết câu hỏi",
+      "callIf": "Khi nào gọi?",
+      "nextVisitMeds": "Lịch khám · Thuốc",
+      "emergency": "Thẻ khẩn cấp",
+      "help": "Số điện thoại hỗ trợ"
+    },
+    "patient": {
+      "errorReissue": "Đường dẫn không hợp lệ. Hãy xin bệnh viện mã QR mới.",
+      "offline": "Hãy kết nối Internet rồi thử lại.",
+      "toKorean": "Xem bằng tiếng Hàn",
+      "addCalendar": "Thêm vào lịch",
+      "calendarTitle": "Lịch khám bệnh viện"
+    }
+  },
+  "education": {
+    "SWALLOW_WHOLE": "Nuốt nguyên viên thuốc. Không nhai, nghiền hoặc bẻ thuốc.",
+    "WITH_WATER": "Uống thuốc với một ly nước đầy.",
+    "MISSED_DOSE": "Nếu quên một liều, hãy uống ngay khi nhớ ra. Nếu gần đến giờ uống liều tiếp theo, hãy bỏ qua liều đã quên. Không uống gấp đôi liều.",
+    "NO_ALCOHOL": "Không uống rượu bia trong thời gian dùng thuốc này.",
+    "NO_DRIVING": "Thuốc này có thể gây buồn ngủ. Không lái xe hoặc vận hành máy móc.",
+    "NO_GRAPEFRUIT": "Không ăn bưởi chùm hoặc uống nước bưởi chùm trong thời gian dùng thuốc này.",
+    "GAP_DAIRY": "Uống thuốc này cách sữa hoặc sản phẩm từ sữa 2 giờ.",
+    "NO_STOP": "Không tự ý ngưng thuốc khi chưa hỏi ý kiến bác sĩ.",
+    "FINISH_ANTIBIOTIC": "Uống hết thuốc kháng sinh theo đơn, ngay cả khi thấy đã khỏe hơn.",
+    "SEEK_CARE_NOW": "Nếu khó thở, đau ngực hoặc lú lẫn, hãy gọi ngay 119.",
+    "DIZZY_SIT": "Nếu thấy chóng mặt, hãy ngồi hoặc nằm xuống ngay.",
+    "CALL_IF_RASH": "Nếu nổi mẩn hoặc ngứa, hãy gọi cho bệnh viện.",
+    "STORE_ROOM": "Bảo quản thuốc ở nhiệt độ phòng, tránh ánh sáng và ẩm.",
+    "STORE_FRIDGE": "Bảo quản thuốc này trong tủ lạnh (2–8°C).",
+    "AWAY_CHILDREN": "Để tất cả thuốc xa tầm tay trẻ em."
+  },
+  "units": {
+    "TAB": "viên",
+    "CAP": "viên nang",
+    "PACK": "gói",
+    "ML": "mL"
+  },
+  "slots": {
+    "morning": "sáng",
+    "noon": "trưa",
+    "evening": "tối",
+    "bedtime": "trước khi ngủ"
+  },
+  "meals": {
+    "BEFORE_MEAL": "trước ăn",
+    "WITH_MEAL": "trong bữa ăn",
+    "AFTER_MEAL": "sau ăn",
+    "EMPTY_STOMACH": "lúc bụng đói"
+  },
+  "departments": {
+    "IM": "Khoa Nội",
+    "GS": "Khoa Ngoại tổng quát",
+    "OS": "Khoa Chấn thương chỉnh hình",
+    "OG": "Khoa Sản phụ khoa",
+    "PED": "Khoa Nhi",
+    "NS": "Khoa Ngoại thần kinh",
+    "URO": "Khoa Tiết niệu",
+    "CS": "Khoa Ngoại lồng ngực"
+  },
+  "templates": {
+    "dose": "Mỗi lần {dose} {unit}, ngày {freq} lần ({slots}, {meal}), trong {days} ngày.",
+    "doseSlotMeals": "Mỗi lần {dose} {unit}, ngày {freq} lần ({slotMeals}), trong {days} ngày.",
+    "doseNoMeal": "Mỗi lần {dose} {unit}, ngày {freq} lần ({slots}), trong {days} ngày.",
+    "slotMeal": "{slot} {meal}",
+    "listSep": ", "
+  }
+}

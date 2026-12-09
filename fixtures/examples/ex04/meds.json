@@ -1,0 +1,43 @@
+[
+  {
+    "productName": "쎄레브렉스캡슐200밀리그램",
+    "ingredientCode": "M01AH01",
+    "dose": 1,
+    "unitCode": "CAP",
+    "frequency": 2,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "AFTER_MEAL"
+      },
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 10,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "리리카캡슐75밀리그램",
+    "dose": 1,
+    "unitCode": "CAP",
+    "frequency": 2,
+    "slots": [
+      {
+        "slot": "morning"
+      },
+      {
+        "slot": "bedtime"
+      }
+    ],
+    "days": 10,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

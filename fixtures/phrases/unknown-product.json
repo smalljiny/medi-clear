@@ -1,0 +1,35 @@
+[
+  {
+    "productName": "가상정10밀리그램",
+    "slots": [
+      {
+        "slot": "morning"
+      }
+    ],
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "days": 7,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "미등재캡슐5밀리그램",
+    "ingredientCode": "Z99ZZ99",
+    "slots": [
+      {
+        "slot": "morning"
+      }
+    ],
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "days": 7,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

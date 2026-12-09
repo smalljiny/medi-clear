@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "lang": "en",
+    "reviewed": false,
+    "sources": []
+  },
+  "fixed": {
+    "chapters": {
+      "cover": "Going Home Instructions",
+      "myMeds": "My Medicines",
+      "myCondition": "My Condition",
+      "todoDont": "What to Do · What Not to Do",
+      "callIf": "Call If",
+      "nextVisit": "My Next Visit",
+      "record": "My Daily Record",
+      "help": "Phone Help",
+      "questions": "My Questions",
+      "emergency": "Emergency Card"
+    },
+    "disclaimer": "Your care team checked these instructions. They do not replace talking with your doctor, nurse, or pharmacist.",
+    "aiBadge": "AI translation",
+    "aiNote": "Sentences marked AI translation were translated back into Korean and checked by your care team.",
+    "scanQr": "Scan the QR code to read this again on your phone.",
+    "langName": "English",
+    "record": {
+      "date": "Date",
+      "temperature": "Temperature",
+      "pain": "Pain (0–10)",
+      "dose": "Medicine taken"
+    },
+    "help": {
+      "1345": {
+        "name": "Immigration Contact Center 1345",
+        "hours": "Weekdays 9:00–22:00"
+      },
+      "danuri": {
+        "name": "Danuri Call Center 1577-1366",
+        "hours": "24 hours (3-way interpreting call)"
+      },
+      "119": {
+        "name": "119 Emergency",
+        "hours": "24 hours"
+      }
+    },
+    "questions": {
+      "q1": "What is my main problem?",
+      "q2": "What do I need to do?",
+      "q3": "Why is it important for me to do this?"
+    },
+    "emergency": {
+      "procedures": "Surgery or procedures",
+      "meds": "Medicines I take",
+      "allergies": "Allergies",
+      "wardPhone": "Ward phone"
+    },
+    "menu": {
+      "review": "Read my instructions",
+      "question": "Write a question",
+      "callIf": "When to call",
+      "nextVisitMeds": "Next visit · Medicines",
+      "emergency": "Emergency card",
+      "help": "Phone help"
+    },
+    "patient": {
+      "errorReissue": "This link is not valid. Please ask the hospital for a new QR code.",
+      "offline": "Connect to the internet and try again.",
+      "toKorean": "In Korean",
+      "addCalendar": "Add to calendar",
+      "calendarTitle": "Hospital visit"
+    }
+  },
+  "education": {
+    "SWALLOW_WHOLE": "Swallow the medicine whole. Do not chew, crush, or break it.",
+    "WITH_WATER": "Take the medicine with a full glass of water.",
+    "MISSED_DOSE": "If you miss a dose, take it as soon as you remember. If it is almost time for the next dose, skip the missed dose. Do not take two doses at once.",
+    "NO_ALCOHOL": "Do not drink alcohol while taking this medicine.",
+    "NO_DRIVING": "This medicine may make you sleepy. Do not drive or use machines.",
+    "NO_GRAPEFRUIT": "Do not eat grapefruit or drink grapefruit juice while taking this medicine.",
+    "GAP_DAIRY": "Take this medicine 2 hours before or after milk or dairy products.",
+    "NO_STOP": "Do not stop taking this medicine unless your doctor tells you to.",
+    "FINISH_ANTIBIOTIC": "Take all of this antibiotic, even if you feel better.",
+    "SEEK_CARE_NOW": "If you have trouble breathing, chest pain, or feel confused, call 119 right away.",
+    "DIZZY_SIT": "If you feel dizzy, sit or lie down right away.",
+    "CALL_IF_RASH": "If you get a rash or itching, call the hospital.",
+    "STORE_ROOM": "Store the medicine at room temperature, away from light and moisture.",
+    "STORE_FRIDGE": "Keep this medicine in the refrigerator (2–8°C).",
+    "AWAY_CHILDREN": "Keep all medicines out of the reach of children."
+  },
+  "units": {
+    "TAB": "tablet(s)",
+    "CAP": "capsule(s)",
+    "PACK": "packet(s)",
+    "ML": "mL"
+  },
+  "slots": {
+    "morning": "morning",
+    "noon": "noon",
+    "evening": "evening",
+    "bedtime": "bedtime"
+  },
+  "meals": {
+    "BEFORE_MEAL": "before meals",
+    "WITH_MEAL": "with meals",
+    "AFTER_MEAL": "after meals",
+    "EMPTY_STOMACH": "on an empty stomach"
+  },
+  "departments": {
+    "IM": "Internal Medicine",
+    "GS": "General Surgery",
+    "OS": "Orthopedic Surgery",
+    "OG": "Obstetrics and Gynecology",
+    "PED": "Pediatrics",
+    "NS": "Neurosurgery",
+    "URO": "Urology",
+    "CS": "Thoracic and Cardiovascular Surgery"
+  },
+  "templates": {
+    "dose": "Take {dose} {unit} {freq} times a day ({slots}, {meal}) for {days} days.",
+    "doseSlotMeals": "Take {dose} {unit} {freq} times a day ({slotMeals}) for {days} days.",
+    "doseNoMeal": "Take {dose} {unit} {freq} times a day ({slots}) for {days} days.",
+    "slotMeal": "{slot} {meal}",
+    "listSep": ", "
+  }
+}
