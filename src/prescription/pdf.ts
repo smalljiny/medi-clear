@@ -1,9 +1,12 @@
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
-// pdfjs-dist 글자 조각 중 이 모듈이 쓰는 부분 (x = transform[4], y = transform[5])
+// pdfjs-dist 글자 조각 중 이 모듈이 쓰는 부분 (x = transform[4], y = transform[5]).
+// width·height는 pdfjs가 주는 조각 폭·글자 높이(쪽 좌표 단위). 없으면 조각 사이를 공백으로 잇는다
 export interface PdfTextItem {
   readonly str: string
   readonly transform: readonly number[]
+  readonly width?: number
+  readonly height?: number
 }
 
 // 로더가 돌려줄 문서의 최소 모양. 조각 배열에는 표시 전용 항목(str 없음)도 섞일 수 있다
@@ -26,6 +29,9 @@ export type ExtractPdfTextResult =
 const LINE_TOLERANCE_PT = 2
 // 쪽마다 평균 이 글자 수 미만이면 스캔 PDF로 본다
 const MIN_CHARS_PER_PAGE = 20
+// 앞 조각 끝과 다음 조각 시작의 간격이 글자 높이의 이 배수 미만이면 한 낱말로 붙인다(G18).
+// 예시 PDF(9pt)에서 낱말 안 간격은 0, 공백 글자 폭은 약 0.31배라 그 사이 값을 쓴다
+const JOIN_GAP_RATIO = 0.15
 const PDF_HEADER = '%PDF-'
 
 // 기본 로더: pdfjs-dist를 처음 쓸 때만 불러오고 워커는 Vite가 만든 URL로 지정한다
@@ -51,6 +57,39 @@ function isTextItem(value: unknown): value is PdfTextItem {
 const xOf = (textItem: PdfTextItem): number => textItem.transform[4] ?? 0
 const yOf = (textItem: PdfTextItem): number => textItem.transform[5] ?? 0
 
+const isPositiveFinite = (value: number | undefined): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+
+// 조각의 글자 높이: height가 양의 유한수면 그 값, 아니면 글자 크기(|transform[3]|). 모르면 0
+function glyphHeightOf(textItem: PdfTextItem): number {
+  if (isPositiveFinite(textItem.height)) return textItem.height
+  const scale = Math.abs(textItem.transform[3] ?? 0)
+  return isPositiveFinite(scale) ? scale : 0
+}
+
+// 이웃한 두 조각 사이에 넣을 글자. 조각 글꼴 때문에 한 낱말이 여러 조각으로 쪼개지므로(G18)
+// 간격이 좁으면 붙이고, 폭·높이를 몰라 간격을 잴 수 없으면 예전처럼 공백을 넣는다.
+// 조각이 맞닿은 쪽에 공백을 품고 있으면(폭에 공백이 들어 있음) 자른 뒤에도 공백 한 칸을 남긴다.
+// 기준 높이는 두 조각 중 큰 값을 쓴다(작은 첨자 옆 본문 글자처럼 크기가 섞여도 본문 기준으로 판단)
+function separatorBetween(previous: PdfTextItem, next: PdfTextItem): '' | ' ' {
+  if (/\s$/.test(previous.str) || /^\s/.test(next.str)) return ' '
+  const { width } = previous
+  if (width === undefined || !Number.isFinite(width)) return ' '
+  const height = Math.max(glyphHeightOf(previous), glyphHeightOf(next))
+  if (height === 0) return ' '
+  const gap = xOf(next) - (xOf(previous) + width)
+  return gap < height * JOIN_GAP_RATIO ? '' : ' '
+}
+
+// x 오름차순으로 정렬된 한 줄의 조각을 잇는다. 조각 앞뒤 공백은 잘라 낸다
+function joinLine(line: readonly PdfTextItem[]): string {
+  return line.reduce((text, textItem, index) => {
+    const previous = line[index - 1]
+    const separator = previous === undefined ? '' : separatorBetween(previous, textItem)
+    return `${text}${separator}${textItem.str.trim()}`
+  }, '')
+}
+
 // 한 쪽의 조각을 y(위→아래)로 줄을 묶고 줄 안은 x 오름차순으로 잇는다
 function groupPage(items: readonly PdfTextItem[]): string {
   const visible = items.filter((textItem) => textItem.str.trim() !== '')
@@ -66,14 +105,7 @@ function groupPage(items: readonly PdfTextItem[]): string {
       lines.push([textItem])
     }
   }
-  return lines
-    .map((line) =>
-      line
-        .sort((a, b) => xOf(a) - xOf(b))
-        .map((textItem) => textItem.str.trim())
-        .join(' '),
-    )
-    .join('\n')
+  return lines.map((line) => joinLine(line.sort((a, b) => xOf(a) - xOf(b)))).join('\n')
 }
 
 // 쪽마다 조각 배열을 받아 줄 텍스트를 만든다. 쪽 사이는 \n으로 잇는다
