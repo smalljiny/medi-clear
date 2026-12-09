@@ -1,4 +1,6 @@
 // 숫자 정규화와 (항목, 값) 추출 — 검사 엔진의 숫자 비교(spec §3.3)에 쓰는 순수 함수 모음
+// 언어별 숫자 읽기(G18)는 번역문 언어가 vi·zh일 때만 적용한다
+import type { Lang } from '../domain/common.ts'
 
 /** 한국어 숫자의 항목 7종. 숫자 바로 뒤 단위로 정한다 */
 export const NUMBER_CATEGORIES = [
@@ -219,34 +221,71 @@ const HAN_NON_NUMBER_WORDS = ['一点', '十分']
 
 const VALUE_TOKEN = new RegExp(VALUE_ALTS, 'gu')
 
-type ValueOrBad = { readonly value: string } | { readonly bad: string }
+type ValueOrBad = { readonly value: string; readonly optional?: true } | { readonly bad: string }
+
+const ZH_OPTIONAL_ONE: ValueOrBad = { value: '1', optional: true }
 
 /** 외국어 문장의 매치 하나를 값·정규화 불가·무시(null) 중 하나로 분류한다 */
-function classifyMatch(match: RegExpMatchArray, text: string): ValueOrBad | null {
+function classifyMatch(
+  match: RegExpMatchArray,
+  text: string,
+  lang: Lang | undefined,
+): ValueOrBad | null {
   const g = match.groups ?? {}
   if (g.clock) return { value: canonicalClock(g.hour, g.minute) }
   if (g.num) return { value: canonicalNumber(g.num) }
   if (g.roman) return { bad: g.roman }
   const start = match.index ?? 0
   const end = start + match[0].length
+  const han = g.han ?? ''
+  // zh 한자 一은 선택 값이다(G18): 서수 第一은 단위가 없어도, 그 밖에는 수량 단위가 붙을 때.
+  // «하루»·«한 번»처럼 한국어에 숫자가 없을 수 있다
+  const zhOne = lang === 'zh' && han === '一'
+  if (zhOne && text.startsWith('第', start - 1)) return ZH_OPTIONAL_ONE
   // 수량 단위가 뒤따르지 않는 한자(一起·一下)는 숫자가 아니다
   if (!HAN_UNITS.some((unit) => text.startsWith(unit, end))) return null
   if (HAN_NON_NUMBER_WORDS.some((word) => text.startsWith(word, start))) return null
-  const n = parseHanNumeral(g.han ?? '')
-  return n === null ? { bad: match[0] } : { value: String(n) }
+  const n = parseHanNumeral(han)
+  if (n === null) return { bad: match[0] }
+  return zhOne ? ZH_OPTIONAL_ONE : { value: String(n) }
 }
 
-/** 외국어 문장의 숫자 값을 단위 없이 등장 순서대로 뽑는다 */
-export function extractValues(text: string): ValueExtraction {
-  const normalized = normalizeDigits(text)
+// vi 숫자 표기(G18): 점 뒤 정확히 세 자리는 천 단위, 쉼표 뒤 한두 자리는 소수점
+// 천 단위 묶음은 0이 아닌 1~3자리로 시작해야 한다(«0.125»·«1234.567»은 소수로 둔다)
+const VI_THOUSANDS_GROUP = /(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d.])/gu
+const VI_DECIMAL_COMMA = /(?<=\d),(?=\d{1,2}(?!\d))/gu
+function localizeNumbers(text: string, lang: Lang | undefined): string {
+  if (lang !== 'vi') return text
+  return text
+    .replace(VI_THOUSANDS_GROUP, (group) => group.replaceAll('.', ''))
+    .replace(VI_DECIMAL_COMMA, '.')
+}
+
+/** 외국어 숫자 값과 선택 값(zh 한자 一) */
+export interface ForeignValueExtraction extends ValueExtraction {
+  /** 비교 상대에 남은 같은 값이 있으면 짝짓고, 없으면 버리는 값(G18) */
+  readonly optional: readonly string[]
+}
+
+/** 외국어 문장의 숫자 값을 언어별 표기 규칙(G18)으로 등장 순서대로 뽑는다 */
+export function extractForeignValues(text: string, lang: Lang | undefined): ForeignValueExtraction {
+  const normalized = localizeNumbers(normalizeDigits(text), lang)
   const values: string[] = []
+  const optional: string[] = []
   const unparsable: string[] = []
   for (const match of normalized.matchAll(VALUE_TOKEN)) {
-    const result = classifyMatch(match, normalized)
+    const result = classifyMatch(match, normalized, lang)
     if (result === null) continue
-    if ('value' in result) values.push(result.value)
-    else unparsable.push(result.bad)
+    if ('bad' in result) unparsable.push(result.bad)
+    else if (result.optional) optional.push(result.value)
+    else values.push(result.value)
   }
+  return { values, optional, unparsable }
+}
+
+/** 외국어 문장의 숫자 값을 단위 없이 등장 순서대로 뽑는다(언어별 규칙 없음) */
+export function extractValues(text: string): ValueExtraction {
+  const { values, unparsable } = extractForeignValues(text, undefined)
   return { values, unparsable }
 }
 
@@ -297,4 +336,9 @@ export function sameByCategory(base: readonly KoItem[], target: readonly KoItem[
 // 두 값 목록이 길이·값·순서까지 같은가
 function sameOrder(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((value, i) => value === b[i])
+}
+
+/** 숫자(정규화 불가 포함)가 하나라도 있는가 */
+export function hasNumbers({ items, unparsable }: KoExtraction): boolean {
+  return items.length > 0 || unparsable.length > 0
 }

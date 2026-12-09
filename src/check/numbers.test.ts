@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   byCategory,
+  extractForeignValues,
   extractKo,
   extractKoWithUnits,
   extractValues,
@@ -350,5 +351,72 @@ describe('extractKoWithUnits — 숫자 뒤 단위', () => {
 
   it('정규화 불가 숫자는 extractKo와 같이 unparsable에 둔다', () => {
     expect(extractKoWithUnits('Ⅲ회').unparsable).toEqual(['Ⅲ'])
+  })
+})
+
+describe('extractForeignValues — 언어별 숫자 읽기(G18)', () => {
+  it.each([
+    ['vi 쉼표 소수', 'vi', 'Sốt trên 38,5 độ', ['38.5']],
+    ['vi 쉼표 뒤 두 자리도 소수', 'vi', 'Nhiệt độ 37,25', ['37.25']],
+    ['vi 점 천 단위', 'vi', 'Uống 1.000 ml nước', ['1000']],
+    ['vi 점 천 단위 두 번', 'vi', '1.000.000 đồng', ['1000000']],
+    ['vi 점 소수(한 자리)는 그대로', 'vi', 'Sốt 38.5 độ', ['38.5']],
+    ['vi 쉼표 천 단위(세 자리)는 지금 규칙', 'vi', '1,000 mg', ['1000']],
+    ['vi 0으로 시작하면 소수', 'vi', '0.125 mg', ['0.125']],
+    ['vi 0으로 시작하면 소수(끝 0)', 'vi', '0.500 mg', ['0.5']],
+    ['vi 네 자리 정수부 뒤 점은 소수', 'vi', '1234.567', ['1234.567']],
+    ['vi 쉼표 뒤 공백은 구분자', 'vi', 'Ngày 3, 2 viên', ['3', '2']],
+    ['en 쉼표는 지금 규칙(38,5 → 38·5)', 'en', 'above 38,5', ['38', '5']],
+    ['en 점 세 자리는 소수', 'en', '1.000 mg', ['1']],
+  ] as const)('%s', (_name, lang, text, values) => {
+    expect(extractForeignValues(text, lang)).toEqual({ values, optional: [], unparsable: [] })
+  })
+
+  it('zh 수량 단위가 붙은 한자 一은 선택 값이다', () => {
+    expect(extractForeignValues('一天三次', 'zh')).toEqual({
+      values: ['3'],
+      optional: ['1'],
+      unparsable: [],
+    })
+  })
+
+  it('zh 서수 第一도 선택 값이다', () => {
+    expect(extractForeignValues('第一，每天2片', 'zh')).toEqual({
+      values: ['2'],
+      optional: ['1'],
+      unparsable: [],
+    })
+  })
+
+  it('zh 아라비아 숫자 1은 선택 값이 아니다', () => {
+    expect(extractForeignValues('每天1次，每次2片', 'zh')).toEqual({
+      values: ['1', '2'],
+      optional: [],
+      unparsable: [],
+    })
+  })
+
+  it('zh 一起·一下처럼 단위 없는 一은 값도 선택 값도 아니다', () => {
+    expect(extractForeignValues('请一起服用', 'zh')).toEqual({
+      values: [],
+      optional: [],
+      unparsable: [],
+    })
+  })
+
+  it('zh가 아닌 언어의 한자 一은 지금처럼 필수 값이다', () => {
+    expect(extractForeignValues('一天三次', 'en')).toEqual({
+      values: ['1', '3'],
+      optional: [],
+      unparsable: [],
+    })
+  })
+
+  it('zh 十一처럼 一로 끝나는 다른 숫자는 필수 값이다', () => {
+    expect(extractForeignValues('十一天', 'zh').values).toEqual(['11'])
+  })
+
+  it('정규화 불가 숫자는 unparsable에 둔다', () => {
+    expect(extractForeignValues('一百毫克', 'zh').unparsable).toEqual(['一百'])
   })
 })
