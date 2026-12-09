@@ -6,6 +6,7 @@ import {
   isIrregularText,
   isIrregularUsageText,
   isRangeDoseText,
+  matchRange,
   type QuantityInput,
 } from './irregular'
 
@@ -39,6 +40,15 @@ const dosageRows: ReadonlyArray<readonly [string, DosageInput, boolean]> = [
   ['asNeededBoolean false → false', { asNeededBoolean: false }, false],
   ['asNeededCodeableConcept → true', { asNeededCodeableConcept: { text: '통증 시' } }, true],
   ['asNeededCodeableConcept null → false', { asNeededCodeableConcept: null }, false],
+  // 원문(dosage.text)의 자유 용법 낱말(H3)
+  [
+    'asNeeded 없이 원문에만 필요시 → true',
+    { text: '통증 시 필요시 1정', ...every(3, 1, 'd') },
+    true,
+  ],
+  ['원문 «격일 1정» → true', { text: '격일 1정' }, true],
+  ['원문이 정규 용법이면 → false', { text: '1일 3회 식후', ...every(3, 1, 'd') }, false],
+  ['원문 «1~2정»(범위 글자)만으로는 → false', { text: '1~2정' }, false],
   // 그 밖
   ['빈 용법 → false', {}, false],
   [
@@ -66,12 +76,31 @@ const rangeRows: ReadonlyArray<readonly [string, boolean]> = [
   ['1–2', true],
   ['1정', false],
   ['2026-12-09', false],
+  // 분수와 붙은 숫자는 범위 양 끝으로 보지 않는다(M3)
+  ['1/2~1정', false],
+  ['1⁄2~1정', false],
+  ['1~1/2정', false],
   ['필요시', false],
 ]
 
 describe('isRangeDoseText', () => {
   it.each(rangeRows)('«%s» → %s', (input, expected) => {
     expect(isRangeDoseText(input)).toBe(expected)
+  })
+})
+
+describe('matchRange — 판정과 읽기가 같은 매처(M3)', () => {
+  it.each(rangeRows)('«%s»: 범위 판정과 매치 여부가 같다', (input, expected) => {
+    expect(matchRange(input) !== undefined).toBe(expected)
+  })
+
+  it.each([
+    ['1~2', { low: 1, high: 2, rest: '' }],
+    ['1-2정', { low: 1, high: 2, rest: '정' }],
+    ['1회 1 ~ 2 정 ', { low: 1, high: 2, rest: '정 ' }],
+    ['0.5～1포', { low: 0.5, high: 1, rest: '포' }],
+  ])('«%s»의 양 끝과 뒤 글자', (input, expected) => {
+    expect(matchRange(input)).toEqual(expected)
   })
 })
 
@@ -152,6 +181,12 @@ const builtRows: ReadonlyArray<readonly [string, DosageInput, string]> = [
   ],
   ['소수 용량', range({ value: 0.5, unit: 'mg' }, { value: 1.5 }), '1회 0.5~1.5mg'],
   ['period 1 wk frequency 2 → 1주마다 2회', every(2, 1, 'wk'), '1주마다 2회'],
+  ['period 1 d frequency 3 → 1일 3회(G7 사용자 결정)', every(3, 1, 'd'), '1일 3회'],
+  [
+    '범위 + 매일 → 1회 1~2정, 1일 3회',
+    { ...range(tbl(1), tbl(2)), ...every(3, 1, 'd') },
+    '1회 1~2정, 1일 3회',
+  ],
   ['period 2 d frequency 1 → 2일마다 1회', every(1, 2, 'd'), '2일마다 1회'],
   ['period 1 mo frequency 1 → 1개월마다 1회', every(1, 1, 'mo'), '1개월마다 1회'],
   [

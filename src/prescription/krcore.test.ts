@@ -447,6 +447,20 @@ describe('parseKrCore — 용법 매핑(T4.4)', () => {
     expect(med.frequency).toBeUndefined()
   })
 
+  it('asNeeded 없이 원문에만 «필요시»가 있으면 irregular, 칸 비움, 원문이 freeText(H3)', () => {
+    const med = onlyMed(
+      dosage({
+        text: '통증 시 필요시 1정',
+        timing: { repeat: { frequency: 3, period: 1, periodUnit: 'd', when: ['PCM'] } },
+        doseAndRate: [{ doseQuantity: { value: 1, code: '{tbl}' } }],
+      }),
+    )
+    expect(med.irregular).toBe(true)
+    expect(med.slots).toEqual([])
+    expect(med.slotsDefaulted).toBe(false)
+    expect(med.freeText).toBe('통증 시 필요시 1정')
+  })
+
   it('period > 1 하루 단위면 irregular, 원문이 없으면 주기 문장', () => {
     const med = onlyMed(
       dosage({ timing: { repeat: { frequency: 1, period: 2, periodUnit: 'd' } } }),
@@ -470,7 +484,7 @@ describe('parseKrCore — 용법 매핑(T4.4)', () => {
     expect(med.slots).toEqual([])
     expect(med.slotsDefaulted).toBe(false)
     // G7: 주기 문장도 만들 수 있으면 «, »로 잇는다
-    expect(med.freeText).toBe('1회 1~2정, 1일마다 3회')
+    expect(med.freeText).toBe('1회 1~2정, 1일 3회')
     expect(med.frequency).toBe(3)
   })
 

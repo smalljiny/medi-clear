@@ -294,7 +294,7 @@ function isAsNeeded(dosage: Dosage): boolean {
 }
 
 /**
- * 자유 용법 행의 freeText. buildFreeText는 irregular 행에만 부른다(정규 처방에 «1일마다 n회»가 붙지 않게).
+ * 자유 용법 행의 freeText. buildFreeText는 irregular 행에만 부른다(정규 처방에 «1일 n회»가 붙지 않게).
  * 필요시인데 원문이 없으면 주기 문장이 필요시 뜻을 잃으므로 비운다(검사 엔진 Y1)
  */
 function irregularFreeText(first: Dosage, joined: string | undefined): string | undefined {

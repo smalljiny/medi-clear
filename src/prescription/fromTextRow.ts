@@ -1,7 +1,7 @@
 // /api/parse-text 응답 행 → Medication 변환(계획 G12, spec §3.2).
 // 응답 행의 값은 원문 글자 그대로라 여기서 숫자·낱말을 읽는다. 숫자를 보정하지 않는다(R4가 sourceText로 대조)
-import { type Medication, MedicationSchema, type MedSource } from '../domain'
-import { buildFreeText, isIrregularUsageText, isRangeDoseText } from './irregular'
+import { type Medication, MedicationSchema, type MedSource, PositiveIntSchema } from '../domain'
+import { buildFreeText, isIrregularUsageText, matchRange } from './irregular'
 import type { ParseTextRow } from './parseTextContract'
 import { koreanUsageToSlots } from './timing'
 import { unitCodeFromText } from './units'
@@ -14,11 +14,11 @@ const NUMBER = new RegExp(NUM, 'g')
 // («.5»·«-1»·분수 «1/2»·NFKC 뒤 «½»=«1⁄2»가 엉뚱한 용량이 되지 않도록)
 const SINGLE_DOSE_PATTERN = new RegExp(String.raw`(?<![\d./⁄-])(${NUM})\s*(.*)$`)
 
-// 범위 용량: 양 끝 숫자와 뒤 글자(범위 판정 자체는 isRangeDoseText가 한다)
-const RANGE_DOSE_PATTERN = new RegExp(String.raw`(${NUM})\s*[~∼～〜–-]\s*(${NUM})\s*(.*)$`)
-
 // 단위 글자에 숫자·분수 기호가 있으면 용량을 믿지 않는다(«1정/일»)
 const UNSAFE_UNIT_TEXT = /[\d/⁄]/
+
+// 일수 칸: 숫자 뒤가 비었거나 «일»뿐일 때만 일수다(«2주»·«1개월»·«5일분»은 비움)
+const DAYS_SUFFIX_PATTERN = /\d\s*(?:일\s*)?$/
 
 // «1일 n회»
 const PER_DAY_PATTERN = /(?<![\d.])1\s*일\s*(\d+)\s*회/
@@ -45,8 +45,9 @@ function normalized(text: string | undefined): string | undefined {
   return present(text)?.normalize('NFKC')
 }
 
+/** MedicationSchema의 frequency·days와 같은 규칙(안전한 1 이상 정수). 너무 큰 수는 비운다(M4) */
 function positiveInt(value: number): number | undefined {
-  return Number.isInteger(value) && value >= 1 ? value : undefined
+  return PositiveIntSchema.safeParse(value).success ? value : undefined
 }
 
 /** 숫자가 정확히 하나면 그 숫자 */
@@ -79,23 +80,24 @@ function readSingleDose(doseText: string): DoseResult {
   const unitText = present(match[2])
   if (unitText !== undefined && UNSAFE_UNIT_TEXT.test(unitText)) return {}
   const value = Number(match[1])
-  return value > 0 ? { dose: value, unitText } : {}
+  // 너무 긴 숫자는 Infinity가 되므로 비운다(M4)
+  return Number.isFinite(value) && value > 0 ? { dose: value, unitText } : {}
 }
 
-/** 범위 용량 글자의 양 끝과 범위 뒤 글자. dose는 비운다 */
-function readRangeDose(doseText: string): DoseResult {
-  const match = RANGE_DOSE_PATTERN.exec(doseText)
-  if (match === null) return {}
-  return {
-    unitText: present(match[3]),
-    range: { low: Number(match[1]), high: Number(match[2]) },
-  }
-}
-
-/** 용량 글자가 없으면 빈 결과, 범위면 범위 읽기, 아니면 단일 용량 읽기 */
-function readDose(doseText: string | undefined, range: boolean): DoseResult {
+/**
+ * 용량 글자가 없으면 빈 결과, 범위면 양 끝과 범위 뒤 글자(dose는 비운다), 아니면 단일 용량 읽기.
+ * 범위 판정과 읽기는 같은 매처(matchRange)를 쓴다(M3)
+ */
+function readDose(doseText: string | undefined): DoseResult {
   if (doseText === undefined) return {}
-  return range ? readRangeDose(doseText) : readSingleDose(doseText)
+  const range = matchRange(doseText)
+  if (range === undefined) return readSingleDose(doseText)
+  return { unitText: present(range.rest), range: { low: range.low, high: range.high } }
+}
+
+/** 일수: 숫자가 하나뿐이고 1 이상 정수이며 뒤가 비었거나 «일»일 때만(H2) */
+function readDays(daysText: string): number | undefined {
+  return DAYS_SUFFIX_PATTERN.test(daysText) ? singlePositiveInt(daysText) : undefined
 }
 
 /**
@@ -130,10 +132,11 @@ function readFrequency(text: string): number | undefined {
  * - row: /api/parse-text 응답 행(바꾸지 않는다)
  * - source: 행이 나온 경로("pdf" 또는 "text")
  * - sourceText: 지운 뒤 전체 텍스트(모든 행에 같은 값, spec §3.1)
- * 자유 용법 판정은 칸별로 한다: 용량 칸은 isRangeDoseText, 용법 칸은 isIrregularUsageText.
+ * 자유 용법 판정은 칸별로 한다: 용량 칸은 범위(matchRange), 용법·횟수 칸은 isIrregularUsageText.
  * 용량·단위·횟수·일수·용법 글자는 NFKC로 맞춰 읽는다.
  * irregular 행은 slots []·slotsDefaulted false(G6), freeText = 정규화 전 용법 원문(G12).
- * 용법 원문이 없는 범위 용량 행은 «1회 {low}~{high}{단위}»를 만든다(spec §3.2, 못 만들면 비움)
+ * 횟수 칸이 자유 용법(«주 3회»·«격일»)이면 frequency를 비우고, 용법 원문이 없을 때 횟수 원문을 freeText로 쓴다.
+ * 그 밖에 용법 원문이 없는 범위 용량 행은 «1회 {low}~{high}{단위}»를 만든다(spec §3.2, 못 만들면 비움)
  * ingredientCode는 넣지 않는다. 결과가 MedicationSchema를 통과하지 못하면 예외를 던진다
  */
 export function rowToMedication(
@@ -145,23 +148,31 @@ export function rowToMedication(
   const doseText = normalized(row.doseText)
   const usageOriginal = present(row.usageText)
   const usageText = usageOriginal?.normalize('NFKC')
-  const range = doseText !== undefined && isRangeDoseText(doseText)
-  const irregular = range || (usageText !== undefined && isIrregularUsageText(usageText))
+  const frequencyOriginal = present(row.frequencyText)
+  const frequencyText = frequencyOriginal?.normalize('NFKC')
+  // 횟수 칸의 «주 3회»·«격일»도 자유 용법이다(H1). 그 숫자는 하루 횟수가 아니라 비운다
+  const frequencyIrregular = frequencyText !== undefined && isIrregularUsageText(frequencyText)
+  const doseResult = readDose(doseText)
+  const irregular =
+    doseResult.range !== undefined ||
+    frequencyIrregular ||
+    (usageText !== undefined && isIrregularUsageText(usageText))
 
-  const doseResult = readDose(doseText, range)
   const unitText = normalized(row.unitText)?.trim() ?? doseResult.unitText
   const unitCode = unitText === undefined ? undefined : unitCodeFromText(unitText)
-  const frequencyText = normalized(row.frequencyText)
-  const frequency = frequencyText === undefined ? undefined : readFrequency(frequencyText)
+  const frequency =
+    frequencyText === undefined || frequencyIrregular ? undefined : readFrequency(frequencyText)
   const daysText = normalized(row.daysText)
-  // 일수: 숫자가 하나뿐이고 1 이상 정수일 때만
-  const days = daysText === undefined ? undefined : singlePositiveInt(daysText)
+  const days = daysText === undefined ? undefined : readDays(daysText)
   const { dose } = doseResult
 
   const { slots, slotsDefaulted } = irregular
     ? { slots: [], slotsDefaulted: false }
     : koreanUsageToSlots(usageText ?? '', frequency)
-  const freeText = irregular ? (usageOriginal ?? rangeFreeText(doseResult, unitText)) : undefined
+  const freeText = irregular
+    ? (usageOriginal ??
+      (frequencyIrregular ? frequencyOriginal : rangeFreeText(doseResult, unitText)))
+    : undefined
 
   const candidate = {
     productName: row.productName.trim(),

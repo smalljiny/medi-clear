@@ -34,13 +34,16 @@ function firstDoseRange(dosage: DosageInput) {
 
 /**
  * KR Core 용법이 자유 용법인지(G4).
- * doseRange, periodUnit이 있고 d가 아니거나 period > 1, asNeeded* 중 하나면 true.
+ * doseRange, periodUnit이 있고 d가 아니거나 period > 1, asNeeded* 중 하나,
+ * 또는 원문(text)에 자유 용법 낱말(isIrregularUsageText)이 있으면 true.
  * periodUnit 자체가 없으면 주기로는 자유 용법이 아니다
  */
 export function isIrregularDosage(dosage: DosageInput): boolean {
   if (firstDoseRange(dosage) !== undefined) return true
   // JSON null은 값이 없는 것으로 본다
   if (dosage.asNeededBoolean === true || dosage.asNeededCodeableConcept != null) return true
+  // asNeeded가 없어도 원문이 «필요시»·«격일» 등이면 자유 용법이다(구조 필드만 믿으면 정규 칸이 잘못 채워진다)
+  if (dosage.text !== undefined && isIrregularUsageText(dosage.text.normalize('NFKC'))) return true
   const repeat = dosage.timing?.repeat
   if (repeat?.periodUnit === undefined) return false
   return repeat.periodUnit !== 'd' || isMultiDay(repeat.period)
@@ -52,8 +55,27 @@ function isMultiDay(days: number | undefined): boolean {
 }
 
 // 용량 범위(«1~2»·«1-2»). 물결·전각 물결·en dash도 받는다.
-// 양 끝을 숫자·점·하이픈으로 막아 날짜(«2026-12-09»)를 범위로 보지 않는다
-const RANGE_PATTERN = /(?<![\d.-])\d+(?:\.\d+)?\s*[~∼～〜–-]\s*\d+(?:\.\d+)?(?![\d.-])/
+// 양 끝을 숫자·점·하이픈으로 막아 날짜(«2026-12-09»)를 범위로 보지 않고,
+// 분수 기호(«/»·«⁄», NFKC 뒤 «½»=«1⁄2»)로도 막아 «1/2~1»의 양 끝을 «2»·«1»로 잘못 읽지 않는다
+const RANGE_PATTERN = /(?<![\d./⁄-])(\d+(?:\.\d+)?)\s*[~∼～〜–-]\s*(\d+(?:\.\d+)?)(?![\d./⁄-])\s*/
+
+export interface RangeMatch {
+  readonly low: number
+  readonly high: number
+  /** 범위 뒤 글자(앞 공백 제외) */
+  readonly rest: string
+}
+
+/** 용량 글자의 범위 양 끝과 뒤 글자. 범위가 아니면 undefined(판정·읽기 공용, M3) */
+export function matchRange(text: string): RangeMatch | undefined {
+  const match = RANGE_PATTERN.exec(text)
+  if (match === null) return undefined
+  return {
+    low: Number(match[1]),
+    high: Number(match[2]),
+    rest: text.slice(match.index + match[0].length),
+  }
+}
 
 // «n일마다». n은 isMultiDay로 판정한다(«1일마다»는 매일이라 정규 용법, G4와 같음)
 const EVERY_N_DAYS_PATTERN = /(\d+)\s*일\s*마다/g
@@ -70,7 +92,7 @@ const USAGE_PATTERNS: readonly RegExp[] = [
 
 /** 용량 글자가 범위인지(G12 doseText) */
 export function isRangeDoseText(doseText: string): boolean {
-  return RANGE_PATTERN.test(doseText)
+  return matchRange(doseText) !== undefined
 }
 
 /** 용법 글자에 자유 용법 낱말(주기·필요시)이 있는지(G12 usageText) */
@@ -124,7 +146,10 @@ const PERIOD_UNIT_NAMES: ReadonlyMap<string, string> = new Map([
   ['mo', '개월'],
 ])
 
-/** «{period}{일·주·개월}마다 {frequency}회». periodUnit이 d·wk·mo이고 period·frequency가 있을 때만 */
+/**
+ * «{period}{일·주·개월}마다 {frequency}회». periodUnit이 d·wk·mo이고 period·frequency가 있을 때만.
+ * 매일(period 1 + d)은 «1일 {frequency}회»로 쓴다(G7 사용자 결정)
+ */
 function periodSentence(dosage: DosageInput): string | undefined {
   const repeat = dosage.timing?.repeat
   const unit = PERIOD_UNIT_NAMES.get(repeat?.periodUnit ?? '')
@@ -135,6 +160,7 @@ function periodSentence(dosage: DosageInput): string | undefined {
   ) {
     return undefined
   }
+  if (repeat.period === 1 && repeat.periodUnit === 'd') return `1일 ${repeat.frequency}회`
   return `${repeat.period}${unit}마다 ${repeat.frequency}회`
 }
 
@@ -143,7 +169,7 @@ function periodSentence(dosage: DosageInput): string | undefined {
  * 용법 원문이 있으면(공백뿐이 아니면) 그대로 돌려준다.
  * 없으면 용량 범위 문장과 주기 문장을 만들 수 있는 것만 «, »로 잇고, 하나도 없으면 undefined(필요시만 있는 경우 포함).
  * 자유 용법 판정은 하지 않는다. 호출하는 쪽이 irregular 행에만 불러야
- * 정규 처방(period 1 + d)에 «1일마다 n회»가 붙지 않는다
+ * 정규 처방(period 1 + d)에 «1일 n회»가 붙지 않는다
  */
 export function buildFreeText(dosage: DosageInput): string | undefined {
   if (dosage.text !== undefined && dosage.text.trim() !== '') return dosage.text

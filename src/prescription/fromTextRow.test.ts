@@ -232,3 +232,90 @@ describe('rowToMedication 용법(usageText)', () => {
     expect(med.freeText).toBeUndefined()
   })
 })
+
+describe('rowToMedication 횟수 칸의 자유 용법 낱말(H1)', () => {
+  it.each([
+    ['주 3회', '아침 식후'],
+    ['격일 1회', '아침 식후'],
+  ])('횟수 «%s»는 irregular이고 frequency·slots를 비운다', (frequencyText, usageText) => {
+    const med = rowToMedication(row({ doseText: '1', frequencyText, usageText }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.frequency).toBeUndefined()
+    expect(med.slots).toEqual([])
+    expect(med.slotsDefaulted).toBe(false)
+    // freeText는 용법 원문(G12)
+    expect(med.freeText).toBe(usageText)
+  })
+
+  it('용법 원문이 없으면 횟수 원문(정규화 전)을 freeText로 쓴다', () => {
+    const med = rowToMedication(row({ doseText: '1', frequencyText: '주 ３회' }), 'text', '')
+    expect(med.irregular).toBe(true)
+    expect(med.frequency).toBeUndefined()
+    expect(med.freeText).toBe('주 ３회')
+  })
+
+  it('범위 용량이어도 용법 원문이 없으면 횟수 원문을 freeText로 쓴다', () => {
+    const med = rowToMedication(row({ doseText: '1~2정', frequencyText: '격일' }), 'text', '')
+    expect(med.freeText).toBe('격일')
+  })
+
+  it('횟수가 정규이고 용법만 자유 용법이면 횟수는 그대로 읽는다', () => {
+    const med = rowToMedication(row({ frequencyText: '3', usageText: '필요시' }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.frequency).toBe(3)
+  })
+})
+
+describe('rowToMedication 일수 칸의 단위(H2)', () => {
+  it.each([
+    ['«2주»', '2주'],
+    ['«1개월»', '1개월'],
+    ['«5일분»', '5일분'],
+    ['«5회»', '5회'],
+  ])('%s는 일 단위가 아니라 비운다', (_label, daysText) => {
+    expect(rowToMedication(row({ daysText }), 'pdf', '').days).toBeUndefined()
+  })
+
+  it.each([
+    ['«5 일 »', '5 일 ', 5],
+    ['«총 7일»', '총 7일', 7],
+    ['«３»', '３', 3],
+  ])('%s → %s', (_label, daysText, days) => {
+    expect(rowToMedication(row({ daysText }), 'pdf', '').days).toBe(days)
+  })
+})
+
+describe('rowToMedication 너무 큰 숫자(M4)', () => {
+  const huge = '99999999999999999999'
+  const infinite = '9'.repeat(400)
+
+  it.each([
+    ['횟수', { frequencyText: huge }, 'frequency'],
+    ['«1일 n회» 횟수', { frequencyText: `1일 ${huge}회` }, 'frequency'],
+    ['일수', { daysText: huge }, 'days'],
+    ['용량(Infinity)', { doseText: infinite }, 'dose'],
+    ['용량(Infinity) + 단위', { doseText: `${infinite}정` }, 'dose'],
+  ] as const)('%s가 너무 크면 예외 없이 비운다', (_label, fields, key) => {
+    const med = rowToMedication(row(fields), 'pdf', '')
+    expect(med[key]).toBeUndefined()
+    expect(MedicationSchema.safeParse(med).success).toBe(true)
+  })
+
+  it('범위 양 끝이 Infinity여도 예외 없이 freeText를 비운다', () => {
+    const med = rowToMedication(row({ doseText: `1~${infinite}정` }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBeUndefined()
+  })
+})
+
+describe('rowToMedication 범위 판정과 읽기가 같은 규칙(M3)', () => {
+  it.each(['1/2~1정', '1⁄2~1정', '½~1정', '1~1/2정'])(
+    '«%s»는 범위로 읽지 않고 용량을 비운다',
+    (doseText) => {
+      const med = rowToMedication(row({ doseText }), 'pdf', '')
+      expect(med.irregular).toBe(false)
+      expect(med.dose).toBeUndefined()
+      expect(med.freeText).toBeUndefined()
+    },
+  )
+})
