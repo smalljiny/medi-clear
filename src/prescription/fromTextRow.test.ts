@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest'
+import { MedicationSchema, type MedSource } from '../domain'
+import { rowToMedication } from './fromTextRow'
+import type { ParseTextRow } from './parseTextContract'
+
+const SOURCE_TEXT = '1 타이레놀정 1 정 3 5 아침 식전\n2 부루펜정 1~2 정 필요시'
+
+function row(fields: Partial<ParseTextRow> = {}): ParseTextRow {
+  return { line: 1, productName: '타이레놀정', ...fields }
+}
+
+describe('rowToMedication 공통 필드', () => {
+  it.each<MedSource>(['pdf', 'text'])(
+    'source=%s: 인자값·전체 텍스트·확인 전 상태로 만든다',
+    (source) => {
+      const med = rowToMedication(
+        row({ doseText: '1', unitText: '정', frequencyText: '3', daysText: '5' }),
+        source,
+        SOURCE_TEXT,
+      )
+      expect(med.source).toBe(source)
+      expect(med.sourceText).toBe(SOURCE_TEXT)
+      expect(med.confirmed).toBe(false)
+      expect(med.manualFields).toEqual([])
+      expect('ingredientCode' in med).toBe(false)
+      expect(MedicationSchema.safeParse(med).success).toBe(true)
+    },
+  )
+
+  it('제품명 앞뒤 공백을 지운다', () => {
+    expect(rowToMedication(row({ productName: '  타이레놀정 ' }), 'text', '').productName).toBe(
+      '타이레놀정',
+    )
+  })
+
+  it('입력 행을 바꾸지 않는다', () => {
+    const input = Object.freeze(
+      row({ doseText: '1~2정', frequencyText: 'TID', daysText: '5일', usageText: '필요시' }),
+    )
+    const copy = structuredClone(input)
+    rowToMedication(input, 'pdf', SOURCE_TEXT)
+    rowToMedication(Object.freeze(row({ usageText: '아침 식전' })), 'pdf', SOURCE_TEXT)
+    expect(input).toEqual(copy)
+  })
+
+  it('MedicationSchema를 통과하지 못하면 예외를 던진다', () => {
+    expect(() => rowToMedication(row(), 'bogus' as MedSource, '')).toThrow()
+  })
+})
+
+describe('rowToMedication 용량(doseText·unitText)', () => {
+  it.each([
+    ['«1»', { doseText: '1' }, 1, undefined],
+    ['«0.5»', { doseText: '0.5' }, 0.5, undefined],
+    ['«1정»(숫자 뒤 단위 글자)', { doseText: '1정' }, 1, 'TAB'],
+    ['«1 캡슐»', { doseText: '1 캡슐' }, 1, 'CAP'],
+    ['«1» + unitText «정»', { doseText: '1', unitText: '정' }, 1, 'TAB'],
+    [
+      'unitText가 있으면 용량 글자 뒤 단위보다 우선',
+      { doseText: '1정', unitText: '캡슐' },
+      1,
+      'CAP',
+    ],
+    ['모르는 unitText', { doseText: '10', unitText: 'mg' }, 10, undefined],
+    ['공백뿐인 unitText는 없는 것으로 본다', { doseText: '1정', unitText: '  ' }, 1, 'TAB'],
+    ['«0»은 용량이 아니다', { doseText: '0' }, undefined, undefined],
+    ['숫자 없음', { doseText: '한 알' }, undefined, undefined],
+    ['doseText 없음', {}, undefined, undefined],
+    // 숫자 하나만 믿는다: 분수·소수점 앞 생략·여러 숫자·음수·날짜는 용량도 단위 글자도 비운다
+    ['«1/2정»(분수)', { doseText: '1/2정' }, undefined, undefined],
+    ['«½»(NFKC 뒤 1⁄2)', { doseText: '½' }, undefined, undefined],
+    ['«½정»', { doseText: '½정' }, undefined, undefined],
+    ['«.5»', { doseText: '.5' }, undefined, undefined],
+    ['«1회 2정»', { doseText: '1회 2정' }, undefined, undefined],
+    ['«-1»', { doseText: '-1' }, undefined, undefined],
+    ['«2026-12-09»', { doseText: '2026-12-09' }, undefined, undefined],
+    ['«1정/일»(뒤 글자에 /)', { doseText: '1정/일' }, undefined, undefined],
+    ['숫자를 버려도 unitText는 단위로 쓴다', { doseText: '1/2', unitText: '정' }, undefined, 'TAB'],
+    // 전각 글자는 NFKC로 읽는다
+    ['«１정»(전각)', { doseText: '１정' }, 1, 'TAB'],
+    ['«０.５»(전각)', { doseText: '０.５' }, 0.5, undefined],
+    ['전각 unitText «ｍＬ»', { doseText: '5', unitText: 'ｍＬ' }, 5, 'ML'],
+  ])('%s', (_label, fields, dose, unitCode) => {
+    const med = rowToMedication(row(fields), 'pdf', '')
+    expect(med.dose).toBe(dose)
+    expect(med.unitCode).toBe(unitCode)
+    expect(med.irregular).toBe(false)
+  })
+
+  it('«1~2»는 범위라 irregular이고 dose를 비운다', () => {
+    const med = rowToMedication(row({ doseText: '1~2', usageText: '식후' }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.dose).toBeUndefined()
+    expect(med.slots).toEqual([])
+    expect(med.slotsDefaulted).toBe(false)
+    expect(med.freeText).toBe('식후')
+  })
+
+  it('«1-2정»은 범위 뒤 단위 글자를 읽고, 용법이 없으면 freeText를 «1회 1~2정»으로 만든다', () => {
+    const med = rowToMedication(row({ doseText: '1-2정' }), 'text', '')
+    expect(med.irregular).toBe(true)
+    expect(med.dose).toBeUndefined()
+    expect(med.unitCode).toBe('TAB')
+    expect(med.freeText).toBe('1회 1~2정')
+  })
+
+  it.each([
+    ['unitText가 있으면 그 단위로 만든다', { doseText: '0.5~1', unitText: '포' }, '1회 0.5~1포'],
+    ['공백뿐인 용법도 없는 것으로 본다', { doseText: '1~2캡슐', usageText: '  ' }, '1회 1~2캡슐'],
+    ['모르는 단위는 글자 그대로 쓴다', { doseText: '1~2스푼' }, '1회 1~2스푼'],
+    ['전각 범위 «１～２정»', { doseText: '１～２정' }, '1회 1~2정'],
+    ['단위 글자가 없으면 비운다', { doseText: '1~2' }, undefined],
+    ['low > high면 비운다', { doseText: '3~2정' }, undefined],
+  ])('범위 용량 freeText: %s', (_label, fields, freeText) => {
+    const med = rowToMedication(row(fields), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBe(freeText)
+  })
+
+  it('용법 원문이 있으면 범위 문장 대신 용법 원문을 쓴다', () => {
+    const med = rowToMedication(row({ doseText: '1-2정', usageText: '통증 시' }), 'pdf', '')
+    expect(med.freeText).toBe('통증 시')
+  })
+})
+
+describe('rowToMedication 횟수(frequencyText) — spec §3.2', () => {
+  it.each([
+    ['«3»', '3', 3],
+    ['«1일 3회»', '1일 3회', 3],
+    ['«1 일 2 회»', '1 일 2 회', 2],
+    ['«1일3회»(공백 없음)', '1일3회', 3],
+    ['«１일３회»(전각)', '１일３회', 3],
+    ['«ＴＩＤ»(전각)', 'ＴＩＤ', 3],
+    ['«11일 3회»는 «1일 n회»가 아니다', '11일 3회', undefined],
+    ['«0.1일 3회»는 «1일 n회»가 아니다', '0.1일 3회', undefined],
+    ['«QD»', 'QD', 1],
+    ['«BID»', 'BID', 2],
+    ['«bid»', 'bid', 2],
+    ['«TID»', 'TID', 3],
+    ['«QID»', 'QID', 4],
+    ['«3회»', '3회', 3],
+    ['«하루 세 번»(비움)', '하루 세 번', undefined],
+    ['«1.5»(정수 아님)', '1.5', undefined],
+    ['«0»', '0', undefined],
+    ['숫자 둘(«2 3»)', '2 3', undefined],
+    ['«QIDX»(낱말 아님)', 'QIDX', undefined],
+  ])('%s → %s', (_label, frequencyText, frequency) => {
+    expect(rowToMedication(row({ frequencyText }), 'pdf', '').frequency).toBe(frequency)
+  })
+
+  it('frequencyText가 없으면 비운다', () => {
+    expect(rowToMedication(row(), 'pdf', '').frequency).toBeUndefined()
+  })
+})
+
+describe('rowToMedication 일수(daysText)', () => {
+  it.each([
+    ['«5»', '5', 5],
+    ['«5일»', '5일', 5],
+    ['«５일»(전각)', '５일', 5],
+    ['«0»', '0', undefined],
+    ['«2.5»', '2.5', undefined],
+    ['숫자 둘', '5일 7일', undefined],
+    ['숫자 없음', '닷새', undefined],
+  ])('%s → %s', (_label, daysText, days) => {
+    expect(rowToMedication(row({ daysText }), 'pdf', '').days).toBe(days)
+  })
+})
+
+describe('rowToMedication 용법(usageText)', () => {
+  it('«아침 식전»은 아침 칸·식전이다', () => {
+    const med = rowToMedication(row({ frequencyText: '1', usageText: '아침 식전' }), 'pdf', '')
+    expect(med.slots).toEqual([{ slot: 'morning', mealCode: 'BEFORE_MEAL' }])
+    expect(med.slotsDefaulted).toBe(false)
+    expect(med.irregular).toBe(false)
+    expect(med.freeText).toBeUndefined()
+  })
+
+  it('시점 낱말이 없으면 횟수별 기본 칸을 쓴다', () => {
+    const med = rowToMedication(row({ frequencyText: 'TID', usageText: '식후' }), 'pdf', '')
+    expect(med.slots).toEqual([
+      { slot: 'morning', mealCode: 'AFTER_MEAL' },
+      { slot: 'noon', mealCode: 'AFTER_MEAL' },
+      { slot: 'evening', mealCode: 'AFTER_MEAL' },
+    ])
+    expect(med.slotsDefaulted).toBe(true)
+  })
+
+  it('용법·횟수가 모두 없으면 빈 칸이고 slotsDefaulted는 false다', () => {
+    const med = rowToMedication(row(), 'pdf', '')
+    expect(med.slots).toEqual([])
+    expect(med.slotsDefaulted).toBe(false)
+  })
+
+  it('용법 없이 횟수만 있으면 기본 칸이다', () => {
+    const med = rowToMedication(row({ frequencyText: '2' }), 'text', '')
+    expect(med.slots).toEqual([{ slot: 'morning' }, { slot: 'evening' }])
+    expect(med.slotsDefaulted).toBe(true)
+  })
+
+  it.each(['필요시', ' 통증 시 복용 ', 'prn', '격일 아침', '주 2회', '3일마다'])(
+    '«%s»는 irregular이고 freeText는 용법 원문이다',
+    (usageText) => {
+      const med = rowToMedication(
+        row({ doseText: '1', frequencyText: '3', usageText }),
+        'text',
+        SOURCE_TEXT,
+      )
+      expect(med.irregular).toBe(true)
+      expect(med.slots).toEqual([])
+      expect(med.slotsDefaulted).toBe(false)
+      expect(med.freeText).toBe(usageText)
+      expect(MedicationSchema.safeParse(med).success).toBe(true)
+    },
+  )
+
+  it('전각 용법 «３일마다»도 자유 용법이고 freeText는 정규화 전 원문이다', () => {
+    const med = rowToMedication(row({ usageText: '３일마다' }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBe('３일마다')
+  })
+
+  it('«식후 30-60분»은 용법 칸이라 범위로 보지 않는다', () => {
+    const med = rowToMedication(row({ frequencyText: '3', usageText: '식후 30-60분' }), 'pdf', '')
+    expect(med.irregular).toBe(false)
+    expect(med.slotsDefaulted).toBe(true)
+  })
+
+  it('공백뿐인 용법은 freeText로 쓰지 않는다', () => {
+    const med = rowToMedication(row({ doseText: '1~2', usageText: '   ' }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBeUndefined()
+  })
+})
