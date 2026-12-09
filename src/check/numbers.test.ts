@@ -380,6 +380,31 @@ describe('extractForeignValues — 언어별 숫자 읽기(G18)', () => {
     })
   })
 
+  it.each([
+    ['一天', '一天三次', ['3']],
+    ['一日', '一日两次', ['2']],
+    ['一周', '一周后复诊', []],
+    ['一个月', '一个月后复查', []],
+    // 경계: 서수 第 뒤의 一, 每 뒤의 一天
+    ['第一次(서수 뒤 次)', '第一次', []],
+    ['每一天(每 뒤 一天)', '每一天', []],
+  ] as const)('zh 기간 단위·서수 %s의 一은 선택 값이다', (_name, text, values) => {
+    expect(extractForeignValues(text, 'zh')).toEqual({ values, optional: ['1'], unparsable: [] })
+  })
+
+  it.each([
+    ['一次', '每天一次', ['1']],
+    ['一片', '每次一片', ['1']],
+    ['两周一次', '两周一次', ['2', '1']],
+    ['一小时', '一小时后', ['1']],
+    ['一个(개월이 아님)', '一个疗程', ['1']],
+    // 경계: 个 뒤 月이 아님, 月 단독은 기간 단위 목록 밖
+    ['一个星期', '一个星期', ['1']],
+    ['一月', '一月', ['1']],
+  ] as const)('zh %s처럼 다른 단위가 붙은 一은 필수 값 1이다', (_name, text, values) => {
+    expect(extractForeignValues(text, 'zh')).toEqual({ values, optional: [], unparsable: [] })
+  })
+
   it('zh 서수 第一도 선택 값이다', () => {
     expect(extractForeignValues('第一，每天2片', 'zh')).toEqual({
       values: ['2'],
