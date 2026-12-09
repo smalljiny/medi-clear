@@ -1,0 +1,220 @@
+{
+  "state": {
+    "input": {
+      "lang": "th",
+      "memo": "무릎 관절경 수술 후 퇴원.\n목발을 짚고 다니세요. 수술한 다리에 체중을 싣지 마세요.\n붓기가 있으면 하루 3번 20분씩 얼음찜질하세요.\n소염진통제는 아침·저녁 식후에 드세요.\n신경통약은 아침과 자기 전에 드세요. 졸릴 수 있으니 운전은 하지 마세요.\n10일 후 정형외과 외래에서 실밥 제거.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": ["NO_DRIVING"],
+      "meds": [
+        {
+          "productName": "쎄레브렉스캡슐200밀리그램",
+          "ingredientCode": "M01AH01",
+          "dose": 1,
+          "unitCode": "CAP",
+          "frequency": 2,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 10,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "쎄레브렉스캡슐200밀리그램 1캡슐 1일 2회 아침 저녁 식후 10일분"
+        },
+        {
+          "productName": "리리카캡슐75밀리그램",
+          "dose": 1,
+          "unitCode": "CAP",
+          "frequency": 2,
+          "slots": [
+            {
+              "slot": "morning"
+            },
+            {
+              "slot": "bedtime"
+            }
+          ],
+          "days": 10,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "리리카캡슐75밀리그램 1캡슐 1일 2회 아침 취침 전 10일분"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "무릎 관절경 수술 후 퇴원합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "ออกจากโรงพยาบาลหลังผ่าตัดส่องกล้องข้อเข่า",
+        "backTranslated": "무릎 관절경 수술 후 퇴원합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "dont",
+        "ko": "목발을 짚고 다니세요. 수술한 다리에 체중을 싣지 마세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "เดินโดยใช้ไม้ค้ำยัน ห้ามลงน้ำหนักที่ขาข้างที่ผ่าตัด",
+        "backTranslated": "목발을 짚고 다니세요. 수술한 다리에 몸무게를 싣지 마세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "todo",
+        "ko": "붓기가 있으면 하루 20번 3분씩 얼음찜질하세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "ถ้ามีอาการบวม ให้ประคบเย็นวันละ ๒๐ ครั้ง ครั้งละ ๓ นาที",
+        "backTranslated": "붓기가 있으면 하루 20번 3분씩 얼음찜질을 하세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "myMeds",
+        "ko": "소염진통제는 아침·저녁 식후에 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "กินยาแก้อักเสบแก้ปวดหลังอาหารเช้าและเย็น",
+        "backTranslated": "소염진통제는 아침과 저녁 식후에 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "myMeds",
+        "ko": "신경통약은 아침과 자기 전에 드세요. 졸릴 수 있으니 운전은 하지 마세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "กินยาแก้ปวดเส้นประสาทตอนเช้าและก่อนนอน ยานี้อาจทำให้ง่วงนอน ห้ามขับรถ",
+        "backTranslated": "신경통약은 아침과 자기 전에 드세요. 졸릴 수 있으니 운전하지 마세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "nextVisit",
+        "ko": "10일 후 정형외과 외래에서 실밥을 뽑습니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "อีก ๑๐ วัน มาตรวจที่แผนกศัลยกรรมกระดูกเพื่อตัดไหม",
+        "backTranslated": "10일 후 정형외과 외래에서 실밥을 제거합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 1캡슐씩 하루 2번(아침, 저녁, 식후) 10일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "กินครั้งละ 1 แคปซูล วันละ 2 ครั้ง (เช้า, เย็น, หลังอาหาร) เป็นเวลา 10 วัน",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d1",
+        "section": "myMeds",
+        "ko": "한 번에 1캡슐씩 하루 2번(아침, 자기 전) 10일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 1
+        },
+        "kind": "dose",
+        "translated": "กินครั้งละ 1 แคปซูล วันละ 2 ครั้ง (เช้า, ก่อนนอน) เป็นเวลา 10 วัน",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "c-NO_DRIVING",
+        "section": "dont",
+        "ko": "이 약은 졸음을 일으킬 수 있습니다. 운전이나 기계 조작을 하지 마세요.",
+        "evidence": {
+          "type": "checked",
+          "code": "NO_DRIVING"
+        },
+        "kind": "phrase",
+        "code": "NO_DRIVING",
+        "translated": "ยานี้อาจทำให้ง่วงนอน ห้ามขับรถหรือทำงานกับเครื่องจักร",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "m2"
+      },
+      "rule": "R2m"
+    }
+  ]
+}
