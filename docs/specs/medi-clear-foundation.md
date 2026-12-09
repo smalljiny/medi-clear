@@ -38,7 +38,7 @@
 
 ### npm 스크립트와 실행 환경
 
-Node `^22.22.2 || ^24.15.0 || >=26.0.0`이 필요하다(`engines`, `.nvmrc`). 이 범위는 잠금 파일 의존성(`jsdom` 등)이 요구하는 범위와 같다. `scripts/`와 `src/styles/{tokens,cssText}.ts`는 Node의 타입 제거로 직접 실행하므로 지울 수 있는 문법만 쓰고 import에 `.ts` 확장자를 붙인다(`erasableSyntaxOnly`, `allowImportingTsExtensions`).
+Node `^22.22.2 || ^24.15.0 || >=26.0.0`이 필요하다(`engines`, `.nvmrc`). 이 범위는 잠금 파일 의존성(`jsdom` 등)이 요구하는 범위와 같다. `.nvmrc`는 게이트 전체를 검증한 정확한 버전(`24.22.3`)으로 고정한다. `scripts/`와 `src/styles/{tokens,cssText}.ts`는 Node의 타입 제거로 직접 실행하므로 지울 수 있는 문법만 쓰고 import에 `.ts` 확장자를 붙인다(`erasableSyntaxOnly`, `allowImportingTsExtensions`).
 
 | 스크립트 | 동작 |
 |----------|------|
