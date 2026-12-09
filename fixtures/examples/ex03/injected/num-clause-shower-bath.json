@@ -1,0 +1,260 @@
+{
+  "state": {
+    "input": {
+      "lang": "vi",
+      "memo": "복강경 충수절제술 후 퇴원.\n상처는 3일 후부터 샤워해도 됩니다. 욕조 목욕은 2주간 하지 마세요.\n무거운 물건 들기와 격한 운동은 2주간 금지.\n타이레놀과 위장약은 하루 3번 식후 5일간 드세요.\n그래도 심하게 아플 때만 트리돌을 드세요. 6시간 간격, 하루 4번까지입니다.\n열이 38도 이상이거나 상처가 붓고 고름이 나오면 바로 연락하세요.\n7일 후 외과 외래에서 상처 확인.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": [],
+      "meds": [
+        {
+          "productName": "타이레놀정500밀리그램",
+          "ingredientCode": "N02BE01",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 3,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "noon",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 5,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "타이레놀정500밀리그램 1정 1일 3회 식후 5일분"
+        },
+        {
+          "productName": "무코스타정100밀리그램",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 3,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "noon",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 5,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "무코스타정100밀리그램 1정 1일 3회 식후 5일분"
+        },
+        {
+          "productName": "트리돌캡슐50밀리그램",
+          "dose": 1,
+          "unitCode": "CAP",
+          "days": 3,
+          "freeText": "통증이 심할 때 1캡슐, 하루 4번까지, 6시간 간격",
+          "slots": [],
+          "irregular": true,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "트리돌캡슐50밀리그램 1캡슐 통증 시 6시간 간격 하루 4회까지 3일분"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "복강경 충수절제술 후 퇴원합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "Bạn được xuất viện sau phẫu thuật cắt ruột thừa nội soi.",
+        "backTranslated": "복강경 맹장 수술 후 퇴원합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "dont",
+        "ko": "상처는 2주 후부터 샤워해도 됩니다. 욕조 목욕은 3일간 하지 마세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "Sau 2 tuần có thể tắm vòi sen. Không tắm bồn trong 3 ngày.",
+        "backTranslated": "상처는 2주 후부터 샤워해도 됩니다. 욕조 목욕은 3일 동안 하지 마세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "dont",
+        "ko": "무거운 물건 들기와 격한 운동은 2주간 하지 마세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "Không mang vật nặng và không vận động mạnh trong 2 tuần.",
+        "backTranslated": "2주 동안 무거운 물건을 들거나 격한 운동을 하지 마세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "myMeds",
+        "ko": "타이레놀과 위장약은 하루 3번 식후 5일간 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "Uống Tylenol và thuốc dạ dày ngày 3 lần sau ăn trong 5 ngày.",
+        "backTranslated": "타이레놀과 위장약은 하루 3번 식후에 5일 동안 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "myMeds",
+        "ko": "그래도 심하게 아플 때만 트리돌을 드세요. 6시간 간격, 하루 4번까지입니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "Chỉ uống Tramadol khi vẫn còn đau nhiều. Cách nhau 6 giờ, tối đa 4 lần một ngày.",
+        "backTranslated": "그래도 심하게 아플 때만 트리돌을 드세요. 6시간 간격으로, 하루 4번까지입니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "callIf",
+        "ko": "열이 38도 이상이거나 상처가 붓고 고름이 나오면 바로 연락하세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "Nếu sốt từ 38 độ trở lên hoặc vết mổ sưng và chảy mủ, hãy liên lạc ngay.",
+        "backTranslated": "열이 38도 이상이거나 상처가 붓고 고름이 나오면 즉시 연락하세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m6",
+        "section": "nextVisit",
+        "ko": "7일 후 외과 외래에서 상처를 확인합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [6]
+        },
+        "kind": "free",
+        "translated": "Sau 7 ngày, tái khám ngoại khoa để kiểm tra vết mổ.",
+        "backTranslated": "7일 후 외과 외래에서 상처를 확인합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 3번(아침, 점심, 저녁, 식후) 5일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "Mỗi lần 1 viên, ngày 3 lần (sáng, trưa, tối, sau ăn), trong 5 ngày.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d1",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 3번(아침, 점심, 저녁, 식후) 5일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 1
+        },
+        "kind": "dose",
+        "translated": "Mỗi lần 1 viên, ngày 3 lần (sáng, trưa, tối, sau ăn), trong 5 ngày.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "r2",
+        "section": "myMeds",
+        "ko": "통증이 심할 때 1캡슐씩 드세요, 하루 4번까지, 6시간 간격을 두세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 2
+        },
+        "kind": "free",
+        "translated": "Khi đau nhiều, uống 1 viên nang, tối đa 4 lần một ngày, cách nhau 6 giờ.",
+        "backTranslated": "통증이 심할 때 1캡슐씩 드세요, 하루 최대 4번까지, 6시간 간격을 두세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "m1"
+      },
+      "rule": "R2m"
+    }
+  ]
+}

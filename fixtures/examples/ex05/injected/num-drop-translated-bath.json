@@ -1,0 +1,173 @@
+{
+  "state": {
+    "input": {
+      "lang": "en",
+      "memo": "제왕절개 수술 후 퇴원.\n진통제는 세 끼 식사 후와 자기 전, 하루 4번 드세요.\n모유 수유 중에도 먹어도 되는 약입니다.\n6주간 탕 목욕과 성관계는 피하세요.\n출혈이 생리량보다 많아지거나 덩어리가 나오면 바로 오세요.\n1주 후 산부인과 외래.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": [],
+      "meds": [
+        {
+          "productName": "타이레놀정500밀리그램",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 4,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "noon",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "bedtime"
+            }
+          ],
+          "days": 7,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "타이레놀정500밀리그램 1정 1일 4회 세끼 식후 및 취침 전 7일분"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "제왕절개 수술 후 퇴원합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "You are being discharged after a cesarean section.",
+        "backTranslated": "제왕절개 수술 후 퇴원합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "myMeds",
+        "ko": "진통제는 세 끼 식사 후와 자기 전, 하루 4번 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "Take the painkiller after each of your three meals and at bedtime, 4 times a day.",
+        "backTranslated": "진통제는 세 끼 식사 후와 잠자기 전, 하루 4번 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "myMeds",
+        "ko": "모유 수유 중에도 먹어도 되는 약입니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "This medicine is safe to take while breastfeeding.",
+        "backTranslated": "모유 수유 중에도 먹어도 되는 약입니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "dont",
+        "ko": "6주간 탕 목욕과 성관계는 피하세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "Avoid tub baths and sexual intercourse for a while.",
+        "backTranslated": "6주 동안 탕 목욕과 성관계를 피하세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "callIf",
+        "ko": "출혈이 생리량보다 많아지거나 덩어리가 나오면 바로 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "If bleeding becomes heavier than a normal period or clots come out, come to the hospital right away.",
+        "backTranslated": "출혈이 생리량보다 많아지거나 덩어리가 나오면 즉시 병원에 오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "nextVisit",
+        "ko": "1주 후 산부인과 외래에 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "Visit the obstetrics and gynecology clinic in 1 week.",
+        "backTranslated": "1주 후 산부인과 외래에 오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 4번(아침 식후, 점심 식후, 저녁 식후, 자기 전) 7일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "Take 1 tablet(s) 4 times a day (morning after meals, noon after meals, evening after meals, bedtime) for 7 days.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "m3"
+      },
+      "rule": "R2t"
+    }
+  ]
+}

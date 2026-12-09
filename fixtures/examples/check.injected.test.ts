@@ -18,6 +18,7 @@ type Injected = z.infer<typeof InjectedSchema>
 
 // 파일 이름 앞부분(`<세부 유형>-`)으로 세부 유형을 정한다. 범주는 세부 유형의 첫 `-` 앞부분이다
 // S13(num-*)·S14(neg-*)가 같은 표로 집계한다
+// num-swap: 한 구절 안 값 뒤바뀜 또는 다른 값으로 바뀜, num-clause: 한 메모 줄의 구절 사이 숫자 맞바꿈, num-drop: 숫자 누락
 const SUBTYPES = ['r1', 'num-swap', 'num-clause', 'num-drop', 'neg-memo', 'neg-back'] as const
 type Subtype = (typeof SUBTYPES)[number]
 
@@ -121,5 +122,20 @@ describe('오류 주입 판: 범주 구성', () => {
       })
     })
     expect([...new Set(kinds)].sort()).toEqual(['blank', 'empty', 'outOfRange'])
+  })
+
+  it('num 범주가 10개 이상이고 세부 유형(값 뒤바뀜·구절 뒤바뀜·숫자 누락)이 각각 3개 이상이다', () => {
+    expect(stats((c) => c.category === 'num').count).toBeGreaterThanOrEqual(10)
+    for (const subtype of SUBTYPES.filter((s) => s.startsWith('num-'))) {
+      expect(stats((c) => c.subtype === subtype).count, subtype).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('num 범주의 기대 규칙은 숫자 규칙(R2m·R2t·R2b)이다', () => {
+    const rules = CASES.filter((c) => c.category === 'num').flatMap((c) =>
+      loadInjected(c.path).expect.map(({ rule }) => rule),
+    )
+    expect(rules.length).toBeGreaterThan(0)
+    for (const rule of rules) expect(['R2m', 'R2t', 'R2b']).toContain(rule)
   })
 })
