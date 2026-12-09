@@ -1,0 +1,19 @@
+
+# BEGIN harness local ignores
+.harness-backups/
+.claude/sessions/
+.claude/checkpoints.log
+.claude/settings.local.json
+.harness/.deploy-manifest.json
+docs/_local/
+# END harness local ignores
+
+# 하네스 관련 파일 (저장소에 올리지 않음)
+.agents/
+.claude/
+.harness/
+AGENTS.md
+CLAUDE.md
+
+# macOS
+.DS_Store
