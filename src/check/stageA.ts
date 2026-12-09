@@ -17,7 +17,7 @@ import {
   type NumberCategory,
   sameByCategory,
 } from './numbers.ts'
-import { guardRule, statusOf } from './state.ts'
+import { type CheckState, guardRule, statusOf, syncSentences } from './state.ts'
 
 /** 검사에 쓰는 바깥 의존성(테스트에서 바꿔 끼울 수 있다) */
 export interface StageAOptions {
@@ -48,6 +48,61 @@ interface Comparison {
   /** 구절별 판정(같은 구절은 한 번만 판정한다) */
   readonly judge: ProhibitionJudge
   readonly prohibited: (clause: string) => boolean
+}
+
+/**
+ * 상태 전체를 단계 A로 판정한다(spec §3.1). 입력을 바꾸지 않는다.
+ * 먼저 같은 검수 문장을 합치고(`removed` 문장은 합치기에서 뺀다), 남은 모든 문장과 모든 약 표 행을 판정한다.
+ * 결과는 같은 대상끼리 교체한다(G4): `state.results`는 남은 모든 문장(`removed` 포함)과 모든 약 표 행의
+ * 전체 목록이고, 합쳐져 빠진 문장처럼 사라진 대상의 이전 결과는 남지 않는다.
+ * 반환 `results`는 `removed` 문장을 뺀 목록이다.
+ * 문장의 `status`·`reasons`를 단계 A 사유로 덮어쓰므로 단계 B보다 먼저 부른다.
+ */
+export function checkStageA(
+  state: CheckState,
+  options: StageAOptions = {},
+): { state: CheckState; results: CheckResult[] } {
+  const removedIds = new Set(state.removed.map((entry) => entry.id))
+  const sentences = mergeCheckedSentences(state.sentences, removedIds)
+  const sentenceResults = sentences.map((sentence) =>
+    checkSentenceA(sentence, state.input.memo, options),
+  )
+  const medResults = state.input.meds.map((med, index) => checkMedA(med, index, options))
+  const visibleSentenceResults = sentenceResults.filter(
+    (result) => result.target.kind === 'sentence' && !removedIds.has(result.target.id),
+  )
+  return {
+    state: {
+      ...state,
+      sentences: syncSentences(sentences, sentenceResults),
+      results: [...sentenceResults, ...medResults],
+    },
+    results: [...visibleSentenceResults, ...medResults],
+  }
+}
+
+// 같은 검수 문장 합치기: 같은 code의 memo 근거 문장이 있는 checked 근거 문장을 뺀다.
+// removed 문장은 합치기에서 뺀다(removed memo 문장은 짝으로 쓰지 않고, removed checked 문장은 지우지 않는다).
+// 체크 표시는 input.checkedCodes로 정하므로 checkedCodes는 건드리지 않는다
+function mergeCheckedSentences(
+  sentences: readonly Sentence[],
+  removedIds: ReadonlySet<string>,
+): Sentence[] {
+  const memoCodes = new Set(
+    sentences.flatMap((sentence) =>
+      sentence.evidence.type === 'memo' &&
+      sentence.code !== undefined &&
+      !removedIds.has(sentence.id)
+        ? [sentence.code]
+        : [],
+    ),
+  )
+  return sentences.filter(
+    (sentence) =>
+      sentence.evidence.type !== 'checked' ||
+      removedIds.has(sentence.id) ||
+      !memoCodes.has(sentence.evidence.code),
+  )
 }
 
 /**
