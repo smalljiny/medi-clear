@@ -168,8 +168,12 @@ function memoReasons(sentence: Sentence, memo: string, options: StageAOptions): 
 /** 검사할 최종 한국어(G3): 코드로 치환된 검수 문장은 코드의 한국어 문장, 없으면 sentence.ko */
 function finalKo(sentence: Sentence, options: StageAOptions): string {
   if (sentence.kind !== 'phrase' || sentence.code === undefined) return sentence.ko
-  const lookup = options.phraseKo ?? ((code: string) => phraseText('ko', code))
-  return lookup(sentence.code) ?? sentence.ko
+  return phraseKoLookup(options)(sentence.code) ?? sentence.ko
+}
+
+/** 검수 문장 코드의 한국어 문장 조회(G3). options.phraseKo가 없으면 번들 문장 틀을 쓴다 */
+export function phraseKoLookup(options: StageAOptions): (code: string) => string | undefined {
+  return options.phraseKo ?? ((code: string) => phraseText('ko', code))
 }
 
 // R1: 근거 줄이 없음, 범위 밖 인덱스, 빈 줄·공백만 있는 줄(G2)

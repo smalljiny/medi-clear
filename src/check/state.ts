@@ -25,8 +25,8 @@ export const CheckStateSchema = z.object({
 })
 export type CheckState = z.infer<typeof CheckStateSchema>
 
-// 약 표 행에서 의료진이 고칠 수 있는 필드만 부분으로 받는다
-const MedFieldsSchema = MedicationSchema.pick({
+// 약 표 행에서 의료진이 고칠 수 있는 필드만 부분으로 받는다(recheck가 필드 목록을 여기서 얻는다)
+export const MedFieldsSchema = MedicationSchema.pick({
   productName: true,
   dose: true,
   unitCode: true,

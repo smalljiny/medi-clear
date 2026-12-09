@@ -34,13 +34,19 @@ export interface StageBOptions {
 type StageBField = 'translated' | 'backTranslated'
 const STAGE_B_FIELDS: ReadonlySet<string> = new Set<StageBField>(['translated', 'backTranslated'])
 
+/** 단계 B가 더한 사유인가(field translated·backTranslated, G5) */
+export function isStageBReason(reason: Reason): boolean {
+  return reason.field !== undefined && STAGE_B_FIELDS.has(reason.field)
+}
+
 // 사용자에게 보이는 사유 문구
 const Y5_BACK: Reason = {
   rule: 'Y5',
   message: '역번역 없음 — 금지 표현·숫자 순서 검사 못 함',
   field: 'backTranslated',
 }
-const Y5_FORWARD: Reason = {
+/** 번역문이 없을 때의 Y5 사유(recheck가 번역을 지울 때도 쓴다, G6) */
+export const Y5_FORWARD: Reason = {
   rule: 'Y5',
   message: '번역 없음 — 다시 번역 필요',
   field: 'translated',
@@ -84,9 +90,7 @@ export function checkStageB(
   ) {
     return { state, results: [] }
   }
-  const kept = sentence.reasons.filter(
-    (reason) => reason.field === undefined || !STAGE_B_FIELDS.has(reason.field),
-  )
+  const kept = sentence.reasons.filter((reason) => !isStageBReason(reason))
   const reasons = [...kept, ...stageBReasons(sentence, state.input.lang, options)]
   const result: CheckResult = {
     target: { kind: 'sentence', id: sentence.id },
