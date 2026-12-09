@@ -254,6 +254,82 @@ describe('pairClauses', () => {
     expectNoFalsePass(result)
   })
 
+  // G16: 순서로 짝지을 구절들의 금지 여부가 섞여 있으면 순서 짝짓기로 반전을 놓칠 수 있다
+  it('순서로 짝지을 구절의 금지 여부가 섞여 있으면 왼쪽 구절을 모두 ambiguous로 둔다', () => {
+    expect(
+      pairClauses(['사과 금지', '라면 허용'], ['라면 금지', '사과 허용'], isProhibited),
+    ).toEqual({
+      pairs: [],
+      ambiguous: ['사과 금지', '라면 허용'],
+      unpairedLeft: [],
+      unpairedRight: [],
+    })
+  })
+
+  // G16 수정: 금지 구절 수가 다르면 어떻게 짝지어도 반전이 생기므로 순서로 짝짓는다
+  it.each([
+    ['왼쪽 모두 금지 ↔ 오른쪽 모두 허용', ['목욕 금지', '운동 금지'], ['샤워하세요', '걸으세요']],
+    [
+      '왼쪽 모두 허용 ↔ 오른쪽 모두 금지',
+      ['목욕 가능', '운동 가능'],
+      ['샤워하지 마세요', '걷지 마세요'],
+    ],
+    ['왼쪽은 섞였지만 금지 구절 수가 다름', ['사과 금지', '라면 허용'], ['라면 금지', '우유 금지']],
+  ])('%s → 순서로 짝짓는다', (_label, left, right) => {
+    expect(pairClauses(left, right, isProhibited)).toEqual({
+      pairs: [
+        { left: left[0], right: right[0] },
+        { left: left[1], right: right[1] },
+      ],
+      ambiguous: [],
+      unpairedLeft: [],
+      unpairedRight: [],
+    })
+  })
+
+  it('금지 여부가 섞여도 순서로 짝지을 구절이 한쪽 1개면 지금처럼 짝짓는다', () => {
+    expect(pairClauses(['라면 금지'], ['사과 허용', '우유 금지'], isProhibited)).toEqual({
+      pairs: [{ left: '라면 금지', right: '사과 허용' }],
+      ambiguous: [],
+      unpairedLeft: [],
+      unpairedRight: ['우유 금지'],
+    })
+  })
+
+  it('금지 여부가 섞인 순서 짝짓기에서 짝지을 수 없는 남은 구절은 짝 없음으로 남는다', () => {
+    expect(
+      pairClauses(
+        ['사과 금지', '라면 허용', '우유 허용'],
+        ['라면 금지', '사과 허용'],
+        isProhibited,
+      ),
+    ).toEqual({
+      pairs: [],
+      ambiguous: ['사과 금지', '라면 허용'],
+      unpairedLeft: ['우유 허용'],
+      unpairedRight: [],
+    })
+  })
+
+  it('점수로 짝지은 구절은 금지 여부 섞임 판정에 넣지 않는다', () => {
+    expect(
+      pairClauses(
+        ['1회 2정', '샤워 금지', '하루 3회'],
+        ['샤워하지 마세요', '1회 3정', '하루 2회'],
+        isProhibited,
+      ),
+    ).toEqual({
+      pairs: [
+        { left: '1회 2정', right: '1회 3정' },
+        { left: '샤워 금지', right: '샤워하지 마세요' },
+        { left: '하루 3회', right: '하루 2회' },
+      ],
+      ambiguous: [],
+      unpairedLeft: [],
+      unpairedRight: [],
+    })
+  })
+
   it('양쪽이 비면 모두 빈 목록이다', () => {
     expect(pairClauses([], [], isProhibited)).toEqual({
       pairs: [],

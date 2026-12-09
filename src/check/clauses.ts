@@ -6,7 +6,7 @@
  * 판정 결과는 boolean 하나로 둔다(판정 불가 상태를 따로 두지 않는다).
  * 예외 패턴(«잊지 마» 등)도 판정 함수가 금지 아님(false)으로 돌려주면 된다.
  */
-export type ProhibitionJudge = (clause: string) => boolean
+export type IsProhibited = (clause: string) => boolean
 
 export interface ClausePair {
   readonly left: string
@@ -169,7 +169,8 @@ interface MatchedPair {
   readonly right: Item
 }
 
-interface ScoreSelection {
+// 짝짓기 단계의 결과: 고른 짝, ambiguous로 둔 왼쪽 구절 위치, 다음 단계로 넘길 남은 구절
+interface Selection {
   readonly matched: readonly MatchedPair[]
   readonly ambiguous: ReadonlySet<number>
   readonly restLeft: readonly Item[]
@@ -180,12 +181,14 @@ interface ScoreSelection {
  * 왼쪽·오른쪽 구절을 짝짓는다.
  * 1) 공유 토큰 수로 1:1 짝을 고른다(selectByScore).
  * 2) 남은 구절끼리 같은 순서로 짝짓는다(공유 토큰이 없는 구절 포함).
+ *    순서로 짝지을 구절이 양쪽 모두 2개 이상이고 왼쪽 금지 여부가 섞여 있으며 양쪽 금지 구절 수가 같으면
+ *    짝짓지 않고 ambiguous로 둔다(G16). 금지 구절 수가 다르면 어떻게 짝지어도 반전이 생기므로 순서로 짝짓는다.
  * 3) 그래도 남은 구절은 unpairedLeft·unpairedRight로 돌려준다.
  */
 export function pairClauses(
   left: readonly string[],
   right: readonly string[],
-  isProhibited: ProhibitionJudge,
+  isProhibited: IsProhibited,
 ): ClausePairing {
   const toItem = (text: string, index: number): Item => ({
     index,
@@ -196,14 +199,15 @@ export function pairClauses(
   const leftItems = left.map(toItem)
   const { matched, ambiguous, restLeft, restRight } = selectByScore(leftItems, right.map(toItem))
   const ordered = pairInOrder(restLeft, restRight)
+  const ambiguousIndexes = new Set([...ambiguous, ...ordered.ambiguous])
 
   return {
-    pairs: [...matched, ...ordered]
+    pairs: [...matched, ...ordered.matched]
       .sort((a, b) => a.left.index - b.left.index)
       .map((pair) => ({ left: pair.left.text, right: pair.right.text })),
-    ambiguous: leftItems.filter((x) => ambiguous.has(x.index)).map((x) => x.text),
-    unpairedLeft: restLeft.slice(restRight.length).map((x) => x.text),
-    unpairedRight: restRight.slice(restLeft.length).map((x) => x.text),
+    ambiguous: leftItems.filter((x) => ambiguousIndexes.has(x.index)).map((x) => x.text),
+    unpairedLeft: ordered.restLeft.map((x) => x.text),
+    unpairedRight: ordered.restRight.map((x) => x.text),
   }
 }
 
@@ -213,7 +217,7 @@ export function pairClauses(
  * 그 왼쪽 구절을 ambiguous로 둔다. 오른쪽 후보끼리 갈리면 왼쪽만 소비하고(오른쪽 후보는 다른 짝에 쓰일 수 있다),
  * 왼쪽 후보끼리 갈리면 그 오른쪽 구절도 소비한다(오른쪽 구절에는 대응 지시가 있으므로 짝 없음으로 두지 않는다).
  */
-function selectByScore(leftItems: readonly Item[], rightItems: readonly Item[]): ScoreSelection {
+function selectByScore(leftItems: readonly Item[], rightItems: readonly Item[]): Selection {
   // 점수 표를 한 번만 계산한다(index는 각 목록 안의 위치와 같다)
   const scores = leftItems.map((l) => rightItems.map((r) => shared(l, r)))
   const scoreOf = (l: Item, r: Item): number => scores[l.index]?.[r.index] ?? 0
@@ -251,17 +255,35 @@ function selectByScore(leftItems: readonly Item[], rightItems: readonly Item[]):
   }
 }
 
-// 남은 구절끼리 같은 순서로 짝짓는다
-function pairInOrder(restLeft: readonly Item[], restRight: readonly Item[]): MatchedPair[] {
-  return restLeft.flatMap((l, k) => {
-    const r = restRight[k]
-    return r === undefined ? [] : [{ left: l, right: r }]
-  })
+/**
+ * 남은 구절끼리 같은 순서로 짝짓는다.
+ * 순서로 짝지을 구절이 왼쪽·오른쪽 모두 2개 이상이고, 왼쪽 구절의 금지 여부가 섞여 있고,
+ * 왼쪽·오른쪽의 금지 구절 수가 같으면 순서가 지시 대응을 보장하지 못하므로
+ * («라면 금지, 사과 허용» ↔ «사과 금지, 라면 허용») 짝짓지 않는다.
+ * 그 왼쪽 구절은 ambiguous로 두고, 짝지을 오른쪽 구절은 소비한다(G16).
+ * 금지 구절 수가 다르면 어떻게 짝지어도 반전이 생기므로 순서대로 짝지어 반전을 드러낸다(G16 수정).
+ */
+function pairInOrder(restLeft: readonly Item[], restRight: readonly Item[]): Selection {
+  const count = Math.min(restLeft.length, restRight.length)
+  const lefts = restLeft.slice(0, count)
+  const rights = restRight.slice(0, count)
+  const rest = { restLeft: restLeft.slice(count), restRight: restRight.slice(count) }
+  if (count >= 2 && differs(lefts) && prohibitedCount(lefts) === prohibitedCount(rights)) {
+    return { matched: [], ambiguous: new Set(lefts.map((x) => x.index)), ...rest }
+  }
+  // lefts·rights는 같은 길이(count)로 잘랐으므로 rights[k]는 항상 있다
+  const matched = lefts.map((l, k) => ({ left: l, right: rights[k] as Item }))
+  return { matched, ambiguous: new Set(), ...rest }
 }
 
 // 두 구절이 공유하는 토큰 수
 function shared(a: Item, b: Item): number {
   return a.tokens.filter((token) => b.tokens.includes(token)).length
+}
+
+// 금지 구절 수
+function prohibitedCount(items: readonly Item[]): number {
+  return items.filter((x) => x.prohibited).length
 }
 
 // 후보들의 금지 여부가 서로 다른가

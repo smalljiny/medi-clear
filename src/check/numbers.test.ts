@@ -7,6 +7,7 @@ import {
   NUMBER_CATEGORIES,
   normalizeDigits,
   parseHanNumeral,
+  sameByCategory,
   sameMultiset,
 } from './numbers'
 
@@ -81,7 +82,8 @@ describe('extractKo — 7개 항목', () => {
     ['체온 도', '38.5도 이상', [item('temperature', '38.5')]],
     ['체온 °C', '38°C', [item('temperature', '38')]],
     ['체온 ℃', '38.5℃', [item('temperature', '38.5')]],
-    ['시각 시', '9시에', [item('time', '9')]],
+    // G15: «N시»는 HH:00 시각 값 하나로 센다
+    ['시각 시', '9시에', [item('time', '09:00')]],
     ['시각 분', '30분', [item('time', '30')]],
     ['시각 HH:MM', '09:30에 복용', [item('time', '09:30')]],
     ['시각 H:MM은 두 자리로', '9:30', [item('time', '09:30')]],
@@ -92,6 +94,34 @@ describe('extractKo — 7개 항목', () => {
     ['기타 «정도»는 용량 단위가 아니다', '열 38 정도면', [item('other', '38')]],
   ])('%s: «%s»', (_label, text, expected) => {
     expect(extractKo(text)).toEqual({ items: expected, unparsable: [] })
+  })
+})
+
+describe('extractKo — 시각 표기 통일(G15)', () => {
+  it.each([
+    ['«N시 M분»은 HH:MM 한 항목', '아침 9시 30분에 드세요', [item('time', '09:30')]],
+    ['붙여 쓴 «N시M분»', '9시30분', [item('time', '09:30')]],
+    ['한 자리 분은 두 자리로', '7시 5분', [item('time', '07:05')]],
+    ['«N시»는 HH:00', '9시', [item('time', '09:00')]],
+    ['두 자리 시', '21시', [item('time', '21:00')]],
+    ['«HH:MM»은 그대로', '아침 9:30에 드세요', [item('time', '09:30')]],
+    ['«N시간»은 기간 그대로', '3시간마다', [item('duration', '3')]],
+    ['«M분» 단독은 지금처럼 분 값', '30분 동안', [item('time', '30')]],
+    [
+      '시각과 기간이 함께 있으면 따로 센다',
+      '9시에 먹고 3시간 뒤',
+      [item('time', '09:00'), item('duration', '3')],
+    ],
+  ])('%s: «%s»', (_label, text, expected) => {
+    expect(extractKo(text)).toEqual({ items: expected, unparsable: [] })
+  })
+
+  it('«9:30»과 «9시 30분»은 같은 항목·값이다', () => {
+    expect(extractKo('9:30').items).toEqual(extractKo('9시 30분').items)
+  })
+
+  it('«9시 30분»과 «9시»는 다른 값이다', () => {
+    expect(extractKo('9시 30분').items).not.toEqual(extractKo('9시').items)
   })
 })
 
@@ -118,7 +148,7 @@ describe('extractKo — 조합과 정규화', () => {
   })
 
   it('긴 단위가 먼저다: «시간» > «시», «개월» > «월»', () => {
-    expect(extractKo('2시간 뒤 2시').items).toEqual([item('duration', '2'), item('time', '2')])
+    expect(extractKo('2시간 뒤 2시').items).toEqual([item('duration', '2'), item('time', '02:00')])
     expect(extractKo('1개월').items).toEqual([item('duration', '1')])
   })
 
@@ -260,5 +290,31 @@ describe('byCategory', () => {
 
   it('빈 목록이면 모든 항목이 빈 배열이다', () => {
     expect(byCategory([])).toEqual(Object.fromEntries(NUMBER_CATEGORIES.map((c) => [c, []])))
+  })
+})
+
+describe('sameByCategory — 항목별 다중집합 + 등장 순서(G17)', () => {
+  const ko = (text: string) => extractKo(text).items
+
+  it.each([
+    ['같은 값·순서', '아침 1정 저녁 2정', '아침에 1정 저녁에 2정'],
+    ['기준 쪽 «기타»는 값만 같아도 인정', '열 38 넘으면', '열이 38도 넘으면'],
+    ['기준 쪽 «기타» 여러 개를 순서대로 맞춘다', '열 38 39', '열이 38도 39도'],
+    ['«9:30»과 «9시 30분»', '9:30', '9시 30분'],
+    ['둘 다 비어 있음', '샤워 금지', '샤워하지 마세요'],
+  ])('같다: %s', (_label, base, target) => {
+    expect(sameByCategory(ko(base), ko(target))).toBe(true)
+  })
+
+  it.each([
+    ['같은 항목 값 하나가 빠짐', '아침 1정 저녁 1정', '아침 1정'],
+    ['같은 항목 값이 하나 더 생김', '아침 1정', '아침 1정 저녁 1정'],
+    ['같은 항목 값의 순서가 바뀜', '아침 1정 저녁 2정', '아침 2정 저녁 1정'],
+    ['단위 환산(A-09)', '2주', '14일'],
+    ['기준 쪽 «기타» 값의 순서가 바뀜', '열 38 39', '열이 39도 38도'],
+    ['기준 쪽 «기타» 값과 같은 값이 없음', '열 38 넘으면', '열이 39도 넘으면'],
+    ['대상 쪽 «기타»는 값만으로 인정하지 않는다', '38도', '38 넘으면'],
+  ])('다르다: %s', (_label, base, target) => {
+    expect(sameByCategory(ko(base), ko(target))).toBe(false)
   })
 })
