@@ -55,7 +55,7 @@ const EMPTY_ALLOWED = new Set(['meta.sources'])
 const BRACE_TOKEN = /\{\{[^{}]*\}\}|\{[^{}]*\}|[{}]/g
 const VALID_PLACEHOLDER = /^\{([a-z][A-Za-z0-9]*)\}$/
 
-function isPlainObject(value: unknown): value is PlainObject {
+export function isPlainObject(value: unknown): value is PlainObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
