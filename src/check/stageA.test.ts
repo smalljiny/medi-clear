@@ -1,8 +1,13 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import { SlotNameSchema } from '../domain/common.ts'
 import type { CheckResult, Evidence, Reason, RuleId, Sentence } from '../domain/index.ts'
+import { type Medication, MedicationSchema } from '../domain/medication.ts'
 import { phraseText } from '../phrases/index.ts'
 import { createProhibitionJudge } from './negation.ts'
-import { checkSentenceA } from './stageA.ts'
+import { checkMedA, checkSentenceA } from './stageA.ts'
 
 // 테스트용 문장. 기본은 메모 0번 줄을 근거로 둔 free 문장
 function sentence(ko: string, overrides: Partial<Sentence> = {}): Sentence {
@@ -366,5 +371,415 @@ describe('checkSentenceA — G3 최종 한국어', () => {
   it('free 문장은 code가 있어도 sentence.ko로 검사한다', () => {
     const result = checkSentenceA(sentence('술 드세요', { code: 'NO_ALCOHOL' }), '술 금지')
     expect(rules(result.reasons)).toContain('R3m')
+  })
+})
+
+// 테스트용 약 표 행. 기본은 사전에 있는 성분(C08CA01)의 빈 칸 없는 정기 약(krcore)
+function med(overrides: Partial<Medication> = {}): Medication {
+  return {
+    productName: '노바스크정5밀리그램',
+    ingredientCode: 'C08CA01',
+    dose: 1,
+    unitCode: 'TAB',
+    frequency: 1,
+    slots: [{ slot: 'morning' }],
+    days: 7,
+    irregular: false,
+    confirmed: false,
+    manualFields: [],
+    source: 'krcore',
+    ...overrides,
+  }
+}
+
+// 원문 대조 대상 행(text). 원문에 1회량 1·횟수 1·일수 7이 모두 있다
+function textMed(sourceText: string | undefined, overrides: Partial<Medication> = {}): Medication {
+  return med({ source: 'text', ...(sourceText === undefined ? {} : { sourceText }), ...overrides })
+}
+
+// 앞에서부터 n개의 시간 칸
+const slotsOf = (n: number): Medication['slots'] =>
+  SlotNameSchema.options.slice(0, n).map((slot) => ({ slot }))
+
+// 사전에 없는 성분으로 답하는 조회
+const unknownLookup = {
+  lookupIngredient: (row: Medication) =>
+    ({ found: false, ingredientUnknown: true, displayName: row.productName }) as const,
+}
+
+const ruleReasons = (result: CheckResult, rule: RuleId): Reason[] =>
+  result.reasons.filter((reason) => reason.rule === rule)
+
+const r4Fields = (result: CheckResult): (string | undefined)[] =>
+  ruleReasons(result, 'R4').map((reason) => reason.field)
+
+const EXC_NO_SOURCE = { rule: 'EXC', message: '원문 없음 — R4 검사 못 함' }
+const EXC_R4_NUMBERS = { rule: 'EXC', message: '숫자 비교 불가 (R4)' }
+
+describe('checkMedA — 결과 형태', () => {
+  it('약 표 행 대상의 CheckResult를 돌려주고 위반이 없으면 pass다', () => {
+    expect(checkMedA(med(), 3)).toEqual({
+      target: { kind: 'med', index: 3 },
+      status: 'pass',
+      reasons: [],
+    })
+  })
+
+  it('얼린 입력으로 불러도 예외가 없고 입력이 그대로다', () => {
+    const input = Object.freeze(
+      textMed('1일 3회', {
+        slots: Object.freeze([{ slot: 'morning' as const }]) as Medication['slots'],
+      }),
+    )
+    const before = JSON.stringify(input)
+    expect(() => checkMedA(input, 0)).not.toThrow()
+    expect(JSON.stringify(input)).toBe(before)
+  })
+})
+
+describe('checkMedA — R4 원문 대조', () => {
+  it('pdf·text 행의 1회량·횟수·일수가 모두 원문 숫자에 있으면 R4가 없다', () => {
+    expectPassWithout(checkMedA(textMed('노바스크정 1정 1일 1회 7일분'), 0), 'R4')
+    expectPassWithout(checkMedA(textMed('1정 1회 7일', { source: 'pdf' }), 0), 'R4')
+  })
+
+  it('원문에 없는 값의 필드마다 R4 빨강이고 field에 필드 이름을 담는다', () => {
+    // 횟수 항목은 2, 기간 항목은 5뿐이므로 횟수 1·일수 7이 없다(1정의 1은 용량 항목)
+    const result = checkMedA(textMed('1정 하루 2회 5일분'), 0)
+    expectRed(result, 'R4')
+    expect(r4Fields(result)).toEqual(['frequency', 'days'])
+  })
+
+  describe('항목별 대조(용량·횟수·기간)', () => {
+    const threeTimes = { frequency: 3, slots: slotsOf(3) }
+
+    it('«1회 1정 하루 3회 7일분» 원문의 1회량 1·횟수 3·일수 7은 통과한다', () => {
+      expect(checkMedA(textMed('1회 1정 하루 3회 7일분', threeTimes), 0).reasons).toEqual([])
+    })
+
+    it('«아모디핀정5mg 1정 3회 7일» + 일수 5는 R4(days)다(5는 용량 항목)', () => {
+      const result = checkMedA(textMed('아모디핀정5mg 1정 3회 7일', { ...threeTimes, days: 5 }), 0)
+      expect(r4Fields(result)).toEqual(['days'])
+      expect(result.status).toBe('red')
+    })
+
+    it('«1정 3회 5일» + 횟수 5·일수 3은 R4 두 개다(값이 뒤바뀜)', () => {
+      const result = checkMedA(
+        textMed('1정 3회 5일', { frequency: 5, slots: slotsOf(4), days: 3 }),
+        0,
+      )
+      expect(r4Fields(result)).toEqual(['frequency', 'days'])
+    })
+
+    it('시각 항목(«9시»)은 일수의 근거가 아니다', () => {
+      const result = checkMedA(textMed('9시 1정 3회 7일', { ...threeTimes, days: 9 }), 0)
+      expect(r4Fields(result)).toEqual(['days'])
+    })
+
+    // 일수는 단위 «일»(«일분» 포함)인 기간 값만 근거다. 환산하지 않고 날짜의 «일»도 근거가 아니다
+    it.each([
+      ['1정 1회 2주', 14],
+      ['1정 1회 2주', 2],
+      ['1정 1회 3시간', 3],
+      ['1정 1회 2개월', 2],
+      ['1정 1회 3월 5일', 5],
+    ])('원문 «%s» + 일수 %i는 R4(days)다', (source, days) => {
+      expect(r4Fields(checkMedA(textMed(source, { days }), 0))).toEqual(['days'])
+    })
+
+    it('단위 없는 기타 숫자는 어느 필드에든 인정한다', () => {
+      expect(checkMedA(textMed('1 3 7', threeTimes), 0).reasons).toEqual([])
+    })
+
+    it('용량 항목 숫자는 횟수의 근거가 아니다', () => {
+      expect(r4Fields(checkMedA(textMed('3정 1정 7일', threeTimes), 0))).toEqual(['frequency'])
+    })
+  })
+
+  it('1회량·횟수·일수가 각각 없으면 세 필드 모두 R4다', () => {
+    const result = checkMedA(textMed('9정 9회 9일', { dose: 2, frequency: 3, days: 14 }), 0)
+    expect(r4Fields(result)).toEqual(['dose', 'frequency', 'days'])
+    expect(result.status).toBe('red')
+  })
+
+  it('숫자 값으로 비교한다(«0.5»·«.5»와 0.5, «1.0»과 1, 태국·전각 숫자)', () => {
+    expectPassWithout(checkMedA(textMed('0.5정 1회 7일', { dose: 0.5 }), 0), 'R4')
+    expectPassWithout(checkMedA(textMed('.5정 1회 7일', { dose: 0.5 }), 0), 'R4')
+    expectPassWithout(checkMedA(textMed('1회 .5정 7일', { dose: 0.5 }), 0), 'R4')
+    expectPassWithout(checkMedA(textMed('1.0정 1회 7.0일'), 0), 'R4')
+    expectPassWithout(checkMedA(textMed('๑정 １회 ７일'), 0), 'R4')
+  })
+
+  it('공백·줄 시작이 아닌 «.» 뒤 숫자는 소수로 보정하지 않는다(«3회.5일분»의 일수 5)', () => {
+    const result = checkMedA(
+      textMed('1정 3회.5일분', { frequency: 3, slots: slotsOf(3), days: 5 }),
+      0,
+    )
+    expect(r4Fields(result)).toEqual([])
+  })
+
+  it('원문 숫자의 일부만 같은 값(«15»와 1·5)은 인정하지 않는다', () => {
+    expect(r4Fields(checkMedA(textMed('15정 15회 15일', { days: 5 }), 0))).toEqual([
+      'dose',
+      'frequency',
+      'days',
+    ])
+  })
+
+  it('manualFields에 든 필드는 R4에서 빼고 나머지는 계속 적용한다(spec §3.5)', () => {
+    const result = checkMedA(
+      textMed('1정 1일 1회 7일분', {
+        frequency: 2,
+        slots: [{ slot: 'morning' }, { slot: 'evening' }],
+        days: 14,
+        manualFields: ['frequency'],
+      }),
+      0,
+    )
+    expect(r4Fields(result)).toEqual(['days'])
+    expect(result.status).toBe('red')
+  })
+
+  it('krcore 행은 원문과 무관하게 R4 대상이 아니다', () => {
+    expectPassWithout(checkMedA(med({ sourceText: '9정 9회 9일' }), 0), 'R4')
+    expectPassWithout(checkMedA(med(), 0), 'EXC')
+  })
+
+  it('값이 없는 필드는 R4로 보지 않는다', () => {
+    const result = checkMedA(textMed('1정 7일', { frequency: undefined }), 0)
+    expect(r4Fields(result)).toEqual([])
+  })
+
+  it.each([
+    ['sourceText가 없는 text', undefined, 'text'],
+    ['sourceText가 공백뿐인 pdf', '  \n ', 'pdf'],
+  ] as const)('%s 행은 R4 대신 «원문 없음» EXC 노랑이다(G13)', (_name, sourceText, source) => {
+    const result = checkMedA(textMed(sourceText, { source }), 0)
+    expect(result.reasons).toEqual([EXC_NO_SOURCE])
+    expect(result.status).toBe('yellow')
+  })
+
+  it('원문이 없어도 대조할 필드가 모두 manualFields면 EXC가 없다', () => {
+    const result = checkMedA(textMed(undefined, { manualFields: ['dose', 'frequency', 'days'] }), 0)
+    expect(result.reasons).toEqual([])
+    expect(result.status).toBe('pass')
+  })
+
+  it('정규화 불가 숫자가 있어도 값이 원문 정상 숫자에 있으면 통과한다', () => {
+    const result = checkMedA(textMed('Ⅲ 1정 1회 7일'), 0)
+    expect(result.reasons).toEqual([])
+  })
+
+  it('정규화 불가 숫자가 있고 값이 원문에 없으면 R4 빨강 + «숫자 비교 불가 (R4)» EXC다', () => {
+    const result = checkMedA(textMed('1정 Ⅲ회 7일', { frequency: 3, slots: slotsOf(3) }), 0)
+    expect(result.reasons).toEqual([
+      { rule: 'R4', message: expect.stringContaining('3'), field: 'frequency' },
+      EXC_R4_NUMBERS,
+    ])
+    expect(result.status).toBe('red')
+  })
+})
+
+describe('checkMedA — Y1 빈 칸', () => {
+  it('빈 칸 없는 정기 약은 Y1이 없다', () => {
+    expectPassWithout(checkMedA(med(), 0), 'Y1')
+  })
+
+  const emptyCases: [string, Partial<Medication>][] = [
+    ['제품명', { productName: '  ' }],
+    ['1회량', { dose: undefined }],
+    ['단위', { unitCode: undefined }],
+    ['횟수', { frequency: undefined }],
+    ['일수', { days: undefined }],
+    ['시간 칸', { slots: [] }],
+  ]
+
+  it.each(emptyCases)(
+    '정기 약의 %s 빈 칸은 Y1 노랑이고 칸 이름을 문구에 담는다',
+    (name, overrides) => {
+      const result = checkMedA(med(overrides), 0)
+      const y1 = ruleReasons(result, 'Y1')
+      expect(y1).toHaveLength(1)
+      expect(y1[0]?.message).toContain(name)
+      expect(result.status).toBe('yellow')
+    },
+  )
+
+  it('빈 칸이 여럿이면 Y1 사유 하나에 모든 칸 이름을 담는다', () => {
+    const y1 = ruleReasons(checkMedA(med({ dose: undefined, days: undefined }), 0), 'Y1')
+    expect(y1).toHaveLength(1)
+    expect(y1[0]?.message).toContain('1회량')
+    expect(y1[0]?.message).toContain('일수')
+  })
+
+  it('irregular 행은 정기 필드를 보지 않고 freeText가 있으면 Y1이 없다', () => {
+    const result = checkMedA(
+      med({
+        irregular: true,
+        freeText: '필요할 때 1정',
+        dose: undefined,
+        frequency: undefined,
+        days: undefined,
+        slots: [],
+      }),
+      0,
+    )
+    expect(rules(result.reasons)).not.toContain('Y1')
+  })
+
+  it.each([undefined, '', '   '])('irregular인데 freeText가 %j이면 Y1이다', (freeText) => {
+    const y1 = ruleReasons(
+      checkMedA(med({ irregular: true, ...(freeText === undefined ? {} : { freeText }) }), 0),
+      'Y1',
+    )
+    expect(y1).toHaveLength(1)
+    expect(y1[0]?.message).toContain('용법 문장')
+  })
+
+  it('irregular여도 제품명이 비면 Y1이다', () => {
+    const y1 = ruleReasons(
+      checkMedA(med({ irregular: true, freeText: '필요할 때 1정', productName: '' }), 0),
+      'Y1',
+    )
+    expect(y1[0]?.message).toContain('제품명')
+  })
+})
+
+describe('checkMedA — Y2 범위 밖', () => {
+  it.each([1, 4])('횟수 %i은 범위 안이다', (frequency) => {
+    expectPassWithout(checkMedA(med({ frequency, slots: slotsOf(frequency) }), 0), 'Y2')
+  })
+
+  it.each([0, 5])('횟수 %i은 Y2 노랑(field frequency)이다', (frequency) => {
+    const result = checkMedA(med({ frequency, slots: slotsOf(4) }), 0)
+    expect(ruleReasons(result, 'Y2').map((reason) => reason.field)).toEqual(['frequency'])
+    expect(result.status).toBe('yellow')
+  })
+
+  it.each([1, 90])('일수 %i은 범위 안이다', (days) => {
+    expectPassWithout(checkMedA(med({ days }), 0), 'Y2')
+  })
+
+  it.each([0, 91])('일수 %i은 Y2 노랑(field days)이다', (days) => {
+    const result = checkMedA(med({ days }), 0)
+    expect(ruleReasons(result, 'Y2').map((reason) => reason.field)).toEqual(['days'])
+    expect(result.status).toBe('yellow')
+  })
+
+  it('irregular 행은 횟수 Y2를 보지 않고 일수 Y2만 본다', () => {
+    const result = checkMedA(
+      med({ irregular: true, freeText: '이틀에 한 번', frequency: 7, days: 120 }),
+      0,
+    )
+    expect(ruleReasons(result, 'Y2').map((reason) => reason.field)).toEqual(['days'])
+  })
+
+  it('irregular 행의 일수가 범위 안이면 Y2가 없다', () => {
+    const result = checkMedA(
+      med({ irregular: true, freeText: '이틀에 한 번', frequency: 7, days: 90 }),
+      0,
+    )
+    expect(rules(result.reasons)).not.toContain('Y2')
+  })
+})
+
+describe('checkMedA — Y3 시간 칸', () => {
+  it('칸 수 = 횟수이고 중복·기본 배치가 없으면 Y3이 없다', () => {
+    const result = checkMedA(
+      med({ frequency: 2, slots: [{ slot: 'morning' }, { slot: 'evening' }] }),
+      0,
+    )
+    expectPassWithout(result, 'Y3')
+  })
+
+  it('칸 수 ≠ 횟수면 Y3 노랑이다', () => {
+    const result = checkMedA(med({ frequency: 3, slots: [{ slot: 'morning' }] }), 0)
+    expect(rules(result.reasons)).toEqual(['Y3'])
+    expect(result.status).toBe('yellow')
+  })
+
+  it('같은 칸이 중복되면 Y3이다', () => {
+    const result = checkMedA(
+      med({ frequency: 2, slots: [{ slot: 'morning' }, { slot: 'morning', mealCode: 'AFTER' }] }),
+      0,
+    )
+    expect(rules(result.reasons)).toEqual(['Y3'])
+  })
+
+  it('slotsDefaulted: true면 Y3이다', () => {
+    expect(rules(checkMedA(med({ slotsDefaulted: true }), 0).reasons)).toEqual(['Y3'])
+  })
+
+  it('slotsDefaulted: false는 Y3이 아니다', () => {
+    expectPassWithout(checkMedA(med({ slotsDefaulted: false }), 0), 'Y3')
+  })
+
+  it('irregular 행은 Y3 대상이 아니다', () => {
+    const result = checkMedA(
+      med({ irregular: true, freeText: '필요할 때', frequency: 3, slotsDefaulted: true }),
+      0,
+    )
+    expect(rules(result.reasons)).not.toContain('Y3')
+  })
+})
+
+describe('checkMedA — Y4 사전에 없는 성분', () => {
+  const MedsSchema = z.array(MedicationSchema)
+  const unknownMeds = MedsSchema.parse(
+    JSON.parse(readFileSync(join(process.cwd(), 'fixtures/phrases/unknown-product.json'), 'utf8')),
+  )
+
+  it('사전에 있는 성분(C08CA01) 행은 Y4가 없다', () => {
+    expectPassWithout(checkMedA(med(), 0), 'Y4')
+  })
+
+  it('unknown-product.json의 두 행은 모두 Y4 노랑이다', () => {
+    expect(unknownMeds).toHaveLength(2)
+    for (const [index, row] of unknownMeds.entries()) {
+      const result = checkMedA({ ...row, sourceText: '1정 1회 7일' }, index)
+      expect(result.reasons).toEqual([{ rule: 'Y4', message: '사전에 없는 성분 — 확인 필요' }])
+      expect(result.status).toBe('yellow')
+    }
+  })
+
+  it('사전 조회를 options로 바꿔 끼울 수 있다', () => {
+    const result = checkMedA(med(), 0, unknownLookup)
+    expect(rules(result.reasons)).toEqual(['Y4'])
+  })
+})
+
+describe('checkMedA — Y6 자유 용법', () => {
+  it('정기 약은 Y6이 없다', () => {
+    expectPassWithout(checkMedA(med(), 0), 'Y6')
+  })
+
+  it('irregular: true면 Y6 «자유 용법 문장» 노랑이다', () => {
+    const result = checkMedA(med({ irregular: true, freeText: '필요할 때 1정' }), 0)
+    expect(result.reasons).toEqual([{ rule: 'Y6', message: '자유 용법 문장' }])
+    expect(result.status).toBe('yellow')
+  })
+})
+
+describe('checkMedA — 예외와 중복', () => {
+  it('규칙 판정이 던지면 그 규칙만 «검사 중 예외» EXC로 바꾸고 나머지는 계속한다', () => {
+    const result = checkMedA(med({ irregular: true, freeText: '필요할 때' }), 0, {
+      lookupIngredient: () => {
+        throw new Error('boom')
+      },
+    })
+    expect(result.reasons).toEqual([
+      { rule: 'EXC', message: '검사 중 예외 (Y4)' },
+      { rule: 'Y6', message: '자유 용법 문장' },
+    ])
+    expect(result.status).toBe('yellow')
+  })
+
+  it('규칙 순서는 R4·Y1·Y2·Y3·Y4·Y6이다', () => {
+    const result = checkMedA(
+      textMed('9', { productName: '', frequency: 5, slots: [{ slot: 'morning' }] }),
+      0,
+      unknownLookup,
+    )
+    expect([...new Set(rules(result.reasons))]).toEqual(['R4', 'Y1', 'Y2', 'Y3', 'Y4'])
   })
 })

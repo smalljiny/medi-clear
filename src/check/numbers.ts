@@ -18,10 +18,17 @@ export interface KoItem {
   readonly value: string
 }
 
-export interface KoExtraction {
-  readonly items: readonly KoItem[]
+export interface KoExtraction<T extends KoItem = KoItem> {
+  readonly items: readonly T[]
   readonly unparsable: readonly string[]
 }
+
+/** 숫자 바로 뒤에서 맞춘 단위 문자열(소문자)을 함께 둔 항목. 단위 없는 숫자·날짜·시각에는 없다 */
+export interface KoUnitItem extends KoItem {
+  readonly unit?: KoUnit
+}
+
+export type KoUnitExtraction = KoExtraction<KoUnitItem>
 
 export interface ValueExtraction {
   readonly values: readonly string[]
@@ -91,7 +98,7 @@ function canonicalClock(hour = '', minute = '0'): string {
 }
 
 // 한국어 단위 → 항목. 긴 단위부터 맞춘다(시간 > 시, 개월 > 월, mL > m)
-const KO_UNIT_LIST: readonly (readonly [string, NumberCategory])[] = [
+const KO_UNIT_LIST = [
   ['mg', 'dose'],
   ['ml', 'dose'],
   ['g', 'dose'],
@@ -113,16 +120,19 @@ const KO_UNIT_LIST: readonly (readonly [string, NumberCategory])[] = [
   ['분', 'time'],
   // 단위 글자로 시작하지만 단위가 아닌 낱말(«38 정도» → 용량 아님). 긴 단위 우선 규칙으로 '정'보다 먼저 맞는다
   ['정도', 'other'],
-]
+] as const satisfies readonly (readonly [string, NumberCategory])[]
+/** 숫자 뒤에서 맞출 수 있는 한국어 단위(소문자) */
+export type KoUnit = (typeof KO_UNIT_LIST)[number][0]
 const KO_UNITS = [...KO_UNIT_LIST].sort((a, b) => b[0].length - a[0].length)
 // 단위 판정에 보는 숫자 뒤 글자 수(공백 몇 칸 + 가장 긴 단위)
 const UNIT_WINDOW = 12
 
-/** 숫자 바로 뒤 글자(공백 허용)로 항목을 정한다 */
-function categoryAfter(rest: string): NumberCategory {
+/** 숫자 바로 뒤 글자(공백 허용)로 단위와 항목을 정한다. 단위가 아니면 «기타»이고 단위가 없다 */
+function unitAfter(rest: string): { readonly category: NumberCategory; readonly unit?: KoUnit } {
   const head = rest.trimStart().toLowerCase()
   const hit = KO_UNITS.find(([unit]) => head.startsWith(unit))
-  return hit ? hit[1] : 'other'
+  if (hit === undefined || hit[1] === 'other') return { category: 'other' }
+  return { category: hit[1], unit: hit[0] }
 }
 
 // 한국어·외국어 토큰 정규식이 함께 쓰는 값 갈래
@@ -135,6 +145,7 @@ const RANGE_GAP = /^\s*[~∼〜\-–]\s*$/u
 
 interface KoToken {
   readonly item: KoItem
+  readonly unit?: KoUnit
   readonly start: number
   readonly end: number
 }
@@ -152,27 +163,29 @@ function koTokenOf(match: RegExpMatchArray, text: string): KoToken | string {
       value: canonicalClock(g.koHour, g.koMinute),
     })
   if (g.clock) return at({ category: 'time', value: canonicalClock(g.hour, g.minute) })
-  if (g.num)
-    return at({
-      category: categoryAfter(text.slice(end, end + UNIT_WINDOW)),
-      value: canonicalNumber(g.num),
-    })
+  if (g.num) {
+    const { category, unit } = unitAfter(text.slice(end, end + UNIT_WINDOW))
+    const token = at({ category, value: canonicalNumber(g.num) })
+    return unit === undefined ? token : { ...token, unit }
+  }
   // 한국어 문장의 한자·로마 숫자는 항목을 정할 수 없으므로 정규화 불가로 둔다
   return match[0]
 }
 
-/** 범위(«1~2정»)의 앞 숫자가 단위 없이 끝나면 뒤 숫자의 항목을 따른다 */
-function applyRanges(tokens: readonly KoToken[], text: string): KoItem[] {
+/** 범위(«1~2정»)의 앞 숫자가 단위 없이 끝나면 뒤 숫자의 항목(과 단위)을 따른다 */
+function applyRanges(tokens: readonly KoToken[], text: string): KoToken[] {
   return tokens.map((token, i) => {
     const next = tokens[i + 1]
     const isRangeHead =
       token.item.category === 'other' && next && RANGE_GAP.test(text.slice(token.end, next.start))
-    return isRangeHead ? { ...token.item, category: next.item.category } : token.item
+    if (!isRangeHead) return token
+    const item = { ...token.item, category: next.item.category }
+    return next.unit === undefined ? { ...token, item } : { ...token, item, unit: next.unit }
   })
 }
 
-/** 한국어 문장에서 (항목, 값)을 등장 순서대로 뽑는다 */
-export function extractKo(text: string): KoExtraction {
+/** 한국어 문장의 항목 토큰(범위 적용 후)과 정규화 불가 글자 */
+function koTokens(text: string): { tokens: KoToken[]; unparsable: string[] } {
   const normalized = normalizeDigits(text)
   const tokens: KoToken[] = []
   const unparsable: string[] = []
@@ -181,7 +194,22 @@ export function extractKo(text: string): KoExtraction {
     if (typeof token === 'string') unparsable.push(token)
     else tokens.push(token)
   }
-  return { items: applyRanges(tokens, normalized), unparsable }
+  return { tokens: applyRanges(tokens, normalized), unparsable }
+}
+
+/** 한국어 문장에서 (항목, 값)을 등장 순서대로 뽑는다 */
+export function extractKo(text: string): KoExtraction {
+  const { tokens, unparsable } = koTokens(text)
+  return { items: tokens.map((token) => token.item), unparsable }
+}
+
+/** extractKo와 같은 항목에 숫자 뒤 단위 문자열을 더해 뽑는다(약 표 원문 대조용) */
+export function extractKoWithUnits(text: string): KoUnitExtraction {
+  const { tokens, unparsable } = koTokens(text)
+  return {
+    items: tokens.map(({ item, unit }) => (unit === undefined ? item : { ...item, unit })),
+    unparsable,
+  }
 }
 
 // 한자 숫자를 값으로 세는 수량 단위(G10). 두 글자 단위는 첫 글자로 시작 여부만 본다

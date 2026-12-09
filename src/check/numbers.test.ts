@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   byCategory,
   extractKo,
+  extractKoWithUnits,
   extractValues,
   type KoItem,
   NUMBER_CATEGORIES,
@@ -316,5 +317,38 @@ describe('sameByCategory — 항목별 다중집합 + 등장 순서(G17)', () =>
     ['대상 쪽 «기타»는 값만으로 인정하지 않는다', '38도', '38 넘으면'],
   ])('다르다: %s', (_label, base, target) => {
     expect(sameByCategory(ko(base), ko(target))).toBe(false)
+  })
+})
+
+describe('extractKoWithUnits — 숫자 뒤 단위', () => {
+  it('extractKo와 같은 항목·값에 맞춘 단위 문자열을 더한다', () => {
+    expect(extractKoWithUnits('1회 0.5정 하루 3번 7일분 2주 3시간 2mg').items).toEqual([
+      { category: 'count', value: '1', unit: '회' },
+      { category: 'dose', value: '0.5', unit: '정' },
+      { category: 'count', value: '3', unit: '번' },
+      { category: 'duration', value: '7', unit: '일' },
+      { category: 'duration', value: '2', unit: '주' },
+      { category: 'duration', value: '3', unit: '시간' },
+      { category: 'dose', value: '2', unit: 'mg' },
+    ])
+  })
+
+  it('단위 없는 숫자·날짜·시각에는 단위가 없다', () => {
+    expect(extractKoWithUnits('38 3월 5일 9시').items).toEqual([
+      { category: 'other', value: '38' },
+      { category: 'date', value: '3-5' },
+      { category: 'time', value: '09:00' },
+    ])
+  })
+
+  it('범위 앞 숫자는 뒤 숫자의 항목과 단위를 따른다', () => {
+    expect(extractKoWithUnits('1~2일').items).toEqual([
+      { category: 'duration', value: '1', unit: '일' },
+      { category: 'duration', value: '2', unit: '일' },
+    ])
+  })
+
+  it('정규화 불가 숫자는 extractKo와 같이 unparsable에 둔다', () => {
+    expect(extractKoWithUnits('Ⅲ회').unparsable).toEqual(['Ⅲ'])
   })
 })
