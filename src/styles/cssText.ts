@@ -67,6 +67,10 @@ export function flattenTokens(tokens: TokenTree): [string, string][] {
   return entries
 }
 
+// 생성된 tokens.css의 첫 줄. 생성 스크립트가 쓰고 동기화 테스트가 떼어 낸다
+export const TOKENS_CSS_HEADER =
+  '/* 생성 파일: tokens.ts에서 `npm run tokens:css`로 다시 만든다. 손으로 고치지 않는다 */'
+
 export function toCssText(tokens: TokenTree): string {
   const declarations = flattenTokens(tokens).map(([name, value]) => `  ${name}: ${value};`)
   return [':root {', ...declarations, '}', ''].join('\n')
