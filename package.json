@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "lint": "biome check .",
     "test": "vitest run --coverage",
-    "tokens:css": "node scripts/gen-tokens-css.ts"
+    "tokens:css": "node scripts/gen-tokens-css.ts",
+    "check:dist": "node scripts/check-dist.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",
