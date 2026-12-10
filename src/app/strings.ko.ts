@@ -156,6 +156,17 @@ export const strings = {
     busy: '다시 번역 중',
     busyRefused: '다시 번역 중에는 확인할 수 없습니다',
   },
+  processing: {
+    stagesLabel: '처리 단계',
+    stages: {
+      organize: '정리',
+      check: '검사',
+      translate: '번역',
+      back: '역번역',
+    },
+    sentenceCount: (done: number, total: number) => `${done}/${total} 문장`,
+    retry: '다시 시도',
+  },
 } as const
 
 // 오류 종류별 문구. Record라 ApiErrorKind에 종류가 늘면 타입 검사가 빠진 문구를 잡는다

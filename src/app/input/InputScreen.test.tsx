@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useReducer } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { BookletInput } from '../../domain/index.ts'
 import { type AppState, appReducer, createInitialState, type Prefs } from '../state.ts'
 import { PREFS_KEY } from '../usePrefs.ts'
 import { InputScreen } from './InputScreen.tsx'
@@ -16,19 +17,30 @@ afterEach(() => {
 const KRCORE_DIR = join(import.meta.dirname, '../../../fixtures/krcore')
 
 // 실제 리듀서로 상태를 돌려 InputScreen을 부모(App)처럼 감싼다
-function Harness({ initial }: { initial: AppState }) {
+// App처럼 onBuild가 처리 시작을 알린다. 받은 입력은 onBuilt로 넘긴다
+function Harness({
+  initial,
+  onBuilt = () => {},
+}: {
+  initial: AppState
+  onBuilt?: (input: BookletInput) => void
+}) {
   const [state, dispatch] = useReducer(appReducer, initial)
+  const onBuild = (input: BookletInput) => {
+    onBuilt(input)
+    dispatch({ type: 'startProcessing' })
+  }
   return (
     <>
-      <InputScreen state={state} dispatch={dispatch} />
+      <InputScreen state={state} dispatch={dispatch} onBuild={onBuild} />
       <output data-testid="view">{state.view}</output>
       <output data-testid="dismissed">{state.dismissedCodes.join(',')}</output>
     </>
   )
 }
 
-function renderScreen(prefs: Prefs = { lang: 'en' }) {
-  render(<Harness initial={createInitialState(prefs, '2026-12-10')} />)
+function renderScreen(prefs: Prefs = { lang: 'en' }, onBuilt?: (input: BookletInput) => void) {
+  render(<Harness initial={createInitialState(prefs, '2026-12-10')} onBuilt={onBuilt} />)
 }
 
 function buildButton() {
@@ -161,12 +173,29 @@ describe('InputScreen', () => {
     await waitFor(() => expect(screen.getByRole('table')).toBeInTheDocument())
   })
 
-  it('[책자 만들기]를 누르면 처리 화면으로 넘어간다', async () => {
-    renderScreen()
+  it('[책자 만들기]를 누르면 검증한 BookletInput으로 onBuild를 부른다', async () => {
+    const onBuilt = vi.fn()
+    renderScreen({ lang: 'en' }, onBuilt)
     await userEvent.type(memo(), '메모')
 
     await userEvent.click(buildButton())
 
+    expect(onBuilt).toHaveBeenCalledTimes(1)
+    expect(onBuilt).toHaveBeenCalledWith(
+      expect.objectContaining({ memo: '메모', lang: 'en', dischargeDate: '2026-12-10' }),
+    )
     expect(screen.getByTestId('view')).toHaveTextContent('processing')
+  })
+
+  it('처리 실패로 돌아오면 오류 문구와 함께 [다시 시도]에 포커스가 간다', () => {
+    const initial = createInitialState({ lang: 'en' }, '2026-12-10')
+    render(
+      <Harness
+        initial={{ ...initial, draft: { ...initial.draft, memo: '메모' }, error: 'timeout' }}
+      />,
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('60초 안에 응답이 없었습니다')
+    expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus()
   })
 })
