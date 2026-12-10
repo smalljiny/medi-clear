@@ -1,6 +1,6 @@
 // 환자 화면 시작: 주소 해시 → 페이로드 → 책자 뷰 + 홈 메뉴 문구.
 // 어느 단계든 실패하면 { ok: false }로 알리고 예외를 던지지 않는다(오류 화면은 뷰 없이 그린다)
-import { decodePayload } from '../booklet/qr.ts'
+import { decodePayload } from '../booklet/qrDecode.ts'
 import { buildView } from '../booklet/view.ts'
 import { fixedText } from '../booklet/viewLookup.ts'
 import type { BookletView } from '../booklet/viewTypes.ts'

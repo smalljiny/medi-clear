@@ -182,6 +182,13 @@ describe('decodePayload: 오류', () => {
     expect(decodePayload(hash)).toEqual({ ok: false, reason: 'decompress' })
   })
 
+  // 위조 링크의 거대한 해시를 동기로 풀면 환자 탭이 멈출 수 있다: QR 주소 상한보다 긴 해시는 풀지 않는다
+  it('해시가 주소 바이트 상한(2,331)보다 길면 풀지 않고 decompress', () => {
+    const hash = compressJson(withLongSentence(payload, noisyText(4000)))
+    expect(hash.length).toBeGreaterThan(MAX_URL_BYTES)
+    expect(decodePayload(hash)).toEqual({ ok: false, reason: 'decompress' })
+  })
+
   it('풀리지만 JSON이 아니면 json', () => {
     const hash = compressToEncodedURIComponent('this is not json {')
     expect(decodePayload(hash)).toEqual({ ok: false, reason: 'json' })
