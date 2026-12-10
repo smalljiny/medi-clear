@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Medication } from '../domain/index.ts'
 import { unlockedCheckState } from '../test/checkStateFixture.ts'
 import {
@@ -52,15 +52,15 @@ function filledState(overrides: Partial<AppState> = {}): AppState {
 }
 
 describe('createInitialState', () => {
-  it('빈 입력 화면 상태로 시작한다', () => {
-    const state = createInitialState({})
+  it('빈 입력 화면 상태로 시작한다(퇴원일은 받은 오늘 날짜)', () => {
+    const state = createInitialState({}, '2026-12-10')
 
     expect(state.view).toBe('input')
     expect(state.draft).toEqual({
       memo: '',
       lang: '',
       checkedCodes: [],
-      dischargeDate: '',
+      dischargeDate: '2026-12-10',
       patientName: '',
       nextVisitDate: '',
       nextVisitTime: '',
@@ -73,6 +73,17 @@ describe('createInitialState', () => {
     expect(state.rx).toBeNull()
     expect(state.run).toBeNull()
     expect(state.error).toBeNull()
+  })
+
+  it('오늘 날짜를 주지 않으면 퇴원일 기본값은 현지 오늘 날짜다', () => {
+    // 자정을 넘기는 순간에도 흔들리지 않게 시각을 고정한다
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 59))
+      expect(createInitialState({}).draft.dischargeDate).toBe('2026-12-31')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('이 PC에 기억한 병동 전화·언어로 입력 칸을 채운다', () => {

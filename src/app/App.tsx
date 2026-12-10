@@ -43,7 +43,7 @@ export function App({ initialState }: AppProps) {
 function renderScreen(view: View, state: AppState, dispatch: (action: AppAction) => void) {
   switch (view) {
     case 'input':
-      return <InputScreen />
+      return <InputScreen state={state} dispatch={dispatch} />
     case 'processing':
       return <ProcessingScreen />
     case 'confirm':
