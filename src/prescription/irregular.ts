@@ -77,8 +77,13 @@ export function matchRange(text: string): RangeMatch | undefined {
   }
 }
 
-// «n일마다». n은 isMultiDay로 판정한다(«1일마다»는 매일이라 정규 용법, G4와 같음)
-const EVERY_N_DAYS_PATTERN = /(\d+)\s*일\s*마다/g
+// n일 주기 표현: «n일마다»·«n일에 한 번/1회»·«Qnd». n은 isMultiDay로 판정한다
+// («1일마다»·«1일에 1회»·«Q1D»는 매일이라 정규 용법, G4와 같음, R2-H1)
+const EVERY_N_DAYS_PATTERNS: readonly RegExp[] = [
+  /(\d+)\s*일\s*마다/g,
+  /(\d+)\s*일\s*에\s*(?:한|1)\s*(?:번|회)/g,
+  /\bq(\d+)d\b/gi,
+]
 
 // 한국어 자유 용법 낱말(G12): 주기·필요시
 const USAGE_PATTERNS: readonly RegExp[] = [
@@ -88,11 +93,11 @@ const USAGE_PATTERNS: readonly RegExp[] = [
   /\bprn\b/i,
   /통증\s*시/,
   /열\s*날\s*때/,
-  // 매일이 아닌 주기(C1): 월 n회·n주/개월/달/시간마다·n일에 한 번·Qnh/Qnd/Qnw·QOD
+  // 매일이 아닌 주기(C1): 월 n회·n주/개월/달/시간마다·Qnh/Qnw·QOD
+  // (n일 주기는 EVERY_N_DAYS_PATTERNS가 n > 1일 때만 자유 용법으로 본다)
   /월\s*\d+\s*회/,
   /\d+\s*(?:주|개월|달|시간)\s*마다/,
-  /\d+\s*일\s*에\s*(?:한|1)\s*(?:번|회)/,
-  /\bq\d+[hdw]\b/i,
+  /\bq\d+[hw]\b/i,
   /\bqod\b/i,
 ]
 
@@ -121,7 +126,9 @@ export function isRangeDoseText(doseText: string): boolean {
 /** 용법 글자에 자유 용법 낱말(주기·필요시)이 있는지(G12 usageText) */
 export function isIrregularUsageText(usageText: string): boolean {
   if (USAGE_PATTERNS.some((pattern) => pattern.test(usageText))) return true
-  return Array.from(usageText.matchAll(EVERY_N_DAYS_PATTERN)).some((m) => isMultiDay(Number(m[1])))
+  return EVERY_N_DAYS_PATTERNS.some((pattern) =>
+    Array.from(usageText.matchAll(pattern)).some((m) => isMultiDay(Number(m[1]))),
+  )
 }
 
 /**

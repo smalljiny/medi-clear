@@ -50,6 +50,12 @@ const dosageRows: ReadonlyArray<readonly [string, DosageInput, boolean]> = [
   ['원문 «격일 1정» → true', { text: '격일 1정' }, true],
   ['원문이 정규 용법이면 → false', { text: '1일 3회 식후', ...every(3, 1, 'd') }, false],
   ['원문 «1~2정»(범위 글자)만으로는 → false', { text: '1~2정' }, false],
+  [
+    '원문 «1일에 1회 식후»(매일 1회) → false(R2-H1)',
+    { text: '1일에 1회 식후', ...every(1, 1, 'd') },
+    false,
+  ],
+  ['원문 «2일에 1회 식후» → true', { text: '2일에 1회 식후' }, true],
   // 그 밖
   ['빈 용법 → false', {}, false],
   [
@@ -149,6 +155,16 @@ const usageRows: ReadonlyArray<readonly [string, boolean]> = [
   ['qod 아침', true],
   ['QID', false],
   ['QD', false],
+  // 매일 1회는 정규 용법(R2-H1, «1일마다»와 같은 기준)
+  ['1일에 1회', false],
+  ['1일에 한 번', false],
+  ['1일에 1회 아침 식후', false],
+  ['Q1D', false],
+  ['q1d 아침', false],
+  ['3일에 한 번', true],
+  ['q3d', true],
+  ['Q1H', true],
+  ['Q1W', true],
   // 필요시
   ['필요시', true],
   ['필요 시', true],

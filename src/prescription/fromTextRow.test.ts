@@ -520,3 +520,132 @@ describe('rowToMedication 부호·접두 수식어(M4)', () => {
     expect(med.freeText).toBe('1회 1~2정')
   })
 })
+
+describe('rowToMedication 매일 1회 표현(R2-H1)', () => {
+  it('용법 «1일에 1회 아침 식후»는 정규이고 칸을 유지한다', () => {
+    const med = rowToMedication(
+      row({ doseText: '1정', frequencyText: '1', usageText: '1일에 1회 아침 식후' }),
+      'text',
+      '',
+    )
+    expect(med.irregular).toBe(false)
+    expect(med.slots).toEqual([{ slot: 'morning', mealCode: 'AFTER_MEAL' }])
+    expect(med.freeText).toBeUndefined()
+  })
+
+  it.each(['1일에 한 번', '1일에 1회', 'Q1D', 'q1d'])(
+    '횟수 «%s»는 하루 1회 정규 횟수다',
+    (frequencyText) => {
+      const med = rowToMedication(
+        row({ doseText: '1정', frequencyText, usageText: '아침 식후' }),
+        'text',
+        '',
+      )
+      expect(med.frequency).toBe(1)
+      expect(med.irregular).toBe(false)
+      expect(med.slots).toEqual([{ slot: 'morning', mealCode: 'AFTER_MEAL' }])
+    },
+  )
+
+  it.each(['2일에 한 번', 'Q2D'])('횟수 «%s»는 자유 용법이다', (frequencyText) => {
+    const med = rowToMedication(
+      row({ doseText: '1정', frequencyText, usageText: '아침 식후' }),
+      'text',
+      '',
+    )
+    expect(med.irregular).toBe(true)
+    expect(med.frequency).toBeUndefined()
+    expect(med.freeText).toBe(`아침 식후, ${frequencyText}`)
+  })
+})
+
+describe('rowToMedication 빈칸 표시·무효 숫자 횟수(R2-M1)', () => {
+  it.each([
+    ['«-»', '-'],
+    ['«—»', '—'],
+    ['«/»', '/'],
+    ['«·»', '·'],
+    ['«x»', 'x'],
+    ['«X»', 'X'],
+    ['« - »', ' - '],
+    ['«0»', '0'],
+    ['«0회»', '0회'],
+    ['너무 큰 수', '99999999999999999999'],
+    ['Infinity가 되는 수', '9'.repeat(400)],
+  ])('%s는 횟수만 비우고 행은 그대로다', (_label, frequencyText) => {
+    const med = rowToMedication(
+      row({ doseText: '1정', frequencyText, usageText: '아침 식후' }),
+      'text',
+      '',
+    )
+    expect(med.frequency).toBeUndefined()
+    expect(med.irregular).toBe(false)
+    expect(med.slots).toEqual([{ slot: 'morning', mealCode: 'AFTER_MEAL' }])
+    expect(med.slotsDefaulted).toBe(false)
+    expect(med.freeText).toBeUndefined()
+  })
+
+  it('범위 용량 행에서도 빈칸 표시는 freeText에 넣지 않는다', () => {
+    const med = rowToMedication(
+      row({ doseText: '1~2정', frequencyText: '-', usageText: '식후' }),
+      'text',
+      '',
+    )
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBe('식후, 1회 1~2정')
+  })
+
+  it.each(['하루 세 번', '3회/일'])('낱말 «%s»는 여전히 자유 용법이다', (frequencyText) => {
+    const med = rowToMedication(
+      row({ doseText: '1정', frequencyText, usageText: '아침 식후' }),
+      'text',
+      '',
+    )
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBe(`아침 식후, ${frequencyText}`)
+  })
+})
+
+describe('rowToMedication 용법 원문의 횟수 표현 판정(R2-M2)', () => {
+  it.each([
+    [
+      '«1회»(1회 투약량)는 횟수 표현이 아니다',
+      { doseText: '1~2정', frequencyText: '3', usageText: '1회 1~2정 식후' },
+      '1회 1~2정 식후, 1일 3회',
+    ],
+    [
+      '괄호 속 «1회 최대 2정»도 횟수 표현이 아니다',
+      { doseText: '1~2정', frequencyText: '2', usageText: '식후(1회 최대 2정)' },
+      '식후(1회 최대 2정), 1회 1~2정, 1일 2회',
+    ],
+    [
+      '«하루» 낱말만으로는 횟수 표현이 아니다',
+      { doseText: '1~2정', frequencyText: '3', usageText: '하루 물 충분히' },
+      '하루 물 충분히, 1회 1~2정, 1일 3회',
+    ],
+    [
+      '«2회 1정»처럼 뒤에 용량이 오면 횟수 표현으로 보지 않는다',
+      { doseText: '1~2정', frequencyText: '3', usageText: '식후 2회 1정' },
+      '식후 2회 1정, 1회 1~2정, 1일 3회',
+    ],
+    [
+      '«1일 3회»는 횟수 표현이다',
+      { doseText: '1~2정', frequencyText: '3', usageText: '1일 3회 식후' },
+      '1일 3회 식후, 1회 1~2정',
+    ],
+    [
+      '«3회»는 횟수 표현이다',
+      { doseText: '1~2정', frequencyText: '3', usageText: '식후 3회' },
+      '식후 3회, 1회 1~2정',
+    ],
+    [
+      '«12회»처럼 두 자리 수도 횟수 표현이다',
+      { doseText: '1~2정', frequencyText: '3', usageText: '식후 12회' },
+      '식후 12회, 1회 1~2정',
+    ],
+  ])('%s', (_label, fields, freeText) => {
+    const med = rowToMedication(row(fields), 'text', '')
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBe(freeText)
+  })
+})

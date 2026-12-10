@@ -24,12 +24,21 @@ const DAYS_PATTERN = /^\s*(?:총\s*)?(\d+)\s*(?:일\s*(?:간\s*)?)?$/
 // 범위 문장 앞머리(spec §3.2 «1회 …»)
 const PER_DOSE_PREFIX = '1회 '
 
-// 하루 횟수가 분명한 횟수 칸 글자 전체: «n»·«n회»·«n번»·«1일 n회/번»·«하루 n회/번»(C1·H2)
-const DAILY_COUNT_PATTERN = /^\s*(?:(?:1\s*일|하루)\s*(\d+)\s*(?:회|번)|(\d+)\s*(?:회|번)?)\s*$/
+// 하루 횟수가 분명한 횟수 칸 글자 전체: «n»·«n회»·«n번»·«1일(에) n회/번»·«하루 n회/번»(C1·H2)
+const DAILY_COUNT_PATTERN =
+  /^\s*(?:(?:1\s*일\s*(?:에\s*)?|하루\s*)(\d+)\s*(?:회|번)|(\d+)\s*(?:회|번)?)\s*$/
 
-// 용법 원문에 이미 횟수 표현이 있는지(«3회»·«세 번»·«하루»·QD~QID). 있으면 «1일 n회» 조각을 붙이지 않는다(H1)
+// 하루 1회가 분명한 횟수 칸 글자 전체: «1일에 한 번»·«Q1D»(R2-H1)
+const ONCE_DAILY_PATTERN = /^\s*(?:1\s*일\s*에\s*한\s*(?:번|회)|q1d)\s*$/i
+
+// 횟수 칸의 빈칸 표시(«-»·«—»·«/»·«·»·«x»). 자유 용법이 아니라 횟수가 없는 것이다(R2-M1)
+const PLACEHOLDER_PATTERN = /^\s*[-‐‑‒–—―−/·xX]\s*$/
+
+// 용법 원문에 이미 하루 횟수 표현이 있는지. 있으면 «1일 n회» 조각을 붙이지 않는다(H1·R2-M2).
+// «1일/하루 n회·번»(n은 숫자·한~다섯), 뒤에 용량 숫자가 오지 않는 2 이상 «n회·번», QD~QID만 본다.
+// «1회»(1회 투약량)·«하루» 낱말만으로는 횟수 표현이 아니다
 const FREQUENCY_EXPRESSION_PATTERN =
-  /\d\s*(?:회|번)|(?:한|두|세|네|다섯)\s*(?:회|번)|하루|\b(?:QD|BID|TID|QID)\b/i
+  /(?:1\s*일|하루)\s*(?:\d+|한|두|세|네|다섯)\s*(?:회|번)|(?<![\d.])(?:[2-9]|\d{2,})\s*(?:회|번)(?!\s*\d)|\b(?:QD|BID|TID|QID)\b/i
 
 // QD·BID·TID·QID(대소문자 무시) → 하루 횟수
 const ABBREVIATIONS: ReadonlyMap<string, number> = new Map([
@@ -155,16 +164,33 @@ function joinFreeText(pieces: ReadonlyArray<string | undefined>): string | undef
   return kept.length > 0 ? kept.join(', ') : undefined
 }
 
+/** 횟수 칸 읽기 결과: 하루 횟수, 횟수 없음(빈칸 표시·무효 숫자), 자유 용법 */
+type FrequencyReading =
+  | { readonly kind: 'daily'; readonly value: number }
+  | { readonly kind: 'blank' }
+  | { readonly kind: 'free' }
+
+const BLANK_FREQUENCY: FrequencyReading = { kind: 'blank' }
+const FREE_FREQUENCY: FrequencyReading = { kind: 'free' }
+
 /**
- * 글자 전체가 하루 횟수로 분명할 때만 읽는다: «n»·«n회/번»·«1일 n회/번»·«하루 n회/번» → n,
- * QD~QID → 1~4. 그 밖(«월 1회»·«Q8H»·«1일 1회~2회»·«하루 세 번»·1 미만·너무 큰 수)은 undefined(C1·H2)
+ * 글자 전체가 하루 횟수로 분명할 때만 읽는다: «n»·«n회/번»·«1일(에) n회/번»·«하루 n회/번» → n,
+ * «1일에 한 번»·«Q1D» → 1, QD~QID → 1~4.
+ * 빈칸 표시(«-» 등)와 같은 형태의 0·너무 큰 수는 횟수 없음(R2-M1).
+ * 그 밖(«월 1회»·«Q8H»·«1일 1회~2회»·«하루 세 번»·자유 용법 낱말)은 자유 용법(C1·H2)
  */
-function readFrequency(text: string): number | undefined {
+function readFrequency(text: string): FrequencyReading {
+  if (PLACEHOLDER_PATTERN.test(text)) return BLANK_FREQUENCY
+  if (isIrregularUsageText(text)) return FREE_FREQUENCY
   const daily = DAILY_COUNT_PATTERN.exec(text)
-  if (daily !== null) return positiveInt(Number(daily[1] ?? daily[2]))
-  const abbreviation = ABBREVIATION_PATTERN.exec(text)
-  const name = abbreviation?.[1]
-  return name === undefined ? undefined : ABBREVIATIONS.get(name.toUpperCase())
+  if (daily !== null) {
+    const value = positiveInt(Number(daily[1] ?? daily[2]))
+    return value === undefined ? BLANK_FREQUENCY : { kind: 'daily', value }
+  }
+  if (ONCE_DAILY_PATTERN.test(text)) return { kind: 'daily', value: 1 }
+  const name = ABBREVIATION_PATTERN.exec(text)?.[1]
+  const value = name === undefined ? undefined : ABBREVIATIONS.get(name.toUpperCase())
+  return value === undefined ? FREE_FREQUENCY : { kind: 'daily', value }
 }
 
 /** 범위 용량 행에 붙이는 하루 횟수 조각(KR Core buildFreeText의 «1일 n회» 문장과 같은 글자, H1) */
@@ -182,7 +208,7 @@ function dailyFrequencySentence(frequency: number): string | undefined {
  * irregular 행은 slots []·slotsDefaulted false(G6). freeText는 아래 조각을 이 순서로 «, »로 잇는다
  * (빈 조각·앞 조각에 그대로 들어 있는 조각은 뺀다. 원문이 가진 용법 정보를 잃지 않게 한다):
  * 정규화 전 용법 원문(G12), 횟수 칸이 하루 횟수로 분명하지 않을 때(«주 3회»·«월 1회»·«1일 1회~2회»)
- * 정규화 전 횟수 원문(frequency는 비운다), 범위 용량일 때 범위 문장(«1회 {low}~{high}{단위}», 못 만들면 뺀다.
+ * 정규화 전 횟수 원문(frequency는 비운다. 빈칸 표시·0·너무 큰 수는 횟수만 비우고 넣지 않는다), 범위 용량일 때 범위 문장(«1회 {low}~{high}{단위}», 못 만들면 뺀다.
  * 양 끝을 읽지 못하면 «1회 {용량 원문}»), 범위 용량 때문에만 자유 용법이고 하루 횟수를 읽었으며
  * 용법 원문에 횟수 표현이 없을 때 «1일 {frequency}회»(KR Core 문장 순서와 같다, H1).
  * 정규 행은 freeText가 없다
@@ -200,12 +226,12 @@ export function rowToMedication(
   const frequencyOriginal = present(row.frequencyText)
   const frequencyText = frequencyOriginal?.normalize('NFKC')
   // 횟수 칸은 하루 횟수가 분명할 때만 읽는다(C1·H2). «주 3회»·«월 1회»·«Q8H»·«1일 1회~2회»처럼
-  // 자유 용법 낱말이 있거나 읽지 못한 글자는 자유 용법이다. 그 숫자는 하루 횟수가 아니라 비운다
-  const dailyFrequency =
-    frequencyText === undefined || isIrregularUsageText(frequencyText)
-      ? undefined
-      : readFrequency(frequencyText)
-  const frequencyIrregular = frequencyText !== undefined && dailyFrequency === undefined
+  // 자유 용법 낱말이 있거나 읽지 못한 글자는 자유 용법이다. 그 숫자는 하루 횟수가 아니라 비운다.
+  // 빈칸 표시·0·너무 큰 수는 횟수만 비운다(R2-M1)
+  const frequencyReading =
+    frequencyText === undefined ? BLANK_FREQUENCY : readFrequency(frequencyText)
+  const dailyFrequency = frequencyReading.kind === 'daily' ? frequencyReading.value : undefined
+  const frequencyIrregular = frequencyReading.kind === 'free'
   const doseResult = readDose(doseText)
   const rangeDose = doseResult.range !== undefined || doseResult.unreadableRange === true
   const usageIrregular = usageText !== undefined && isIrregularUsageText(usageText)
