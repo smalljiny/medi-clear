@@ -187,14 +187,12 @@ const PREDICATE_NOUNS = [
 const NEGATIVE_ADVERBS = new Set(['안', '못'])
 
 // 나열 끝 어절에 붙는 조사. 받침 조건: true = 받침 뒤, false = 받침 없는 글자 뒤, undefined = 어느 쪽이든
+// «하고»(연결 어미 «샤워하고»와 구별 불가)·«이»·«가»(부사 «많이»·명사 끝 «정도가»와 구별 불가)는 넣지 않는다
 const LIST_PARTICLES: readonly (readonly [string, boolean | undefined])[] = [
-  ['하고', undefined],
   ['이랑', true],
   ['랑', false],
   ['은', true],
   ['는', false],
-  ['이', true],
-  ['가', false],
   ['과', true],
   ['와', false],
   ['도', undefined],
@@ -220,7 +218,7 @@ function stripListParticle(word: string): string | undefined {
 /**
  * 술어 없이 명사만 나열한 구절(맨 명사구)인가. 구조로 좁힌다(허용 서술어 «오케이»·«자유»·«무방»을 삼키지 않도록):
  * (a) 어절 하나이고 그 어절이 맨 명사 어절이다(«음주»·«달리기»·«흡연은»), 또는
- * (b) 어절이 둘 이상이면 마지막 어절이 나열 조사(«은·는·이·가·과·와·도·랑·하고», 받침 조건 포함)로 끝나고
+ * (b) 어절이 둘 이상이면 마지막 어절이 나열 조사(«은·는·과·와·도·랑·이랑», 받침 조건 포함)로 끝나고
  *     조사를 뗀 줄기와 나머지 어절이 모두 맨 명사 어절이다(«짠 음식과»·«뜨거운 사우나는»).
  * 맨 명사 어절(isBareNounWord): 한글 음절로만 이루어지고(숫자·영문·기호 없음), 서술어·어미 끝 글자(PREDICATE_ENDINGS)나
  * «말기»·«거나»·«으나»로 끝나지 않으며(«달리기»·«사우나»는 허용), 서술성 낱말(PREDICATE_NOUNS)이 없고 «안»·«못»이 아니다.
