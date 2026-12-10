@@ -16,7 +16,11 @@ textarea {
   font: inherit;
 }
 
+/* Chromium은 날짜·시간 칸 안쪽(shadow) 요소에 Tab 포커스를 두어 칸이 :focus-visible에 맞지 않으므로
+   칸 안 어디에 포커스가 있든 :focus-within으로 칸에 링을 그린다 */
 button:focus-visible,
+input[type="date"]:focus-within,
+input[type="time"]:focus-within,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,

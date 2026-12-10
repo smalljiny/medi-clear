@@ -33,6 +33,21 @@ describe('app.css', () => {
     )
   })
 
+  // Chromium은 날짜·시간 칸 안쪽(shadow) 요소에 Tab 포커스를 두어 칸 자체가 :focus-visible에 맞지 않는다
+  it('날짜·시간 칸은 칸 안에 포커스가 있을 때(:focus-within)도 같은 포커스 링 규칙을 쓴다', () => {
+    // 주석을 지운 뒤 맞춰 선택자 목록에 주석 글자가 섞이지 않게 한다
+    const withoutComments = compact.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = withoutComments.match(/([^{}]*)\{ outline: 2px solid var\(--color-primary\);/)
+    expect(rule).not.toBeNull()
+    const selectors = (rule?.[1] ?? '').split(',').map((selector) => selector.trim())
+    expect(selectors).toEqual(
+      expect.arrayContaining([
+        'input[type="date"]:focus-within',
+        'input[type="time"]:focus-within',
+      ]),
+    )
+  })
+
   it('색 값은 CSS 변수만 쓴다', () => {
     expect(cssText).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     expect(cssText).not.toMatch(/rgba?\(/)
