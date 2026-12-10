@@ -1,7 +1,7 @@
 // 서버 공통 OpenAI 호출 모듈: Responses API Structured Outputs(strict)를 부르고 Zod로 다시 검증한다.
 // 형식 오류(거절·중단·파싱·검증 실패)는 1번 다시 요청하고, OpenAI 오류·연결 실패는 다시 요청하지 않는다.
 // 시간 제한은 두지 않는다(함수 수명은 vercel.json maxDuration이 묶는다).
-// 요청 본문·모델 응답·키를 로그에 남기지 않는다(console.* 호출 없음)
+// 요청 본문·모델 응답·키를 로그에 남기지 않는다(console 출력 호출 없음)
 import { z } from 'zod'
 
 const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses'
