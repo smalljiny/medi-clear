@@ -1,0 +1,139 @@
+{
+  "resourceType": "Bundle",
+  "id": "example-bundle-reference",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:3f1c0a52-0000-4000-8000-000000000001",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-pregabalin",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "contained": [
+          {
+            "resourceType": "Medication",
+            "id": "med-pregabalin",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.hl7korea.or.kr/CodeSystem/hira-edi-medication",
+                  "code": "999900011",
+                  "display": "리리카캡슐75밀리그램(프레가발린)"
+                }
+              ],
+              "text": "리리카캡슐75밀리그램"
+            },
+            "ingredient": [
+              {
+                "itemCodeableConcept": {
+                  "coding": [
+                    {
+                      "system": "http://www.whocc.no/atc",
+                      "code": "N03AX16",
+                      "display": "pregabalin"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "medicationReference": { "reference": "#med-pregabalin" },
+        "dosageInstruction": [
+          {
+            "text": "1회 1캡슐, 1일 2회 아침 식전·저녁 식후",
+            "timing": {
+              "repeat": { "frequency": 2, "period": 1, "periodUnit": "d", "when": ["ACM", "PCV"] }
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1,
+                  "unit": "캡슐",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "{cap}"
+                }
+              }
+            ]
+          }
+        ],
+        "dispenseRequest": {
+          "expectedSupplyDuration": {
+            "value": 14,
+            "unit": "일",
+            "system": "http://unitsofmeasure.org",
+            "code": "d"
+          }
+        }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3f1c0a52-0000-4000-8000-000000000002",
+      "resource": {
+        "resourceType": "Medication",
+        "id": "med-esomeprazole",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.hl7korea.or.kr/CodeSystem/hira-edi-medication",
+              "code": "999900012",
+              "display": "넥시움정20밀리그램"
+            }
+          ]
+        },
+        "ingredient": [
+          {
+            "itemCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://www.whocc.no/atc",
+                  "code": "A02BC05",
+                  "display": "esomeprazole"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3f1c0a52-0000-4000-8000-000000000003",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-esomeprazole",
+        "status": "active",
+        "intent": "order",
+        "subject": { "reference": "Patient/example" },
+        "medicationReference": { "reference": "Medication/med-esomeprazole" },
+        "dosageInstruction": [
+          {
+            "text": "1회 1정, 1일 1회 취침 전",
+            "timing": {
+              "repeat": { "frequency": 1, "period": 1, "periodUnit": "d", "when": ["HS"] }
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1,
+                  "unit": "정",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "{tbl}"
+                }
+              }
+            ]
+          }
+        ],
+        "dispenseRequest": {
+          "expectedSupplyDuration": {
+            "value": 28,
+            "unit": "일",
+            "system": "http://unitsofmeasure.org",
+            "code": "d"
+          }
+        }
+      }
+    }
+  ]
+}

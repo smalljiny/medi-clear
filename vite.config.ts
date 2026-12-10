@@ -1,8 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { pdfjsAssetsPlugin } from './scripts/pdfjsAssets.ts'
 
 export default defineConfig({
-  plugins: [react()],
+  // pdfjsAssetsPlugin: 한글 CID 글꼴 PDF를 읽기 위한 CMap·표준 글꼴을 `<base>pdfjs/`로 내준다
+  plugins: [react(), pdfjsAssetsPlugin()],
   build: {
     // 글꼴(.woff2·.woff)은 인라인하지 않고 파일로 내보낸다. 그 밖의 자산은 기본 규칙(undefined)을 따른다
     assetsInlineLimit: (filePath) => (/\.woff2?$/.test(filePath) ? false : undefined),
