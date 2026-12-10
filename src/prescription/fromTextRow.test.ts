@@ -117,9 +117,9 @@ describe('rowToMedication 용량(doseText·unitText)', () => {
     expect(med.freeText).toBe(freeText)
   })
 
-  it('용법 원문이 있으면 범위 문장 대신 용법 원문을 쓴다', () => {
+  it('용법 원문이 있으면 용법 원문 뒤에 범위 문장을 «, »로 잇는다', () => {
     const med = rowToMedication(row({ doseText: '1-2정', usageText: '통증 시' }), 'pdf', '')
-    expect(med.freeText).toBe('통증 시')
+    expect(med.freeText).toBe('통증 시, 1회 1~2정')
   })
 })
 
@@ -243,8 +243,8 @@ describe('rowToMedication 횟수 칸의 자유 용법 낱말(H1)', () => {
     expect(med.frequency).toBeUndefined()
     expect(med.slots).toEqual([])
     expect(med.slotsDefaulted).toBe(false)
-    // freeText는 용법 원문(G12)
-    expect(med.freeText).toBe(usageText)
+    // freeText는 용법 원문 뒤에 횟수 원문을 잇는다(횟수 정보를 잃지 않는다)
+    expect(med.freeText).toBe(`${usageText}, ${frequencyText}`)
   })
 
   it('용법 원문이 없으면 횟수 원문(정규화 전)을 freeText로 쓴다', () => {
@@ -254,9 +254,38 @@ describe('rowToMedication 횟수 칸의 자유 용법 낱말(H1)', () => {
     expect(med.freeText).toBe('주 ３회')
   })
 
-  it('범위 용량이어도 용법 원문이 없으면 횟수 원문을 freeText로 쓴다', () => {
-    const med = rowToMedication(row({ doseText: '1~2정', frequencyText: '격일' }), 'text', '')
-    expect(med.freeText).toBe('격일')
+  it.each([
+    ['범위 + 자유 횟수', { doseText: '1~2정', frequencyText: '격일' }, '격일, 1회 1~2정'],
+    ['범위 + 주 3회', { doseText: '1~2정', frequencyText: '주 3회' }, '주 3회, 1회 1~2정'],
+    [
+      '용법 + 자유 횟수 + 범위(이 순서)',
+      { doseText: '1~2정', frequencyText: '주 3회', usageText: '아침 식후' },
+      '아침 식후, 주 3회, 1회 1~2정',
+    ],
+    [
+      '용법 원문에 이미 있는 횟수 원문은 다시 넣지 않는다',
+      { doseText: '1', frequencyText: '주 3회', usageText: '주 3회 아침 식후' },
+      '주 3회 아침 식후',
+    ],
+    [
+      '정규 횟수는 freeText에 넣지 않는다',
+      { doseText: '1~2정', frequencyText: '3', usageText: '식후' },
+      '식후, 1회 1~2정',
+    ],
+  ])('freeText 조각 잇기: %s', (_label, fields, freeText) => {
+    const med = rowToMedication(row(fields), 'text', '')
+    expect(med.irregular).toBe(true)
+    expect(med.freeText).toBe(freeText)
+  })
+
+  it('정규 행은 freeText가 없다', () => {
+    const med = rowToMedication(
+      row({ doseText: '1정', frequencyText: '3', usageText: '식후' }),
+      'text',
+      '',
+    )
+    expect(med.irregular).toBe(false)
+    expect(med.freeText).toBeUndefined()
   })
 
   it('횟수가 정규이고 용법만 자유 용법이면 횟수는 그대로 읽는다', () => {
@@ -278,6 +307,8 @@ describe('rowToMedication 일수 칸의 단위(H2)', () => {
 
   it.each([
     ['«5 일 »', '5 일 ', 5],
+    ['«5일간»', '5일간', 5],
+    ['«5 일 간»', '5 일 간', 5],
     ['«총 7일»', '총 7일', 7],
     ['«３»', '３', 3],
   ])('%s → %s', (_label, daysText, days) => {
@@ -308,14 +339,42 @@ describe('rowToMedication 너무 큰 숫자(M4)', () => {
   })
 })
 
-describe('rowToMedication 범위 판정과 읽기가 같은 규칙(M3)', () => {
-  it.each(['1/2~1정', '1⁄2~1정', '½~1정', '1~1/2정'])(
-    '«%s»는 범위로 읽지 않고 용량을 비운다',
-    (doseText) => {
-      const med = rowToMedication(row({ doseText }), 'pdf', '')
-      expect(med.irregular).toBe(false)
-      expect(med.dose).toBeUndefined()
-      expect(med.freeText).toBeUndefined()
-    },
-  )
+describe('rowToMedication 양 끝을 읽지 못하는 범위(M3 회귀)', () => {
+  it.each([
+    ['1/2~1정', '1회 1/2~1정'],
+    ['1⁄2~1정', '1회 1⁄2~1정'],
+    ['½~1정', '1회 ½~1정'],
+    ['1/2-1정', '1회 1/2-1정'],
+    ['1~1/2정', '1회 1~1/2정'],
+  ])('«%s»는 irregular, 용량·칸을 비우고 원문으로 범위 문장을 만든다', (doseText, freeText) => {
+    const med = rowToMedication(row({ doseText, frequencyText: '3' }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.dose).toBeUndefined()
+    expect(med.slots).toEqual([])
+    expect(med.slotsDefaulted).toBe(false)
+    expect(med.freeText).toBe(freeText)
+  })
+
+  it('단위 칸이 따로 있으면 범위 문장 뒤에 단위 원문을 붙인다', () => {
+    const med = rowToMedication(row({ doseText: '1⁄2~1', unitText: '정' }), 'pdf', '')
+    expect(med.irregular).toBe(true)
+    expect(med.unitCode).toBe('TAB')
+    expect(med.freeText).toBe('1회 1⁄2~1정')
+  })
+
+  it('원문이 이미 «1회»로 시작하면 다시 붙이지 않는다', () => {
+    const med = rowToMedication(row({ doseText: '1회 ½~1정' }), 'pdf', '')
+    expect(med.freeText).toBe('1회 ½~1정')
+  })
+
+  it('용법 원문 뒤에 원문 범위 문장을 잇는다', () => {
+    const med = rowToMedication(row({ doseText: '½~1정', usageText: '식후' }), 'pdf', '')
+    expect(med.freeText).toBe('식후, 1회 ½~1정')
+  })
+
+  it('날짜 «2026-12-09»는 범위가 아니다', () => {
+    const med = rowToMedication(row({ doseText: '2026-12-09' }), 'pdf', '')
+    expect(med.irregular).toBe(false)
+    expect(med.freeText).toBeUndefined()
+  })
 })

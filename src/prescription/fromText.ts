@@ -7,6 +7,9 @@ import { redact } from './redact'
 
 const PARSE_TEXT_ENDPOINT = '/api/parse-text'
 
+// 요청 자체가 거절된 상태(형식 오류·출처 거절·본문 초과). 다시 보내도 같아 재시도 대상이 아니다
+const BAD_REQUEST_STATUSES: ReadonlySet<number> = new Set([400, 403, 413])
+
 export type ParseTextFailureReason = 'badRequest' | 'aiFailed' | 'network'
 
 export type ParseTextResult =
@@ -49,7 +52,7 @@ async function readMeds(
 /**
  * 처방 글자에서 개인정보 줄을 지우고 /api/parse-text로 약 표를 만든다.
  * - 지운 뒤 비었거나 10,000자를 넘으면 요청하지 않고 badRequest
- * - 400 → badRequest, 그 밖의 2xx 아닌 응답(502·500 등) → aiFailed, fetch 예외 → network
+ * - 400·403·413 → badRequest(다시 보내도 같은 결과라 재시도 대상이 아니다), 그 밖의 2xx 아닌 응답(502·500 등) → aiFailed, fetch 예외 → network
  * - 2xx인데 JSON·스키마 밖이거나 행이 MedicationSchema를 통과하지 못하면 aiFailed
  * 모든 행의 sourceText는 지운 뒤 전체 글자다. 예외를 던지지 않는다
  */
@@ -63,7 +66,7 @@ export async function parsePrescriptionText(
 
   const response = await postText(redacted)
   if (response === undefined) return failure('network')
-  if (response.status === 400) return failure('badRequest')
+  if (BAD_REQUEST_STATUSES.has(response.status)) return failure('badRequest')
   if (!response.ok) return failure('aiFailed')
 
   const meds = await readMeds(response, source, redacted)

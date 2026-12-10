@@ -87,7 +87,7 @@ describe('parsePrescriptionText 성공 결과', () => {
         expect(MedicationSchema.safeParse(med).success).toBe(true)
       }
       expect(result.meds[0]).toMatchObject({ dose: 1, frequency: 3, days: 5, irregular: false })
-      expect(result.meds[1]).toMatchObject({ irregular: true, freeText: '필요시' })
+      expect(result.meds[1]).toMatchObject({ irregular: true, freeText: '필요시, 1회 1~2정' })
     },
   )
 
@@ -107,6 +107,8 @@ describe('parsePrescriptionText 성공 결과', () => {
 describe('parsePrescriptionText 오류 매핑', () => {
   it.each([
     [400, 'badRequest'],
+    [403, 'badRequest'],
+    [413, 'badRequest'],
     [502, 'aiFailed'],
     [500, 'aiFailed'],
     [404, 'aiFailed'],

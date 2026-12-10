@@ -214,8 +214,8 @@ describe('parse-text handler', () => {
     it.each([
       ['another host', 'https://evil.example'],
       ['another port', 'http://localhost:8080'],
-      ['another scheme', 'https://localhost'],
       ['opaque null', 'null'],
+      ['not a URL', 'not a url'],
     ])('returns 403 when Origin is %s', async (_name, origin) => {
       const fetchImpl = fetchReturning()
       const handler = createParseTextHandler({ fetchImpl, env: ENV })
@@ -236,12 +236,59 @@ describe('parse-text handler', () => {
       expect(response.status).toBe(200)
     })
 
-    it('returns 403 when Sec-Fetch-Site is same-origin but Origin differs', async () => {
+    it('decides only by Sec-Fetch-Site when present (same-origin wins over Origin)', async () => {
+      const fetchImpl = fetchReturning(completion(JSON.stringify(VALID_ROWS)))
+      const handler = createParseTextHandler({ fetchImpl, env: ENV })
+      const response = await handler(
+        requestWithHeaders(
+          { Origin: 'http://other.example', 'Sec-Fetch-Site': 'same-origin' },
+          { text: SECRET_TEXT },
+        ),
+      )
+      expect(response.status).toBe(200)
+    })
+
+    it('returns 403 when Sec-Fetch-Site is cross-site even if Origin matches', async () => {
       const fetchImpl = fetchReturning()
       const handler = createParseTextHandler({ fetchImpl, env: ENV })
       const response = await handler(
         requestWithHeaders(
-          { Origin: 'https://evil.example', 'Sec-Fetch-Site': 'same-origin' },
+          { Origin: 'http://localhost', 'Sec-Fetch-Site': 'cross-site' },
+          { text: SECRET_TEXT },
+        ),
+      )
+      await expectGenericError(response, 403)
+      expect(fetchImpl).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['https Origin behind a TLS-terminating proxy (URL host)', { Origin: 'https://localhost' }],
+      [
+        'Origin host equal to X-Forwarded-Host',
+        { Origin: 'https://app.example', 'X-Forwarded-Host': 'app.example' },
+      ],
+      [
+        'first X-Forwarded-Host entry, case-insensitive',
+        { Origin: 'https://App.Example', 'X-Forwarded-Host': 'app.example, proxy.internal' },
+      ],
+      ['Origin host equal to Host header', { Origin: 'https://app.example', Host: 'app.example' }],
+    ])('accepts %s without Sec-Fetch-Site', async (_name, headers) => {
+      const fetchImpl = fetchReturning(completion(JSON.stringify(VALID_ROWS)))
+      const handler = createParseTextHandler({ fetchImpl, env: ENV })
+      const response = await handler(requestWithHeaders(headers, { text: SECRET_TEXT }))
+      expect(response.status).toBe(200)
+    })
+
+    it('prefers X-Forwarded-Host over Host header', async () => {
+      const fetchImpl = fetchReturning()
+      const handler = createParseTextHandler({ fetchImpl, env: ENV })
+      const response = await handler(
+        requestWithHeaders(
+          {
+            Origin: 'https://app.example',
+            Host: 'app.example',
+            'X-Forwarded-Host': 'other.example',
+          },
           { text: SECRET_TEXT },
         ),
       )

@@ -90,9 +90,26 @@ const USAGE_PATTERNS: readonly RegExp[] = [
   /열\s*날\s*때/,
 ]
 
-/** 용량 글자가 범위인지(G12 doseText) */
+// 범위 표시(양 끝을 숫자로 읽지 못해도). 양 끝은 숫자·분수(«1/2»·«1⁄2»·«½») 글자 덩어리다.
+// 앞뒤를 숫자·분수·범위 기호로 막고, 뒤에 범위 기호가 또 이어지면(«2026-12-09»·«1-2-3») 범위로 보지 않는다
+const FRACTION_CHARS = '½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞'
+const RANGE_END = String.raw`[\d${FRACTION_CHARS}][\d./⁄${FRACTION_CHARS}]*`
+const RANGE_SEPARATOR = '[~∼～〜–-]'
+const RANGE_MARKER_PATTERN = new RegExp(
+  String.raw`(?<![\d./⁄${FRACTION_CHARS}~∼～〜–-])${RANGE_END}\s*${RANGE_SEPARATOR}\s*${RANGE_END}(?![\d./⁄${FRACTION_CHARS}]|\s*${RANGE_SEPARATOR}\s*\d)`,
+)
+
+/**
+ * 용량 글자에 범위 표시가 있는지. matchRange와 달리 양 끝을 숫자로 읽지 못하는 범위(«½~1정»)도 받는다.
+ * 이런 행은 용량을 비우고 자유 용법으로 다뤄야 용량이 바뀐다는 정보를 숨기지 않는다
+ */
+export function hasRangeMarker(text: string): boolean {
+  return RANGE_MARKER_PATTERN.test(text)
+}
+
+/** 용량 글자가 범위인지(G12 doseText). 양 끝을 읽지 못하는 범위도 범위다 */
 export function isRangeDoseText(doseText: string): boolean {
-  return matchRange(doseText) !== undefined
+  return matchRange(doseText) !== undefined || hasRangeMarker(doseText)
 }
 
 /** 용법 글자에 자유 용법 낱말(주기·필요시)이 있는지(G12 usageText) */

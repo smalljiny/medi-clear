@@ -310,14 +310,15 @@ function compact(row: Record<string, unknown>): Record<string, unknown> {
 /** 용법 필드(G4~G7). 1회량은 doseAndRate[0]만, 값은 첫 dosageInstruction으로 만든다 */
 function dosageFields(request: MedicationRequest, texts: readonly string[]) {
   const first = request.dosageInstruction?.[0]
-  const irregular = first !== undefined && isIrregularDosage(first)
+  const joined = texts.length > 0 ? texts.join('\n') : undefined
+  // 자유 용법 낱말(H3)은 첫 항목만이 아니라 모든 dosageInstruction 원문을 이은 글자에서 찾는다
+  const irregular = first !== undefined && isIrregularDosage({ ...first, text: joined })
   const frequency = dailyFrequency(first)
   const quantity = first?.doseAndRate?.[0]?.doseQuantity
   const repeat = first?.timing?.repeat
   const timing = irregular
     ? { slots: [], slotsDefaulted: false }
     : whenToSlots(repeat?.when, frequency, { hasTimeOfDay: (repeat?.timeOfDay ?? []).length > 0 })
-  const joined = texts.length > 0 ? texts.join('\n') : undefined
   const freeText = irregular && first !== undefined ? irregularFreeText(first, joined) : undefined
   return {
     dose: isPositive(quantity?.value) ? quantity.value : undefined,

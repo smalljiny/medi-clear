@@ -461,6 +461,25 @@ describe('parseKrCore — 용법 매핑(T4.4)', () => {
     expect(med.freeText).toBe('통증 시 필요시 1정')
   })
 
+  it('둘째 dosageInstruction 원문에만 «필요시»가 있어도 irregular(H3, 이은 원문으로 판정)', () => {
+    const med = onlyMed(
+      exampleRequest({
+        dosageInstruction: [
+          {
+            text: '1일 3회 식후',
+            timing: { repeat: { frequency: 3, period: 1, periodUnit: 'd', when: ['PCM'] } },
+            doseAndRate: [{ doseQuantity: { value: 1, code: '{tbl}' } }],
+          },
+          { text: '통증 심하면 필요시 1정 추가' },
+        ],
+      }),
+    )
+    expect(med.irregular).toBe(true)
+    expect(med.slots).toEqual([])
+    expect(med.slotsDefaulted).toBe(false)
+    expect(med.freeText).toBe('1일 3회 식후\n통증 심하면 필요시 1정 추가')
+  })
+
   it('period > 1 하루 단위면 irregular, 원문이 없으면 주기 문장', () => {
     const med = onlyMed(
       dosage({ timing: { repeat: { frequency: 1, period: 2, periodUnit: 'd' } } }),

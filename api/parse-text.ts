@@ -95,15 +95,37 @@ type ReadResult = { kind: 'ok'; text: string } | { kind: 'tooLarge' } | { kind: 
 const TOO_LARGE: ReadResult = { kind: 'tooLarge' }
 const INVALID: ReadResult = { kind: 'invalid' }
 
+/** 요청이 도착한 호스트(소문자). X-Forwarded-Host 첫 항목 → Host 헤더 → URL 호스트 순서 */
+function requestHost(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
+  const host = request.headers.get('host')?.trim()
+  return (forwarded || host || new URL(request.url).host).toLowerCase()
+}
+
+/** Origin 헤더의 호스트(소문자). URL로 읽지 못하거나 opaque(«null»)면 undefined */
+function originHost(origin: string): string | undefined {
+  try {
+    const host = new URL(origin).host
+    return host === '' ? undefined : host.toLowerCase()
+  } catch {
+    return undefined
+  }
+}
+
 /**
- * 같은 출처 요청인지 본다. 브라우저가 붙이는 Sec-Fetch-Site·Origin이 있으면 둘 다 맞아야 하고,
+ * 같은 출처 요청인지 본다.
+ * Sec-Fetch-Site가 있으면 그것만으로 정한다(same-origin·none만 통과).
+ * 없을 때만 Origin 호스트를 요청 호스트와 비교한다. scheme은 보지 않는다
+ * (TLS를 끝내는 프록시 뒤에서는 request.url이 http라 정상 요청을 막게 된다).
  * 둘 다 없는 요청(서버 간 호출·테스트)은 통과시킨다
  */
 function isSameOriginRequest(request: Request): boolean {
   const fetchSite = request.headers.get('sec-fetch-site')
-  if (fetchSite !== null && !ALLOWED_FETCH_SITES.has(fetchSite)) return false
+  if (fetchSite !== null) return ALLOWED_FETCH_SITES.has(fetchSite)
   const origin = request.headers.get('origin')
-  return origin === null || origin === new URL(request.url).origin
+  if (origin === null) return true
+  const host = originHost(origin)
+  return host !== undefined && host === requestHost(request)
 }
 
 /** Content-Length가 상한을 넘는다고 밝혔는지. 없거나 숫자가 아니면 읽으면서 센다 */

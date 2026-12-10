@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildFreeText,
   type DosageInput,
+  hasRangeMarker,
   isIrregularDosage,
   isIrregularText,
   isIrregularUsageText,
@@ -76,16 +77,33 @@ const rangeRows: ReadonlyArray<readonly [string, boolean]> = [
   ['1–2', true],
   ['1정', false],
   ['2026-12-09', false],
-  // 분수와 붙은 숫자는 범위 양 끝으로 보지 않는다(M3)
-  ['1/2~1정', false],
-  ['1⁄2~1정', false],
-  ['1~1/2정', false],
   ['필요시', false],
 ]
+
+// 양 끝을 숫자로 읽지 못하는 범위(분수). 범위 표시는 있지만 matchRange는 받지 않는다(M3)
+const unreadableRanges: readonly string[] = ['1/2~1정', '1⁄2~1정', '½~1정', '1/2-1정', '1~1/2정']
 
 describe('isRangeDoseText', () => {
   it.each(rangeRows)('«%s» → %s', (input, expected) => {
     expect(isRangeDoseText(input)).toBe(expected)
+  })
+
+  it.each(unreadableRanges)('양 끝을 읽지 못해도 «%s»는 범위다', (input) => {
+    expect(isRangeDoseText(input)).toBe(true)
+    expect(matchRange(input)).toBeUndefined()
+  })
+})
+
+describe('hasRangeMarker', () => {
+  const markerRows: ReadonlyArray<readonly [string, boolean]> = [
+    ...rangeRows,
+    ...unreadableRanges.map((input): readonly [string, boolean] => [input, true]),
+    ['-1', false],
+    ['1/2정', false],
+    ['1-2-3', false],
+  ]
+  it.each(markerRows)('«%s» → %s', (input, expected) => {
+    expect(hasRangeMarker(input)).toBe(expected)
   })
 })
 
