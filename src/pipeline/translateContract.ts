@@ -27,12 +27,12 @@ function codePointLength(text: string): number {
   return Array.from(text).length
 }
 
-/** 1자 이상 max자 이하(코드 포인트) 문자열 */
+/** 공백뿐이 아니고 1자 이상 max자 이하(코드 포인트)인 문자열. 공백뿐인 문장은 번역할 것이 없어 400이다 */
 function boundedString(max: number) {
   return z.string().refine(
     (value) => {
       const length = codePointLength(value)
-      return length >= 1 && length <= max
+      return value.trim() !== '' && length >= 1 && length <= max
     },
     { message: 'length' },
   )

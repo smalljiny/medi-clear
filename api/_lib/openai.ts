@@ -122,21 +122,28 @@ export function toStrictJsonSchema(schema: z.ZodType): JsonSchemaNode {
   return rest
 }
 
-/** Responses API 응답에서 output_text를 꺼낸다. 거절·중단·없음이면 null */
+/** message 항목의 content 조각들 */
+function messageParts(output: readonly unknown[]): Record<string, unknown>[] {
+  return output.flatMap((item) =>
+    isRecord(item) && item.type === 'message' && Array.isArray(item.content)
+      ? item.content.filter(isRecord)
+      : [],
+  )
+}
+
+/**
+ * Responses API 응답에서 output_text를 꺼낸다. 완료가 아니거나(incomplete·failed 등)
+ * 어디든 거절 조각이 있거나 output_text가 없으면 null(형식 오류로 다시 요청)
+ */
 function extractOutputText(payload: unknown): string | null {
-  if (!isRecord(payload) || payload.status === 'incomplete') return null
+  if (!isRecord(payload)) return null
+  if (payload.status !== undefined && payload.status !== 'completed') return null
   const { output } = payload
   if (!Array.isArray(output)) return null
-  for (const item of output) {
-    if (!isRecord(item) || item.type !== 'message' || !Array.isArray(item.content)) continue
-    for (const part of item.content) {
-      if (!isRecord(part)) continue
-      // 거절은 형식 오류로 본다(다시 요청)
-      if (part.type === 'refusal') return null
-      if (part.type === 'output_text' && typeof part.text === 'string') return part.text
-    }
-  }
-  return null
+  const parts = messageParts(output)
+  if (parts.some((part) => part.type === 'refusal')) return null
+  const text = parts.find((part) => part.type === 'output_text' && typeof part.text === 'string')
+  return typeof text?.text === 'string' ? text.text : null
 }
 
 /** output_text를 JSON으로 읽어 지우기 전 Zod 스키마 전체로 검증한다 */

@@ -197,9 +197,10 @@ describe('translate handler', () => {
   })
 
   afterEach(() => {
-    // 요청·응답 본문을 로그에 남기지 않는다
-    for (const spy of consoleSpies) expect(spy).not.toHaveBeenCalled()
+    // 요청·응답 본문을 로그에 남기지 않는다. 단언이 실패해도 mock은 먼저 되돌린다
+    const callCounts = consoleSpies.map((spy) => spy.mock.calls.length)
     vi.restoreAllMocks()
+    expect(callCounts).toEqual(consoleSpies.map(() => 0))
   })
 
   describe('fixtures', () => {
@@ -263,6 +264,24 @@ describe('translate handler', () => {
         expect(raw).not.toContain(sentence.ko)
         expect(parsed).not.toContain(sentence.ko)
       }
+    })
+  })
+
+  describe('back request fields', () => {
+    it('back 요청의 여분 필드(ko 등)는 OpenAI 본문에 실리지 않는다(FR-07)', async () => {
+      const fetchImpl = fetchReturning(outputCompletion([{ id: 'm:0', text: '드세요.' }]))
+      const handler = createTranslateHandler({ fetchImpl, env: ENV })
+      const response = await handler(
+        jsonRequest({
+          direction: 'back',
+          lang: 'en',
+          ko: `최상위 ${SECRET_MARK}`,
+          items: [{ id: 'm:0', text: 'Take it.', ko: `항목 ${SECRET_MARK}`, source: SECRET_MARK }],
+        }),
+      )
+      expect(response.status).toBe(200)
+      expect(rawSentBody(fetchImpl)).not.toContain(SECRET_MARK)
+      expect(JSON.stringify(sentBody(fetchImpl))).not.toContain(SECRET_MARK)
     })
   })
 
@@ -521,6 +540,11 @@ describe('translate handler', () => {
       [
         'back 1,201자 문장',
         simpleRequest({ direction: 'back', items: [{ id: 'm:0', text: 'a'.repeat(1_201) }] }),
+      ],
+      ['forward 공백뿐인 문장', simpleRequest({ items: [{ id: 'm:0', text: ' \n\t ' }] })],
+      [
+        'back 공백뿐인 문장',
+        simpleRequest({ direction: 'back', items: [{ id: 'm:0', text: '   ' }] }),
       ],
       ['61개', simpleRequest({ items: items(61) })],
       ['빈 목록', simpleRequest({ items: [] })],

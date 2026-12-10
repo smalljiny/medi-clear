@@ -22,11 +22,15 @@ export function isForwardText(ko: string): boolean {
 }
 
 /**
- * back으로 보낼 수 있는 번역문인가: 1~1,200자(코드 포인트, D11)이고 한글이 없다.
+ * back으로 보낼 수 있는 번역문인가: 공백뿐이 아니고 1~1,200자(코드 포인트, D11)이며 한글이 없다.
  * 한글이 든 번역문을 back에 보내면 한국어 원문이 역번역 요청에 실린다(FR-07)
  */
 export function isBackText(translated: string): boolean {
-  return withinLength(translated, TRANSLATE_BACK_TEXT_MAX_LENGTH) && !containsHangul(translated)
+  return (
+    !isBlank(translated) &&
+    withinLength(translated, TRANSLATE_BACK_TEXT_MAX_LENGTH) &&
+    !containsHangul(translated)
+  )
 }
 
 /** 쓸 수 있는 번역문. 실패이거나 빈 번역문이면 undefined(번역 없음으로 본다) */

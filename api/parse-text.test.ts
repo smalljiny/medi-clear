@@ -141,16 +141,16 @@ describe('parse-text handler', () => {
   })
 
   afterEach(() => {
-    // 모든 사례에서 원문 글자가 로그로 남지 않는다
-    for (const spy of consoleSpies) {
-      const logged = spy.mock.calls.map((args) => args.map((arg) => String(arg)).join(' '))
-      for (const line of logged) {
-        expect(line).not.toContain('노바스크정')
-        expect(line).not.toContain('표식XYZ')
-      }
-      expect(spy).not.toHaveBeenCalled()
-    }
+    // 모든 사례에서 원문 글자가 로그로 남지 않는다. 단언이 실패해도 mock은 먼저 되돌린다
+    const logged = consoleSpies.flatMap((spy) =>
+      spy.mock.calls.map((args) => args.map((arg) => String(arg)).join(' ')),
+    )
     vi.restoreAllMocks()
+    for (const line of logged) {
+      expect(line).not.toContain('노바스크정')
+      expect(line).not.toContain('표식XYZ')
+    }
+    expect(logged).toEqual([])
   })
 
   describe('input validation', () => {

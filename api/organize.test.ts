@@ -124,9 +124,10 @@ describe('organize handler', () => {
   })
 
   afterEach(() => {
-    // 메모·응답 본문을 로그에 남기지 않는다(console 호출 0회)
-    for (const spy of consoleSpies) expect(spy).not.toHaveBeenCalled()
+    // 메모·응답 본문을 로그에 남기지 않는다(console 호출 0회). 단언이 실패해도 mock은 먼저 되돌린다
+    const callCounts = consoleSpies.map((spy) => spy.mock.calls.length)
     vi.restoreAllMocks()
+    expect(callCounts).toEqual(consoleSpies.map(() => 0))
   })
 
   describe('example set fixtures', () => {

@@ -62,6 +62,8 @@ describe('TranslateRequestSchema', () => {
       request({ direction: 'back', items: [{ id: 'm:0', text: 'a'.repeat(1_201) }] }),
     ],
     ['back 빈 문장', request({ direction: 'back', items: [{ id: 'm:0', text: '' }] })],
+    ['forward 공백뿐인 문장', request({ items: [{ id: 'm:0', text: ' \n\t ' }] })],
+    ['back 공백뿐인 문장', request({ direction: 'back', items: [{ id: 'm:0', text: '   ' }] })],
     ['back 61개', request({ direction: 'back', items: items(61) })],
     [
       'back 중복 id',

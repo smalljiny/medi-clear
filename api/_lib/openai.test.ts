@@ -106,6 +106,27 @@ const FORMAT_ERRORS: ReadonlyArray<readonly [string, () => Response]> = [
         }),
       ),
   ],
+  [
+    'output_text 뒤의 거절(refusal)',
+    () =>
+      jsonResponse({
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            role: 'assistant',
+            content: [
+              { type: 'output_text', text: JSON.stringify(VALID_OUTPUT), annotations: [] },
+              { type: 'refusal', refusal: '도울 수 없습니다.' },
+            ],
+          },
+        ],
+      }),
+  ],
+  [
+    'status: "failed"',
+    () => jsonResponse(responsesBody(JSON.stringify(VALID_OUTPUT), { status: 'failed' })),
+  ],
   ['JSON 파싱 실패', () => jsonResponse(responsesBody('이건 JSON이 아님'))],
   ['Zod 검증 실패(broken.json)', () => jsonResponse(responsesBody(BROKEN_OUTPUT_TEXT))],
   ['응답 본문이 JSON이 아님', () => new Response('<html>oops</html>', { status: 200 })],
