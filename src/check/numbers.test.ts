@@ -465,3 +465,94 @@ describe('extractForeignValues — 언어별 숫자 읽기(G18)', () => {
     expect(extractForeignValues('一百毫克', 'zh').unparsable).toEqual(['一百'])
   })
 })
+
+describe('PR 리뷰 HIGH 4: 정수부 없는 소수·vi «0,125»', () => {
+  it.each([
+    ['.5정 복용', [{ category: 'dose', value: '0.5' }]],
+    [
+      '1회 .5정',
+      [
+        { category: 'count', value: '1' },
+        { category: 'dose', value: '0.5' },
+      ],
+    ],
+    // 다른 글자 뒤의 «.»는 구두점이다(«3회.5일분»의 5)
+    [
+      '3회.5일분',
+      [
+        { category: 'count', value: '3' },
+        { category: 'duration', value: '5' },
+      ],
+    ],
+  ])('extractKo(«%s»)', (text, items) => {
+    expect(extractKo(text).items).toEqual(items)
+  })
+
+  it('extractKoWithUnits도 «.5»를 0.5로 읽는다', () => {
+    expect(extractKoWithUnits('.5정').items).toEqual([
+      { category: 'dose', value: '0.5', unit: '정' },
+    ])
+  })
+
+  it.each([
+    ['Take .5 tablet', 'en', ['0.5']],
+    ['.5 tablet', undefined, ['0.5']],
+    ['Uống 0,125mg', 'vi', ['0.125']],
+    ['Uống 0,5 viên', 'vi', ['0.5']],
+    ['Uống 1,5 viên', 'vi', ['1.5']],
+    ['1.000 ml', 'vi', ['1000']],
+    ['1,000 ml', 'en', ['1000']],
+    // 0으로 시작하는 쉼표 묶음은 천 단위 쉼표가 아니다
+    ['0,125', 'en', ['0', '125']],
+  ] as const)('extractForeignValues(«%s», %s)', (text, lang, values) => {
+    expect(extractForeignValues(text, lang).values).toEqual(values)
+  })
+})
+
+describe('PR 리뷰 MEDIUM 7: sameByCategory는 확정 항목의 짝을 먼저 예약한다', () => {
+  const ko = (text: string) => extractKo(text).items
+
+  it('«기타»가 확정 항목의 짝을 가져가지 않는다(«3, 3정» ↔ «3정 3회»는 같다)', () => {
+    expect(sameByCategory(ko('3, 3정'), ko('3정 3회'))).toBe(true)
+  })
+
+  // 항목별 순서 비교는 그대로다: 바꾼 «기타» 값도 제자리에서 순서를 따진다
+  it('«하루 3, 1회 3정» ↔ «1회 3정 하루 3회»는 횟수 순서가 달라 다르다(알려진 거짓 빨강)', () => {
+    expect(sameByCategory(ko('하루 3, 1회 3정'), ko('1회 3정 하루 3회'))).toBe(false)
+  })
+
+  it('«1정, 2» ↔ «2정 1정»은 용량 순서가 바뀌어 다르다', () => {
+    expect(sameByCategory(ko('1정, 2'), ko('2정 1정'))).toBe(false)
+  })
+
+  it('예약 뒤 남은 같은 값이 없으면 다르다', () => {
+    expect(sameByCategory(ko('하루 3, 1회 3정'), ko('1회 3정 하루 4회'))).toBe(false)
+  })
+})
+
+describe('PR 리뷰 MEDIUM 8: 숫자 뒤 공백 너머 낱말의 첫 글자는 단위가 아니다', () => {
+  it.each([
+    ['3 주의하세요', 'other'],
+    ['3 group', 'other'],
+    ['3 grams', 'other'],
+    ['3 mgs', 'other'],
+    ['3 주 동안', 'duration'],
+    ['3주간', 'duration'],
+    ['3 주간', 'duration'],
+    ['3주의', 'duration'],
+    ['3 g', 'dose'],
+    ['3g', 'dose'],
+    ['3 mg', 'dose'],
+    ['3mg씩', 'dose'],
+    ['3 정씩', 'dose'],
+    ['3 일분', 'duration'],
+    ['3 회', 'count'],
+    ['3 번째', 'count'],
+    ['38 도씨', 'temperature'],
+    ['3 일이 지나면', 'duration'],
+    ['3 시간', 'duration'],
+    ['3 캡슐', 'dose'],
+  ] as const)('«%s»의 3은 %s', (text, category) => {
+    expect(extractKo(text).items[0]?.category).toBe(category)
+  })
+})

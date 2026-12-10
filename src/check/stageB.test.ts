@@ -581,3 +581,31 @@ describe('checkStageB — 단계 A 사유 병합과 다시 부르기(G5)', () =>
     expect(after.sentences[0]?.status).toBe('pass')
   })
 })
+
+describe('checkStageB — PR 리뷰 HIGH 4: vi «0,125»·정수부 없는 소수', () => {
+  it('backFailed «125mg 복용하세요» ↔ «Uống 0,125mg»는 R2t 빨강이다', () => {
+    const result = check(
+      free('125mg 복용하세요', 'Uống 0,125mg', undefined, { translateState: 'backFailed' }),
+      'vi',
+    )
+    expectRed(result, 'R2t')
+  })
+
+  it('«0.125mg 복용하세요» ↔ «Uống 0,125mg»는 R2t가 아니다', () => {
+    const result = check(
+      free('0.125mg 복용하세요', 'Uống 0,125mg', undefined, { translateState: 'backFailed' }),
+      'vi',
+    )
+    expect(rules(result.reasons)).not.toContain('R2t')
+    expect(result.status).not.toBe('red')
+  })
+
+  it('«0.5정 드세요» ↔ «Take .5 tablet»는 R2t가 아니고, «5정 드세요»면 R2t 빨강이다', () => {
+    expectPass(check(free('0.5정 드세요', 'Take .5 tablet')))
+    expectRed(check(free('5정 드세요', 'Take .5 tablet', '5정 드세요')), 'R2t')
+  })
+
+  it('역번역 «.5정 드세요»는 0.5로 읽는다(R2b)', () => {
+    expectPass(check(free('0.5정 드세요', 'Take 0.5 tablet', '.5정 드세요')))
+  })
+})

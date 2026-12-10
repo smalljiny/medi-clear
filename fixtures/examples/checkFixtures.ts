@@ -59,7 +59,8 @@ export interface RunAllResult {
 /**
  * 단계 A로 전체를 판정한 뒤, 단계 A 뒤 남은 문장 중 번역이 필요한(`kind === "free"`이고
  * `translateState !== "notNeeded"`) 모든 문장에 문장 순서대로 단계 B를 돌린다(`removed` 문장 포함).
- * 단계 A를 먼저 불러야 단계 B 사유가 덮어써지지 않는다(checkStageA 전제). 입력을 바꾸지 않는다.
+ * checkStageA는 다시 불러도 이미 판정한 free 문장의 단계 B 사유를 남긴다. 단계 A를 먼저 부르는 것은
+ * 단계 B가 단계 A 뒤 남은 문장(합쳐져 빠진 문장 제외)을 대상으로 삼기 위해서다. 입력을 바꾸지 않는다.
  */
 export function runAll(state: CheckState): RunAllResult {
   const stageA = checkStageA(state)

@@ -175,6 +175,36 @@ describe('splitClauseUnits — 금지 여부 불명 표시', () => {
   })
 })
 
+describe('splitClauseUnits — 서술어 없는 구절과 불명 전파(PR 리뷰 HIGH 2·3)', () => {
+  it.each([
+    ['나열 중간 불명 → 앞 맨 명사도 불명', '음주, 뜨거운 사우나, 흡연 금지', [true, true, false]],
+    ['«달리기» 앞 전파', '달리기, 격렬한 운동, 수영 금지', [true, true, false]],
+    ['«지»로 끝나는 명사는 합치지 않고 불명', '마사지, 찜질 금지', [true, false]],
+    ['«라»로 끝나는 명사', '콜라, 커피 금지', [true, false]],
+    ['«면»으로 끝나는 명사', '라면, 과자 금지', [true, false]],
+    ['숫자+기간 수식어', '3일간 샤워, 7일간 목욕 금지', [true, false]],
+    ['«1주일» 수식어', '1주일 음주, 2주일 흡연 금지', [true, false]],
+    ['종결 어미 «하세요»', '샤워하세요, 목욕 금지', [false, false]],
+    ['연결 어미 «드시고»', '물을 많이 드시고, 술은 금지', [false, false]],
+    ['연결 어미 «하며»', '가볍게 산책하며, 수영 금지', [false, false]],
+    ['«됩니다»', '샤워는 됩니다, 목욕 금지', [false, false]],
+    ['«해도»', '샤워는 해도, 목욕 금지', [false, false]],
+    ['«산책하기,»처럼 합쳐지는 한 어절은 그대로 합친다', '산책하기, 수영 금지', [false]],
+    ['서술성 낱말 «괜찮»', '샤워 괜찮아, 목욕 금지', [false, false]],
+    ['숫자·단위만 있는 구절', '1회 2정, 수영 금지', [false, false]],
+    ['뒤가 허용이면 전파하지 않는다', '마사지, 찜질 가능', [false, false]],
+  ])('%s', (_label, sentence, expected) => {
+    expect(splitClauseUnits(sentence).map((unit) => unit.uncertain)).toEqual(expected)
+  })
+
+  it('문장 끝을 넘어서는 불명으로 보지 않는다', () => {
+    expect(splitClauseUnits('마사지. 찜질 금지').map((unit) => unit.uncertain)).toEqual([
+      false,
+      false,
+    ])
+  })
+})
+
 describe('comparePairProhibition', () => {
   const pair = { left: '짠 음식', right: '음식 금지' }
   const none = new Set<string>()

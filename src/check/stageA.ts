@@ -28,6 +28,7 @@ import {
   type KoUnit,
   type KoUnitItem,
   type NumberCategory,
+  normalizeDigits,
   sameByCategory,
 } from './numbers.ts'
 import { isStageBReason } from './stageB.ts'
@@ -321,18 +322,48 @@ function isPlainClause(clause: string, judged: ProhibitionResult): boolean {
 
 // ── 약 표 행 ───────────────────────────────────────────────
 
-// R4로 원문과 대조하는 숫자 필드, 사용자에게 보이는 칸 이름, 근거로 인정하는 원문 항목과 단위.
-// 일수는 단위 «일»(«일분» 포함)인 기간만 근거다. 기간은 환산하지 않는다(«2주»는 일수 14의 근거가 아니다, A-09)
-const R4_FIELDS = [
-  ['dose', '1회량', 'dose', undefined],
-  ['frequency', '횟수', 'count', undefined],
-  ['days', '일수', 'duration', '일'],
-] as const
+// R4로 원문과 대조하는 숫자 필드, 사용자에게 보이는 칸 이름, 근거로 인정하는 원문 항목.
+// 일수는 단위 «일»(«일분» 포함)인 기간만 근거다. 기간은 환산하지 않는다(«2주»는 일수 14의 근거가 아니다, A-09).
+// 1회량은 행의 단위 코드(unitCode)에 맞는 단위의 용량만 근거다(doseUnits)
+type R4Field = 'dose' | 'frequency' | 'days'
+const R4_FIELDS: readonly (readonly [R4Field, string, NumberCategory])[] = [
+  ['dose', '1회량', 'dose'],
+  ['frequency', '횟수', 'count'],
+  ['days', '일수', 'duration'],
+]
+
+// 단위 코드(처방 모듈의 TAB·CAP·ML·PACK) → 원문에서 그 코드로 읽히는 한국어 단위(numbers.ts KoUnit, 소문자)
+const UNIT_CODE_KO_UNITS: Readonly<Record<string, readonly KoUnit[]>> = {
+  TAB: ['정', '알'],
+  CAP: ['캡슐'],
+  ML: ['ml'],
+  PACK: ['포'],
+}
+
+// 필드별 근거 단위. undefined면 단위를 가리지 않는다(단위 코드가 비었거나 표에 없는 1회량, 횟수)
+function evidenceUnits(field: R4Field, med: Medication): readonly KoUnit[] | undefined {
+  if (field === 'days') return ['일']
+  if (field !== 'dose' || med.unitCode === undefined) return undefined
+  return Object.hasOwn(UNIT_CODE_KO_UNITS, med.unitCode)
+    ? UNIT_CODE_KO_UNITS[med.unitCode]
+    : undefined
+}
 
 /** 원문 항목이 그 필드의 근거인가. 단위 없는 «기타» 숫자는 어느 필드에든 인정한다 */
-function isEvidence(item: KoUnitItem, category: NumberCategory, unit: KoUnit | undefined): boolean {
+function isEvidence(
+  item: KoUnitItem,
+  category: NumberCategory,
+  units: readonly KoUnit[] | undefined,
+): boolean {
   if (item.category === 'other') return true
-  return item.category === category && (unit === undefined || item.unit === unit)
+  if (item.category !== category) return false
+  return units === undefined || (item.unit !== undefined && units.includes(item.unit))
+}
+
+// «1일 3회»·«1일 3번»의 «1일»(하루 기준 횟수 표기)은 일수의 근거가 아니므로 같은 길이의 공백으로 가린다
+const PER_DAY_COUNT = /(?<![\d.])1\s*일(?=\s*\d+(?:\.\d+)?\s*(?:회|번))/gu
+function maskPerDayCount(text: string): string {
+  return normalizeDigits(text).replace(PER_DAY_COUNT, (match) => ' '.repeat(match.length))
 }
 
 // Y2 범위 표: [필드, 칸 이름, 최소, 최대, 자유 용법 약에도 적용하는가]
@@ -372,12 +403,13 @@ function r4Reasons(med: Medication): Reason[] {
   if (targets.length === 0) return []
   if (isBlank(med.sourceText)) return [EXC_NO_SOURCE_REASON]
 
-  const { items, unparsable } = extractKoWithUnits(withLeadingZero(med.sourceText ?? ''))
+  const { items, unparsable } = extractKoWithUnits(maskPerDayCount(med.sourceText ?? ''))
   // 시각·체온·날짜 항목은 어느 필드의 근거도 아니다
-  const missing = targets.flatMap(([field, label, category, unit]): Reason[] => {
+  const missing = targets.flatMap(([field, label, category]): Reason[] => {
     const value = med[field]
+    const units = evidenceUnits(field, med)
     const found = items.some(
-      (item) => isEvidence(item, category, unit) && Number(item.value) === value,
+      (item) => isEvidence(item, category, units) && Number(item.value) === value,
     )
     if (found) return []
     return [{ rule: 'R4', message: `원문에 없는 숫자 — ${label} ${value}`, field }]
@@ -385,13 +417,6 @@ function r4Reasons(med: Medication): Reason[] {
   // 정규화 불가 숫자가 그 값일 수 있으므로 빨강을 유지하고 검사 불가도 함께 알린다
   const exc = missing.length > 0 && unparsable.length > 0 ? [EXC_R4_NUMBERS_REASON] : []
   return [...missing, ...exc]
-}
-
-// 줄 시작·공백 뒤의 «.5»처럼 정수부 없는 소수에 0을 붙인다(숫자 추출이 «.5»를 5로 읽지 않게).
-// «3회.5일분»처럼 다른 글자 뒤의 «.»는 구두점으로 보고 그대로 둔다
-const LEADING_DOT = /(^|\s)\.(?=\p{Nd})/gmu
-function withLeadingZero(text: string): string {
-  return text.replace(LEADING_DOT, (_match, before: string) => `${before}0.`)
 }
 
 // Y1: 정기 약은 제품명·1회량·단위·횟수·일수·시간 칸, 자유 용법 약은 제품명·용법 문장이 비면 노랑

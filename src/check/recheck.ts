@@ -259,6 +259,7 @@ function sameValue(a: unknown, b: unknown): boolean {
  * 행 근거 문장을 다시 만들고 다시 판정한다.
  * 정기 약의 복용 문장은 `fillDose('ko', med)`로 다시 만든다(만들 수 없으면 이전 ko를 남기고 행의 Y1이 알린다).
  * 자유 용법 약의 free 문장은 `freeText`로 다시 만들고, 한국어가 바뀌었으면 번역을 지운다(G6).
+ * `freeText`가 비었거나 공백뿐이면 한국어를 빈 문자열로 두고 번역을 지운다(forwardFailed + Y5).
  */
 function regenerate(
   sentence: Sentence,
@@ -271,7 +272,9 @@ function regenerate(
     const ko = filled.ok ? filled.text : sentence.ko
     return rejudge({ ...sentence, ko }, memo, options, false)
   }
-  if (sentence.kind === 'free' && med.irregular && !isBlank(med.freeText)) {
+  if (sentence.kind === 'free' && med.irregular) {
+    // freeText를 비우면 옛 용법·옛 번역문이 남지 않도록 한국어를 비우고 번역을 지운다(forwardFailed)
+    if (isBlank(med.freeText)) return rejudge({ ...sentence, ko: '' }, memo, options, true)
     const ko = med.freeText
     return rejudge({ ...sentence, ko }, memo, options, ko !== sentence.ko)
   }

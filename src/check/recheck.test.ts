@@ -611,28 +611,6 @@ describe('recheck — 약 표 행 고치기 (spec §3.5 약 표 행)', () => {
     expect(f1.confirmed).toBe(false)
   })
 
-  it('자유 용법 약의 freeText가 비면 free 문장을 그대로 두고 확인 전으로만 되돌린다', () => {
-    const irregular = med({ irregular: true, freeText: '아플 때 1정', frequency: undefined })
-    const free = rxSentence('f1', 0, {
-      kind: 'free',
-      ko: '아플 때 1정',
-      translated: 'one tablet when in pain',
-      aiTranslated: true,
-      translateState: 'ok',
-      status: 'pass',
-    })
-    const { state: next, results } = recheck(state({ sentences: [free] }, { meds: [irregular] }), {
-      kind: 'med',
-      index: 0,
-      fields: { freeText: ' ' },
-    })
-    const f1 = sentenceOf(next, 'f1')
-    expect(f1.ko).toBe('아플 때 1정')
-    expect(f1.translated).toBe('one tablet when in pain')
-    expect(f1.confirmed).toBe(false)
-    expect(rules(medResultOf(results, 0)?.reasons ?? [])).toContain('Y1')
-  })
-
   it('slots를 바꾸면 slotsDefaulted가 false가 된다(G12)', () => {
     const before = state({}, { meds: [med({ slotsDefaulted: true })] })
     const { state: next, results } = recheck(before, {

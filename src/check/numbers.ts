@@ -54,6 +54,14 @@ export function normalizeDigits(text: string): string {
   return text.replace(NON_ASCII_ND, (char) => String(digitValue(char)))
 }
 
+// 줄 시작·공백 뒤의 «.5»처럼 정수부 없는 소수. «3회.5일분»처럼 다른 글자 뒤의 «.»는 구두점으로 보고 그대로 둔다
+const LEADING_DOT = /(^|\s)\.(?=\d)/gmu
+
+/** 숫자를 ASCII로 바꾸고 정수부 없는 소수에 0을 붙인다(«.5» → «0.5»). 한국어·외국어 추출이 함께 쓴다 */
+function normalizeNumberText(text: string): string {
+  return normalizeDigits(text).replace(LEADING_DOT, (_match, before: string) => `${before}0.`)
+}
+
 const HAN_DIGITS: Readonly<Record<string, number>> = {
   一: 1,
   二: 2,
@@ -79,8 +87,8 @@ export function parseHanNumeral(s: string): number | null {
   return tens * 10 + ones
 }
 
-// 아라비아 숫자: 천 단위 쉼표(1,000)·소수(38.5) 허용
-const ARABIC = String.raw`\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?`
+// 아라비아 숫자: 천 단위 쉼표(1,000)·소수(38.5) 허용. 천 단위 묶음은 1~9로 시작한다(«0,125»는 천 단위가 아니다)
+const ARABIC = String.raw`[1-9]\d{0,2}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?`
 const CLOCK = String.raw`(?<hour>\d{1,2}):(?<minute>\d{2})(?!\d)`
 const HAN_RUN = '[零〇一二两三四五六七八九十百千万]+'
 const ROMAN_RUN = String.raw`\p{Nl}+`
@@ -129,11 +137,30 @@ const KO_UNITS = [...KO_UNIT_LIST].sort((a, b) => b[0].length - a[0].length)
 // 단위 판정에 보는 숫자 뒤 글자 수(공백 몇 칸 + 가장 긴 단위)
 const UNIT_WINDOW = 12
 
+// 한 글자 한국어 단위를 숫자와 띄어 쓴 경우, 단위 뒤에 바로 붙어도 단위로 보는 글자(접미사·조사의 첫 글자).
+// «3 주간»·«3 일분»·«38 도씨»·«3 정씩»·«3 번째»·«3 시에»·«3 회부터»·«3 일이». «의»는 넣지 않는다(«3 주의하세요»)
+const SPACED_UNIT_SUFFIXES = new Set([...'간분씨씩째차에부까후전마을를은는이가과와도만'])
+
+/**
+ * 맞춘 단위가 그 자리에서 단위인가.
+ * - 영문 단위(mg·ml·g·°c)는 뒤에 영문자가 이어지지 않을 때만(«3 group»·«3 mgs»는 아님)
+ * - 한 글자 한국어 단위는 숫자에 붙었거나, 뒤에 한글 음절이 없거나, 뒤 글자가 SPACED_UNIT_SUFFIXES일 때만
+ */
+function isUnitAt(unit: string, head: string, attached: boolean): boolean {
+  const after = head.slice(unit.length)
+  if (/[a-z]/.test(unit)) return !/^[a-z]/.test(after)
+  if (unit.length > 1 || attached) return true
+  const next = after.charAt(0)
+  return !/[가-힣]/.test(next) || SPACED_UNIT_SUFFIXES.has(next)
+}
+
 /** 숫자 바로 뒤 글자(공백 허용)로 단위와 항목을 정한다. 단위가 아니면 «기타»이고 단위가 없다 */
 function unitAfter(rest: string): { readonly category: NumberCategory; readonly unit?: KoUnit } {
   const head = rest.trimStart().toLowerCase()
+  const attached = head.length === rest.length
   const hit = KO_UNITS.find(([unit]) => head.startsWith(unit))
   if (hit === undefined || hit[1] === 'other') return { category: 'other' }
+  if (!isUnitAt(hit[0], head, attached)) return { category: 'other' }
   return { category: hit[1], unit: hit[0] }
 }
 
@@ -188,7 +215,7 @@ function applyRanges(tokens: readonly KoToken[], text: string): KoToken[] {
 
 /** 한국어 문장의 항목 토큰(범위 적용 후)과 정규화 불가 글자 */
 function koTokens(text: string): { tokens: KoToken[]; unparsable: string[] } {
-  const normalized = normalizeDigits(text)
+  const normalized = normalizeNumberText(text)
   const tokens: KoToken[] = []
   const unparsable: string[] = []
   for (const match of normalized.matchAll(KO_TOKEN)) {
@@ -266,14 +293,17 @@ function classifyMatch(
   return optionalOne ? ZH_OPTIONAL_ONE : { value: String(n) }
 }
 
-// vi 숫자 표기(G18): 점 뒤 정확히 세 자리는 천 단위, 쉼표 뒤 한두 자리는 소수점
+// vi 숫자 표기(G18): 점 뒤 정확히 세 자리는 천 단위, 쉼표 뒤 한두 자리는 소수점.
+// 홀로 선 0 뒤의 쉼표는 자릿수와 관계없이 소수점이다(«0,125» → 0.125)
 // 천 단위 묶음은 0이 아닌 1~3자리로 시작해야 한다(«0.125»·«1234.567»은 소수로 둔다)
 const VI_THOUSANDS_GROUP = /(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d.])/gu
 const VI_DECIMAL_COMMA = /(?<=\d),(?=\d{1,2}(?!\d))/gu
+const VI_ZERO_DECIMAL_COMMA = /(?<![\d.,])0,(?=\d)/gu
 function localizeNumbers(text: string, lang: Lang | undefined): string {
   if (lang !== 'vi') return text
   return text
     .replace(VI_THOUSANDS_GROUP, (group) => group.replaceAll('.', ''))
+    .replace(VI_ZERO_DECIMAL_COMMA, '0.')
     .replace(VI_DECIMAL_COMMA, '.')
 }
 
@@ -285,7 +315,7 @@ export interface ForeignValueExtraction extends ValueExtraction {
 
 /** 외국어 문장의 숫자 값을 언어별 표기 규칙(G18)으로 등장 순서대로 뽑는다 */
 export function extractForeignValues(text: string, lang: Lang | undefined): ForeignValueExtraction {
-  const normalized = localizeNumbers(normalizeDigits(text), lang)
+  const normalized = localizeNumbers(normalizeNumberText(text), lang)
   const values: string[] = []
   const optional: string[] = []
   const unparsable: string[] = []
@@ -332,10 +362,12 @@ export function byCategory(items: readonly KoItem[]): Record<NumberCategory, str
  * 두 (항목, 값) 목록이 항목별 값 목록(다중집합 + 등장 순서)까지 같은가(G17).
  * 비교 전에 `base` 쪽 «기타»(단위 없음) 값을 아직 맞추지 않은 `target` 항목 중
  * 같은 값인 첫 항목의 항목으로 바꾼다(기준 쪽 «기타»는 값만 같아도 인정, spec).
+ * `base`의 확정 항목(«기타» 아님)과 항목·값이 같은 `target` 항목은 먼저 예약해 «기타»가 가져가지 않게 한다.
+ * 바꾼 «기타» 값도 제자리에서 항목별 순서를 따진다(«1정, 2» ↔ «2정 1정»은 다름)
  */
 export function sameByCategory(base: readonly KoItem[], target: readonly KoItem[]): boolean {
   if (base.length !== target.length) return false
-  const claimed = new Set<number>()
+  const claimed = reserveDefinite(base, target)
   const relabeled = base.map((item): KoItem => {
     if (item.category !== 'other') return item
     const at = target.findIndex((t, i) => !claimed.has(i) && t.value === item.value)
@@ -347,6 +379,19 @@ export function sameByCategory(base: readonly KoItem[], target: readonly KoItem[
   const baseBy = byCategory(relabeled)
   const targetBy = byCategory(target)
   return NUMBER_CATEGORIES.every((category) => sameOrder(baseBy[category], targetBy[category]))
+}
+
+// base의 확정 항목마다 항목·값이 같은 target 항목을 앞에서부터 하나씩 예약한다
+function reserveDefinite(base: readonly KoItem[], target: readonly KoItem[]): Set<number> {
+  const claimed = new Set<number>()
+  for (const item of base) {
+    if (item.category === 'other') continue
+    const at = target.findIndex(
+      (t, i) => !claimed.has(i) && t.category === item.category && t.value === item.value,
+    )
+    if (at !== -1) claimed.add(at)
+  }
+  return claimed
 }
 
 // 두 값 목록이 길이·값·순서까지 같은가

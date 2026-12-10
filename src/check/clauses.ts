@@ -50,7 +50,8 @@ const bundledIsProhibited: IsProhibited = (clause) => isProhibition(clause).kind
 
 /**
  * 구절 하나와 그 구절의 금지 여부 불명 표시.
- * `uncertain`: 조사 없는 여러 어절 명사 구절(«짠 음식»·«샤워 오케이»)이 금지인 뒤 구절 앞에 있는데 합치지 않은 경우.
+ * `uncertain`: 서술어가 분명하지 않은 구절(isPredicateless: «짠 음식»·«샤워 오케이»·«마사지»·«3일간 샤워»)이
+ * 같은 문장의 금지 구절 또는 불명 구절 바로 앞에 있는데 합치지 않은 경우.
  * 술어를 함께 쓰는 나열인지(금지) 허용 서술어를 쓴 구절인지(허용) 구조로 가릴 수 없으므로 금지 여부를 단정하지 않는다
  */
 export interface ClauseUnit {
@@ -84,7 +85,8 @@ export function splitClauseUnits(
 
 // 맨 명사구를 뒤 구절 앞에 붙인다. 뒤 구절(이미 붙인 것 포함)이 금지일 때만 붙인다:
 // 허용을 함께 쓰는 나열(«샤워, 목욕 가능»)은 나눠도 맨 명사구가 허용으로 판정되므로 반전이 숨지 않는다.
-// 합치지 않은 조사 없는 명사 구절이 금지인 뒤 구절 앞에 있으면 금지 여부 불명으로 표시한다(isUncertainNounClause).
+// 합치지 않은 구절이 금지 구절이나 불명 구절 바로 앞에 있고 서술어가 분명하지 않으면(isPredicateless)
+// 금지 여부 불명으로 표시한다. 불명은 앞으로 전파된다(«음주, 뜨거운 사우나, 흡연 금지»의 «음주»도 불명).
 // 마지막 구절은 붙일 곳이 없으므로 그대로 둔다
 function mergeBareNouns(clauses: readonly string[], isProhibited: IsProhibited): ClauseUnit[] {
   // 뒤에서부터 본다. reversed[last]가 지금 구절 바로 뒤의 구절(이미 붙인 것 포함)이다
@@ -95,7 +97,8 @@ function mergeBareNouns(clauses: readonly string[], isProhibited: IsProhibited):
     if (next !== undefined && nextProhibited && isBareNounPhrase(clause)) {
       reversed[reversed.length - 1] = { text: `${clause}, ${next.text}`, uncertain: false }
     } else {
-      const uncertain = nextProhibited && isUncertainNounClause(clause, isProhibited)
+      const nextRisky = nextProhibited || next?.uncertain === true
+      const uncertain = nextRisky && isPredicateless(clause) && !isProhibited(clause)
       reversed.push({ text: clause, uncertain })
     }
   }
@@ -130,11 +133,48 @@ export function comparePairProhibition(
   return prohibited(pair.left) === prohibited(pair.right) ? 'same' : 'reversed'
 }
 
-// 조사 없는 여러 어절 명사 구절인가: 어절이 둘 이상이고 모든 어절이 맨 명사 어절이며 금지 표지가 없다
-// (맨 명사구가 아니어서 합치지 않은 구절에만 부른다)
-function isUncertainNounClause(clause: string, isProhibited: IsProhibited): boolean {
+// 서술어가 분명한 어절 끝(종결·연결 어미). 일반 명사 끝음절과 겹치기 쉬운 한 글자 끝(«지»·«면»·«자»·«라»·«다»·«음»)은
+// 넣지 않는다(«마사지»·«라면»·«과자»·«콜라»·«사이다»·«얼음»은 서술어가 아니다).
+// «고»는 구절 나누기(splitByWords)가 연결 어미로 보고 나누는 끝이므로 같은 기준으로 서술어로 본다
+const VERBAL_ENDINGS = [
+  '요',
+  '니다',
+  '시오',
+  '한다',
+  '된다',
+  '는다',
+  '고',
+  '며',
+  '면서',
+  '어서',
+  '아서',
+  '해서',
+  '하기',
+  '해도',
+  '어도',
+  '아도',
+  '셔도',
+  '돼도',
+  '되도',
+  '함',
+  '됨',
+]
+// 서술어 구실을 하는 단독 어절(«산책할 것»의 «것»)
+const VERBAL_WORDS = new Set(['것'])
+
+/**
+ * 서술어가 분명하지 않은 구절인가(금지 구절·불명 구절 바로 앞에서 불명으로 표시할 후보).
+ * - 숫자로 시작하지 않는 어절이 하나 이상 있다(«1회 2정»처럼 숫자·단위만 있는 구절은 활동이 없으므로 제외)
+ * - 어느 어절에도 서술성 낱말(PREDICATE_NOUNS)이 없다
+ * - 마지막 어절이 서술어 어미(VERBAL_ENDINGS)로 끝나지 않고 «것»이 아니다
+ * 예: «짠 음식»·«샤워 오케이»·«물 많이»·«마사지»·«콜라»·«3일간 샤워». 아님: «샤워하세요»·«물을 많이 드시고»·«샤워 가능»
+ */
+function isPredicateless(clause: string): boolean {
   const words = clause.split(/\s+/).filter((word) => word.length > 0)
-  return words.length >= 2 && words.every(isBareNounWord) && !isProhibited(clause)
+  const last = words.at(-1)
+  if (last === undefined || !words.some((word) => !/^\p{Nd}/u.test(word))) return false
+  if (words.some((word) => PREDICATE_NOUNS.some((noun) => word.includes(noun)))) return false
+  return !VERBAL_WORDS.has(last) && !VERBAL_ENDINGS.some((ending) => last.endsWith(ending))
 }
 
 // «기»·«나»로 끝나는 어절(«달리기»·«사우나»)은 명사로 보되, 금지 표지 «말기»와 연결 어미 «거나»·«으나»는 서술어로 본다
