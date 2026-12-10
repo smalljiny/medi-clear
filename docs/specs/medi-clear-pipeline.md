@@ -6,7 +6,7 @@
 
 AI는 메모 정리(쉬운 한국어, 항목 나누기, 근거 줄, 교육 코드 고르기)와 자유 문장 번역·역번역만 한다. 판정은 검사 엔진이 코드로 한다. 처리 흐름은 정리 → 문장 만들기 → 단계 A → 번역 → 역번역 → 단계 B 순서로 확인 화면 상태 `CheckState`(`{ input, sentences, removed, results }`)를 만든다.
 
-- 서버: 세 API(`/api/organize`, `/api/translate`, `/api/parse-text`)가 같은 호출 모듈 `callStructured`와 같은 요청 보호(`api/_lib/request.ts`)를 쓴다.
+- 서버: 세 API(`/api/organize`, `/api/translate`, `/api/parse-text`)가 같은 호출 모듈 `callStructured`와 같은 요청 보호(`api/_lib/request.ts`)를 쓴다. 환자 화면의 질문 번역 API `/api/question`도 같은 모듈과 요청 보호를 쓴다(계약은 `docs/specs/medi-clear-output-patient.md`).
 - 클라이언트: 모든 API 호출은 `callApi`(호출마다 60초, 오류 분류, 선택적 1회 재시도)를 거친다.
 - 역번역은 한국어 원문 없이 따로 호출한다. back 요청 본문에는 번역문과 `id`만 실린다(FR-07).
 - 번역 실패는 문장별 `translateState`(`forwardFailed`·`backFailed`)로 남고, 다른 문장은 정상 진행한다. 실패한 문장 하나는 `retrySentence`로 다시 처리한다.
@@ -121,7 +121,7 @@ interface PipelineApi {
 
 ### 요청 보호 순서
 
-세 API는 같은 순서로 막는다: 출처(403) → 크기(413) → 본문 형식(400) → 환경 변수(500) → OpenAI 호출(502).
+세 API와 `/api/question`은 같은 순서로 막는다: 출처(403) → 크기(413) → 본문 형식(400) → 환경 변수(500) → OpenAI 호출(502).
 
 - 출처 검사: `Sec-Fetch-Site`가 있으면 `same-origin`·`none`만 통과한다. 없으면 `Origin` 호스트를 요청 호스트(`X-Forwarded-Host` 첫 항목 → `Host` → URL 호스트)와 비교한다(scheme은 보지 않는다). 둘 다 없는 요청은 통과한다.
 - 크기 검사: `Content-Length`가 상한을 넘으면 읽지 않고 413. 없거나 작게 밝혀도 읽으면서 바이트를 세어 상한을 넘는 순간 중단하고 413.
