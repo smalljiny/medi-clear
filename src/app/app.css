@@ -302,3 +302,86 @@ a:focus-visible {
 .med-table__source pre {
   white-space: pre-wrap;
 }
+
+/* 확인 화면 B: 위 요약은 스크롤해도 보이게 고정하고, 메모 칸을 왼쪽·표를 가운데에 둔다 */
+.confirm-screen__data-error {
+  padding: var(--spacing-3) var(--spacing-4);
+  margin-bottom: var(--spacing-4);
+  color: var(--color-red-text);
+  background: var(--color-red-bg);
+  border: 1px solid var(--color-red-border);
+}
+
+.confirm-screen__data-error ul {
+  margin: 0;
+  padding-left: var(--spacing-4);
+}
+
+.confirm-screen__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) 0;
+  background: var(--color-canvas);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.confirm-screen__summary,
+.confirm-screen__busy {
+  margin: 0;
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 위·아래 고정 영역 뒤에 포커스된 줄·칸이 숨지 않도록 스크롤 여백을 둔다(WCAG 2.4.11) */
+.confirm-screen__layout :is(tr, input, textarea, select, button) {
+  scroll-margin-block: 6rem 12rem;
+}
+
+.confirm-screen__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-5);
+  align-items: flex-start;
+  margin-top: var(--spacing-4);
+}
+
+.confirm-screen__layout > .memo-panel {
+  flex: 0 1 280px;
+}
+
+.confirm-screen__main {
+  flex: 1 1 600px;
+  min-width: 0;
+}
+
+.confirm-screen__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  max-height: 40vh;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-5);
+  margin-top: var(--spacing-5);
+  padding: var(--spacing-3) 0;
+  background: var(--color-canvas);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.confirm-screen__ward-phone {
+  margin-bottom: 0;
+}
+
+.confirm-screen__output {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}

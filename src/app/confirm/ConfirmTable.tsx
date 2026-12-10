@@ -26,6 +26,10 @@ export interface ConfirmTableProps {
   readonly retrySentence?: RetrySentenceFn
   /** 확인 화면이 약 표와 함께 쓰는 다시 번역 상태(P-5). 없으면 표 안에서 만든다 */
   readonly retranslate?: Retranslate
+  /** 확인 화면이 렌더마다 한 번 계산한 잠금 판정. 없으면 표 안에서 계산한다 */
+  readonly check?: BookletCheck
+  /** "다시 번역 중" 상태 영역을 표 안에 둘지(확인 화면은 화면에 하나만 두므로 끈다). 기본 true */
+  readonly showBusyStatus?: boolean
 }
 
 // [고치기] 저장 뒤 다시 번역할 문장: 번역이 지워졌거나 실패한 free 문장
@@ -148,11 +152,18 @@ function TableHead() {
   )
 }
 
-export function ConfirmTable({ state, onChange, retrySentence, retranslate }: ConfirmTableProps) {
+export function ConfirmTable({
+  state,
+  onChange,
+  retrySentence,
+  retranslate,
+  check: given,
+  showBusyStatus = true,
+}: ConfirmTableProps) {
   const own = useRetranslate(retrySentence)
   const shared = retranslate ?? own
-  // 렌더마다 한 번만 잠금 판정을 계산해 줄 상태와 확인 거절에 함께 쓴다
-  const check = useMemo(() => computeLock(state), [state])
+  // 렌더마다 한 번만 잠금 판정을 계산해 줄 상태와 확인 거절에 함께 쓴다(화면이 넘기면 그 값을 쓴다)
+  const check = useMemo(() => given ?? computeLock(state), [given, state])
   const rows = useMemo(() => sentenceRows(state, check), [state, check])
   const roving = useRovingRow(rows)
   const isMounted = useIsMounted()
@@ -168,9 +179,11 @@ export function ConfirmTable({ state, onChange, retrySentence, retranslate }: Co
   return (
     <div className="confirm-table">
       {/* 상태 영역은 늘 두고 내용만 바꿔야 읽기 프로그램이 바뀜을 알린다 */}
-      <p className="confirm-table__busy" role="status">
-        {shared.busy ? text.busy : ''}
-      </p>
+      {showBusyStatus && (
+        <p className="confirm-table__busy" role="status">
+          {shared.busy ? text.busy : ''}
+        </p>
+      )}
       <table>
         <caption>{text.caption}</caption>
         <TableHead />

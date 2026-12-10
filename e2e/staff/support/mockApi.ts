@@ -22,6 +22,10 @@ export interface MockApiOptions {
   organize?: MockBehavior
   translate?: MockBehavior
   parseText?: MockBehavior
+  /** 정리 응답 본문을 이 값으로 바꾼다(검사 규칙이 걸리는 응답을 만들 때). 없으면 픽스처 */
+  organizeBody?: unknown
+  /** 번역 픽스처에 있어도 실패(failedIds)로 돌려줄 문장 id(실패 문장 [다시 시도] 시험용) */
+  translateFailIds?: readonly string[]
 }
 
 interface TextItem {
@@ -65,7 +69,7 @@ function exampleLang(example: ExampleId): string {
 }
 
 /** 정리 응답: 픽스처는 모델 출력 `{ sentences }`이고 서버 응답과 모양이 같다 */
-function organizeBody(example: ExampleId): unknown {
+export function organizeBody(example: ExampleId): unknown {
   return readJson(`fixtures/api/organize/${example}.json`)
 }
 
@@ -74,7 +78,11 @@ function organizeBody(example: ExampleId): unknown {
  * 묶음이 나뉘어도 각 요청에 맞는 문장만 간다. 요청 lang이 예시 언어와 다르면 다른 언어 번역문을
  * 조용히 돌려주지 않도록 예외를 던진다
  */
-function translateBody(example: ExampleId, requestBody: unknown): unknown {
+function translateBody(
+  example: ExampleId,
+  requestBody: unknown,
+  forcedFailIds: ReadonlySet<string> = new Set(),
+): unknown {
   const lang = isRecord(requestBody) ? requestBody.lang : undefined
   const expected = exampleLang(example)
   if (lang !== expected) {
@@ -82,7 +90,9 @@ function translateBody(example: ExampleId, requestBody: unknown): unknown {
   }
   const direction = isRecord(requestBody) && requestBody.direction === 'back' ? 'back' : 'forward'
   const fixture = readItems(readJson(`fixtures/api/translate/${example}.${direction}.json`))
-  const textById = new Map(fixture.map((item) => [item.id, item.text]))
+  const textById = new Map(
+    fixture.filter((item) => !forcedFailIds.has(item.id)).map((item) => [item.id, item.text]),
+  )
   const requested = readItems(requestBody)
   const items = requested.flatMap(({ id }) => {
     const text = textById.get(id)
@@ -141,14 +151,20 @@ async function respond(
   await route.fulfill({ status: behavior.status, json: { error: 'mocked' } })
 }
 
-/** /api/organize·/api/translate·/api/parse-text를 픽스처 응답으로 가로챈다 */
+/**
+ * /api/organize·/api/translate·/api/parse-text를 픽스처 응답으로 가로챈다.
+ * 다시 부르면 나중 route가 먼저 처리하므로 시험 도중 응답을 바꿀 수 있다
+ */
 export async function mockApi(page: Page, options: MockApiOptions): Promise<void> {
   const { example, organize = 'ok', translate = 'ok', parseText = 'ok' } = options
+  const forcedFailIds = new Set(options.translateFailIds ?? [])
   await page.route('**/api/organize', (route) =>
-    respond(route, organize, () => organizeBody(example)),
+    respond(route, organize, () =>
+      'organizeBody' in options ? options.organizeBody : organizeBody(example),
+    ),
   )
   await page.route('**/api/translate', (route) =>
-    respond(route, translate, (requestBody) => translateBody(example, requestBody)),
+    respond(route, translate, (requestBody) => translateBody(example, requestBody, forcedFailIds)),
   )
   await page.route('**/api/parse-text', (route) => respond(route, parseText, parseTextBody))
 }
