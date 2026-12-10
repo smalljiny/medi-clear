@@ -94,6 +94,29 @@ export const strings = {
     frequencyValue: (n: number) => `${n}번`,
     daysValue: (n: number) => `${n}일`,
   },
+  confirm: {
+    refusedRed: '빨강 줄은 고치거나 빼야 확인할 수 있습니다',
+    refusedForwardFailed: '번역하지 못한 줄은 다시 시도하거나 고쳐야 확인할 수 있습니다',
+    refusedNotFound: '확인할 줄을 찾을 수 없습니다',
+    evidenceChecked: '체크한 교육',
+    evidenceMemo: (lines: string, text: string) => `${lines}줄: ${text}`,
+    evidenceMemoNone: '메모',
+    evidencePrescription: (row: number) => `처방 ${row}행`,
+    lockUnconfirmed: (count: number) => `확인 안 한 줄 ${count}개`,
+    lockRed: (count: number) => `빨강 ${count}개`,
+    lockNoWardPhone: '병동 전화 없음',
+    lockMissingTemplate: '문장 틀 없음',
+    dataError: (part: string, id: string) => `${part} 문장 틀 없음: ${id} — 관리자에게 알려 주세요`,
+    // 틀 ID 접두어(언어 파일·성분 사전)의 표시 이름
+    partNames: {
+      ko: '한국어',
+      en: '영어',
+      zh: '중국어',
+      vi: '베트남어',
+      th: '태국어',
+      ingredients: '성분 사전',
+    },
+  },
 } as const
 
 // 오류 종류별 문구. Record라 ApiErrorKind에 종류가 늘면 타입 검사가 빠진 문구를 잡는다
