@@ -224,3 +224,61 @@ body {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
+
+/* 질문 만들기 화면: 입력 칸은 화면 폭에 맞추고, 한국어 번역은 의료진에게 보여 주기 좋게 크게(28px) 둔다 */
+.patient-question__suggestions,
+.patient-question__saved ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: 0;
+  list-style: none;
+}
+
+.patient-question__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--spacing-2);
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-input);
+}
+
+.patient-question__input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.patient-question__submit:disabled {
+  cursor: default;
+}
+
+.patient-question__result,
+.patient-question__saved li,
+.patient-question__failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.patient-question__saved li {
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--color-hairline);
+}
+
+/* 28px는 tokens.css에 없는 크기라 이 화면에서만 직접 쓴다(spec FR-15: 28px 이상) */
+.patient-question__ko {
+  font-size: 28px;
+  line-height: 1.4;
+  font-weight: var(--font-weight-emphasis);
+}
+
+.patient-question__original {
+  color: var(--color-ink-muted);
+}
+
+.patient-question__ai {
+  margin-left: 0;
+}

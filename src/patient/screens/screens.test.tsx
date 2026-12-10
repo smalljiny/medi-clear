@@ -1,11 +1,12 @@
 // 환자 메뉴 화면 테스트: 다시 보기(장 순서·AI 표시), 이럴 땐?(callIf 문장만·전화 버튼),
 // 응급 카드(한국어 값 + 항목 이름 병기), 도움 전화(tel: 링크 3종), 열릴 때 제목 초점
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { confirmAll } from '../../../fixtures/booklet/confirmAll.ts'
 import { loadClean } from '../../../fixtures/examples/checkFixtures.ts'
 import { type BookletPayload, toPayload } from '../../booklet/payload.ts'
 import { buildView } from '../../booklet/view.ts'
+import { fixedText } from '../../booklet/viewLookup.ts'
 import type { BookletView, Chapter, ChapterId } from '../../booklet/viewTypes.ts'
 import { loadPhrases, type PhraseData } from '../../phrases/load.ts'
 import type { MenuId, MenuLabels } from '../menu.ts'
@@ -258,17 +259,37 @@ const SIGNALS: readonly (readonly [MenuId, (container: HTMLElement) => void])[] 
   ['help', () => expect(linkHrefs()).toContain('tel:1345')],
 ]
 
+const HASH = '#menu-screen-hash'
+
+function renderMenu(id: MenuId) {
+  return render(<MenuScreen id={id} menu={MENU} view={VIEW} phrases={PHRASES} hash={HASH} />)
+}
+
 describe('MenuScreen', () => {
   it.each(SIGNALS)('%s 메뉴는 그 화면을 제목과 함께 보인다', (id, check) => {
-    const { container } = render(<MenuScreen id={id} menu={MENU} view={VIEW} />)
+    const { container } = renderMenu(id)
     const heading = screen.getByRole('heading', { level: 1, name: MENU[id] })
     expect(document.activeElement).toBe(heading)
     check(container)
   })
 
-  it.each(['question', 'nextVisitMeds'] as const)('%s 메뉴는 제목을 보이고 초점을 둔다', (id) => {
-    render(<MenuScreen id={id} menu={MENU} view={VIEW} />)
-    const heading = screen.getByRole('heading', { level: 1, name: MENU[id] })
+  it('question 메뉴는 질문 만들기 화면(추천 질문·입력 칸)을 제목과 함께 보인다', () => {
+    renderMenu('question')
+    const heading = screen.getByRole('heading', { level: 1, name: MENU.question })
     expect(document.activeElement).toBe(heading)
+    expect(screen.getByRole('textbox', { name: MENU.question })).toBeInTheDocument()
+    const q1 = fixedText(PHRASES.languages[VIEW.lang], 'questions.q1') ?? ''
+    expect(screen.getByRole('button', { name: q1 })).toBeInTheDocument()
+  })
+
+  it('nextVisitMeds 메뉴는 다음 진료·약 화면을 제목 하나로 보인다', async () => {
+    renderMenu('nextVisitMeds')
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent(MENU.nextVisitMeds)
+    expect(document.activeElement).toBe(headings[0])
+    expect(screen.getAllByRole('table').length).toBeGreaterThan(0)
+    // 책자 id를 구한 뒤 복용 칸이 켜질 때까지 기다려 act 경고를 남기지 않는다
+    await waitFor(() => expect(screen.getAllByRole('button', { pressed: false })[0]).toBeEnabled())
   })
 })

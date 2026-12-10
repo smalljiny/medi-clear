@@ -158,7 +158,7 @@ describe('PatientApp: 홈', () => {
 })
 
 describe('PatientApp: 메뉴 이동', () => {
-  it.each(MENU_ORDER)('%s 카드를 누르면 pushState로 이동하고 해시는 그대로다', (id) => {
+  it.each(MENU_ORDER)('%s 카드를 누르면 pushState로 이동하고 해시는 그대로다', async (id) => {
     const hash = hashOf(payloadFor('en'))
     setHash(hash)
     const pushState = vi.spyOn(window.history, 'pushState')
@@ -170,8 +170,14 @@ describe('PatientApp: 메뉴 이동', () => {
     expect(pushState).toHaveBeenCalledWith({ menu: id }, '')
     expect(window.location.hash).toBe(hash)
     expect(screen.getByRole('heading', { level: 1, name: nested('en', 'menu', id) })).toBeVisible()
-    // 홈 카드는 더 이상 보이지 않는다
-    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    // 홈 카드는 더 이상 보이지 않는다(메뉴 화면 자체의 버튼은 있을 수 있다)
+    for (const other of MENU_ORDER) {
+      expect(
+        screen.queryByRole('button', { name: nested('en', 'menu', other) }),
+      ).not.toBeInTheDocument()
+    }
+    // 질문·복용 체크 화면이 책자 id를 구하는 비동기 작업을 끝낸다(act 경고 방지)
+    await act(async () => {})
   })
 
   it('popstate가 오면 홈으로 돌아온다', () => {
