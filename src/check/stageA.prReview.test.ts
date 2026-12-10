@@ -319,3 +319,28 @@ describe('checkSentenceA — PR 3차 리뷰', () => {
     expect(result.status).toBe('pass')
   })
 })
+
+describe('checkSentenceA — PR 4차 리뷰', () => {
+  it.each([
+    ['배뇨가 안 되지 않는지 확인하세요', '소변이 잘 나오는지 확인하세요'],
+    ['지혈이 안 되지 않는지 관찰하세요', '출혈이 멈추는지 관찰하세요'],
+    ['소화가 안 되지 않았는지 확인하세요', '소화가 잘 되는지 확인하세요'],
+    ['열이 조절이 안 되지 않나요?', '열이 잘 조절되고 있나요?'],
+  ])('MEDIUM 1: 메모 «%s» ↔ 정리 «%s»는 빨강이 아니다', (memo, ko) => {
+    const result = check(memo, ko)
+    expect(rules(result)).not.toContain('R3m')
+    expect(result.status).not.toBe('red')
+  })
+
+  it.each([
+    '샤워가 안 되지 않습니다',
+    '샤워하면 안 되는 것이 아닙니다',
+    '샤워가 안 된다는 것이 아닙니다',
+    '샤워하면 안 되는 것은 아님',
+    '샤워가 안 된다는 것은 아님',
+  ])('메모 «샤워 금지» ↔ 정리 «%s»는 R3m 빨강이다', (ko) => {
+    const result = check('샤워 금지', ko)
+    expect(rules(result)).toContain('R3m')
+    expect(result.status).toBe('red')
+  })
+})
