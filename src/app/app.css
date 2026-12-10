@@ -289,6 +289,7 @@ a:focus-visible {
 .processing-screen__stages [aria-current="step"] {
   font-weight: 600;
   color: var(--color-ink);
+}
 
 /* 확인 화면 약 표: 처방 원문을 표 옆에 나란히 둔다 */
 .med-table__layout {
