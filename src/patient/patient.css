@@ -67,3 +67,61 @@ body {
   flex-direction: column;
   gap: var(--spacing-3);
 }
+
+/* 다음 진료·약 화면: 시간표는 자기 상자 안에서만 가로로 넘쳐 360px 화면 밖으로 나가지 않는다 */
+.patient-meds__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.patient-schedule {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.patient-schedule__table {
+  border-collapse: collapse;
+}
+
+.patient-schedule__table th,
+.patient-schedule__table td {
+  padding: var(--spacing-1) var(--spacing-2);
+  text-align: center;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.patient-schedule__table tr[aria-current="date"] {
+  background: var(--color-yellow-bg);
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 복용 체크 칸: 누르기 쉬운 크기(48px 이상) */
+.patient-schedule__check {
+  min-width: 48px;
+  min-height: 48px;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+.patient-schedule__check[aria-pressed="true"] {
+  color: var(--color-pass-text);
+  background: var(--color-pass-bg);
+  border-color: var(--color-pass-border);
+}
+
+.patient-schedule__check:disabled {
+  cursor: default;
+}
+
+.patient-schedule__check:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
