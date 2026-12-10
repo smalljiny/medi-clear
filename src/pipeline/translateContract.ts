@@ -38,7 +38,6 @@ function boundedString(max: number) {
   )
 }
 
-/** 번역 방향: forward(한국어 → 환자 언어), back(환자 언어 → 한국어) */
 // 한글 음절·자모·호환 자모. 대상 언어(en·zh·vi·th)는 한글을 쓰지 않는다
 const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/
 
@@ -50,6 +49,7 @@ export function containsHangul(text: string): boolean {
   return HANGUL.test(text)
 }
 
+/** 번역 방향: forward(한국어 → 환자 언어), back(환자 언어 → 한국어) */
 export const TranslateDirectionSchema = z.enum(['forward', 'back'])
 export type TranslateDirection = z.infer<typeof TranslateDirectionSchema>
 
