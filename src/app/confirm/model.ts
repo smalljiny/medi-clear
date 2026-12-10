@@ -1,7 +1,7 @@
 // 확인 화면 B가 쓰는 순수 함수: 요약 수, 줄 확인, 메모 원문 표시, 잠금 조건 문구.
 // 모든 함수는 입력을 바꾸지 않고 새 객체를 돌려준다
 import { type CheckState, computeLock } from '../../check/index.ts'
-import { statusOf } from '../../check/state.ts'
+import { dedupeReasons, statusOf } from '../../check/state.ts'
 import type {
   BookletCheck,
   BookletInput,
@@ -13,6 +13,7 @@ import type {
   Sentence,
   Status,
 } from '../../domain/index.ts'
+import { SectionSchema } from '../../domain/index.ts'
 import { strings } from '../strings.ko.ts'
 
 const text = strings.confirm
@@ -28,19 +29,26 @@ export interface ConfirmSummary {
 /** 줄 확인 결과: 새 state 또는 거절 이유 */
 export type ConfirmOutcome = { readonly state: CheckState } | { readonly refused: string }
 
+/** 확인 표의 문장 줄 하나: 문장과 상태 배지 상태·이유 목록 */
+export interface SentenceRow {
+  readonly sentence: Sentence
+  readonly status: Status
+  readonly reasons: readonly Reason[]
+}
+
 /** 메모 원문 칸 표시: 근거 문구와 "체크한 교육" 표시를 함께 달지 여부 */
 export interface EvidenceLabel {
   readonly text: string
   readonly checked: boolean
 }
 
-/** 요약·잠금 문구가 세는 대상 하나(빼지 않은 문장 또는 약 표 행) */
-interface Row {
+/** 요약·잠금 문구가 세는 대상 하나(빼지 않은 문장 또는 약 표 행). 문장 행은 문장을 함께 담는다 */
+type Row = {
   readonly target: CheckTarget
   readonly confirmed: boolean
   readonly status: Status
   readonly reasons: readonly Reason[]
-}
+} & ({ readonly kind: 'sentence'; readonly sentence: Sentence } | { readonly kind: 'med' })
 
 const SEVERITY: Readonly<Record<Status, number>> = { pass: 0, phrase: 1, yellow: 2, red: 3 }
 
@@ -76,6 +84,8 @@ function rowsOf(state: CheckState, check: BookletCheck): Row[] {
     .map((sentence): Row => {
       const target: CheckTarget = { kind: 'sentence', id: sentence.id }
       return {
+        kind: 'sentence',
+        sentence,
         target,
         confirmed: sentence.confirmed,
         ...withResults(target, sentence.status, sentence.reasons),
@@ -83,7 +93,7 @@ function rowsOf(state: CheckState, check: BookletCheck): Row[] {
     })
   const meds = state.input.meds.map((med, index): Row => {
     const target: CheckTarget = { kind: 'med', index }
-    return { target, confirmed: med.confirmed, ...withResults(target, 'pass', []) }
+    return { kind: 'med', target, confirmed: med.confirmed, ...withResults(target, 'pass', []) }
   })
   return [...sentences, ...meds]
 }
@@ -105,6 +115,27 @@ export function summarize(
     red: rows.filter((row) => row.status === 'red').length,
     yellow: rows.filter((row) => row.status === 'yellow').length,
   }
+}
+
+const SECTION_ORDER: readonly string[] = SectionSchema.options
+
+/**
+ * 확인 표에 보일 문장 줄: 빼지 않은 문장을 SectionSchema 순서로(같은 칸 안은 원래 순서).
+ * 상태는 요약과 같은 기준(자체 상태와 결과 중 높은 것)이고, 같은 사유는 한 번만 담는다.
+ * `check`는 화면이 그 렌더에서 계산한 `computeLock(state)` 결과를 넘긴다.
+ */
+export function sentenceRows(
+  state: CheckState,
+  check: BookletCheck = computeLock(state),
+): SentenceRow[] {
+  const rows = rowsOf(state, check).flatMap((row): SentenceRow[] =>
+    row.kind === 'sentence'
+      ? [{ sentence: row.sentence, status: row.status, reasons: dedupeReasons(row.reasons) }]
+      : [],
+  )
+  const rank = (row: SentenceRow) => SECTION_ORDER.indexOf(row.sentence.section)
+  // Array.prototype.sort는 안정 정렬이라 같은 칸의 원래 순서를 지킨다(lib이 ES2022라 toSorted 대신 복사 후 정렬)
+  return [...rows].sort((a, b) => rank(a) - rank(b))
 }
 
 // 두 확인 함수가 함께 쓰는 거절 판정: 없는(뺀) 대상, 잠금 빨강
@@ -156,6 +187,17 @@ export function confirmMed(
   return { state: { ...state, input: { ...state.input, meds } } }
 }
 
+/** 메모 근거 줄(0부터)을 중복 없이 숫자 순서로. 메모 근거가 아니면 빈 목록 */
+export function memoEvidenceLines(sentence: Sentence): number[] {
+  if (sentence.evidence.type !== 'memo') return []
+  return [...new Set(sentence.evidence.lines)].sort((a, b) => a - b)
+}
+
+/** 번역 또는 역번역에 실패한 문장인가([다시 시도] 대상) */
+export function translateFailed(sentence: Sentence): boolean {
+  return sentence.translateState === 'forwardFailed' || sentence.translateState === 'backFailed'
+}
+
 /**
  * 메모 원문 칸 문구. 줄 번호·행 번호는 화면과 같이 1부터 센다.
  * 메모 근거 줄은 정렬하고 중복을 없애며, 근거 줄이 없으면 "메모"만 보인다
@@ -171,7 +213,7 @@ export function evidenceLabel(
   }
   // 체크한 교육과 합쳐진 메모 문장은 "체크한 교육" 표시를 함께 단다
   const checked = sentence.code !== undefined && input.checkedCodes.includes(sentence.code)
-  const lines = [...new Set(evidence.lines)].sort((a, b) => a - b)
+  const lines = memoEvidenceLines(sentence)
   if (lines.length === 0) return { text: text.evidenceMemoNone, checked }
   const memoLines = input.memo.split('\n')
   const numbers = lines.map((line) => String(line + 1)).join('·')
