@@ -9,6 +9,7 @@ import { cachedJudge, isProhibition, type ProhibitionJudge } from './negation.ts
 import {
   extractForeignValues,
   extractKo,
+  extractKoClauses,
   hasNumbers,
   type KoExtraction,
   type KoItem,
@@ -188,17 +189,23 @@ function sameWithOptional(
 
 // ── R2b ───────────────────────────────────────────────────
 
-// R2b: 구절 짝마다 항목별 값 목록이 순서까지 같아야 한다. 숫자가 있는 짝 없는 구절은 빨강
+// R2b: 구절 짝마다 항목별 값 목록이 순서까지 같아야 한다. 숫자가 있는 짝 없는 구절은 빨강.
+// 짝을 정하지 못한 구절(ambiguous)은 판단 묶음마다 그 왼쪽 구절들과 짝 없이 소비된 역번역 구절들을
+// 각각 순서대로 이어 대조한다(값이 뒤바뀌면 R2t 다중집합으로는 보이지 않으므로).
+// 소비된 역번역 구절이 없는 묶음(오른쪽 동점 후보가 갈림)은 대조할 상대가 없으므로 Y7만 남긴다
 function r2bReasons(pairing: ClausePairing): Reason[] {
-  // ambiguous 구절은 일부러 비교하지 않는다(Y7을 내고, 전체 숫자는 R2t가 대조한다)
-  const fromPairs = pairing.pairs.flatMap(({ left, right }): Reason[] => {
-    const final = extractKo(left)
-    const back = extractKo(right)
-    // 한쪽에만 단위가 빠진 값(«38도» ↔ «38»)은 값이 같으면 인정한다
-    const same = sameByCategory(final.items, back.items) || sameByCategory(back.items, final.items)
-    const mismatch: Reason[] = same ? [] : [r2b(`역번역 숫자 다름 — «${left}» ↔ 역번역 «${right}»`)]
-    return [...mismatch, ...unparsableR2b(final, back)]
-  })
+  const fromPairs = pairing.pairs.flatMap(({ left, right }): Reason[] =>
+    compareR2b([left], [right], `역번역 숫자 다름 — «${left}» ↔ 역번역 «${right}»`),
+  )
+  const fromAmbiguous = pairing.ambiguousGroups
+    .filter((group) => group.right.length > 0)
+    .flatMap(({ left, right }) =>
+      compareR2b(
+        left,
+        right,
+        `역번역 숫자 다름 — 짝을 정하지 못한 구절 «${left.join(' / ')}» ↔ 역번역 «${right.join(' / ')}»`,
+      ),
+    )
   const unpaired = (clauses: readonly string[], label: string): Reason[] =>
     clauses.flatMap((clause): Reason[] => {
       const extraction = extractKo(clause)
@@ -207,9 +214,23 @@ function r2bReasons(pairing: ClausePairing): Reason[] {
     })
   return [
     ...fromPairs,
+    ...fromAmbiguous,
     ...unpaired(pairing.unpairedLeft, '역번역에 없는 숫자'),
     ...unpaired(pairing.unpairedRight, '역번역에 생긴 숫자'),
   ]
+}
+
+// 최종 한국어 구절들과 역번역 구절들의 숫자를 각각 구절 순서대로 이어 항목별 값 순서까지 비교한다
+function compareR2b(
+  finalClauses: readonly string[],
+  backClauses: readonly string[],
+  message: string,
+): Reason[] {
+  const final = extractKoClauses(finalClauses)
+  const back = extractKoClauses(backClauses)
+  // 한쪽에만 단위가 빠진 값(«38도» ↔ «38»)은 값이 같으면 인정한다
+  const same = sameByCategory(final.items, back.items) || sameByCategory(back.items, final.items)
+  return [...(same ? [] : [r2b(message)]), ...unparsableR2b(final, back)]
 }
 
 function r2b(message: string): Reason {

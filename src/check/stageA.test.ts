@@ -6,7 +6,7 @@ import { SlotNameSchema } from '../domain/common.ts'
 import type { CheckResult, Evidence, Reason, RuleId, Sentence } from '../domain/index.ts'
 import { type Medication, MedicationSchema } from '../domain/medication.ts'
 import { phraseText } from '../phrases/index.ts'
-import { createProhibitionJudge } from './negation.ts'
+import { createProhibitionJudge, isProhibition } from './negation.ts'
 import { checkMedA, checkSentenceA } from './stageA.ts'
 
 // 테스트용 문장. 기본은 메모 0번 줄을 근거로 둔 free 문장
@@ -261,6 +261,57 @@ describe('checkSentenceA — Y7', () => {
 
   it('G16: 메모 «라면 금지, 사과 허용» ↔ 정리 «사과 금지, 라면 허용»은 통과가 아니라 Y7 노랑 이상', () => {
     expect(rules(check('라면 금지, 사과 허용', '사과 금지, 라면 허용').reasons)).toContain('Y7')
+  })
+
+  it('짝을 정하지 못한 구절끼리 숫자 순서가 뒤바뀌면 R2m 빨강이고 Y7도 남긴다', () => {
+    const result = check(
+      '3일 샤워 금지, 7일 후 외래 진료',
+      '7일간 씻지 마세요. 3일 후 병원에 오세요.',
+    )
+    expectRed(result, 'R2m')
+    expect(result.reasons.filter((reason) => reason.rule === 'R2m')).toHaveLength(1)
+    expect(result.reasons).toContainEqual({ rule: 'Y7', message: '지시 대응 불명확 — 확인 필요' })
+  })
+
+  it.each([
+    [
+      '«3일간 샤워 금지, 샤워는 해도 됩니다»',
+      '3일간 샤워 금지, 샤워는 해도 됩니다',
+      '3일간 샤워하지 마세요',
+    ],
+    ['«샤워 3일 금지, 샤워 3일 허용»', '샤워 3일 금지, 샤워 3일 허용', '샤워 3일 하지 마세요'],
+  ])(
+    '메모 %s처럼 오른쪽 동점 후보가 갈려 대응 메모 구절이 없으면 숫자를 비교하지 않고 Y7만 남는다',
+    (_label, memo, ko) => {
+      const result = checkSentenceA(sentence(ko), memo, { judge: isProhibition })
+      expect(result.reasons).toEqual([{ rule: 'Y7', message: '지시 대응 불명확 — 확인 필요' }])
+      expect(result.status).toBe('yellow')
+    },
+  )
+
+  it('짝을 정하지 못한 구절끼리 숫자가 순서까지 같으면 R2m 없이 Y7만 남는다', () => {
+    const result = check(
+      '3일 샤워 금지, 7일 후 외래 진료',
+      '3일간 씻지 마세요. 7일 후 병원에 오세요.',
+    )
+    expect(result.reasons).toEqual([{ rule: 'Y7', message: '지시 대응 불명확 — 확인 필요' }])
+    expect(result.status).toBe('yellow')
+  })
+
+  it('짝을 정하지 못한 메모 구절의 단위 없는 숫자(기타)는 값만 같아도 인정한다', () => {
+    const result = check(
+      '3 샤워 금지, 7일 후 외래 진료',
+      '3일간 씻지 마세요. 7일 후 병원에 오세요.',
+    )
+    expect(result.reasons).toEqual([{ rule: 'Y7', message: '지시 대응 불명확 — 확인 필요' }])
+  })
+
+  it('짝을 정하지 못한 구절에 정규화 불가 숫자가 있으면 EXC "숫자 비교 불가 (R2m)"를 더한다', () => {
+    const result = check(
+      '3일 샤워 금지, 7일 후 외래 진료',
+      '3일간 씻지 마세요. 7일 후 Ⅳ 병원에 오세요.',
+    )
+    expect(result.reasons).toContainEqual(EXC_NUMBERS)
   })
 
   it('금지 표지·숫자가 없는 짝 없는 최종 구절은 «지시 누락·추가 의심 — 확인 필요» 노랑이다', () => {

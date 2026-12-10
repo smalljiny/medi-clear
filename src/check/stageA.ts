@@ -6,7 +6,7 @@
 import type { CheckResult, Reason, Sentence } from '../domain/index.ts'
 import type { Medication } from '../domain/medication.ts'
 import { type IngredientLookupResult, lookupIngredient, phraseText } from '../phrases/index.ts'
-import { type ClausePair, type ClausePairing, pairClauses, splitClauses } from './clauses.ts'
+import { type ClausePairing, pairClauses, splitClauses } from './clauses.ts'
 import {
   cachedJudge,
   isProhibition,
@@ -15,6 +15,7 @@ import {
 } from './negation.ts'
 import {
   extractKo,
+  extractKoClauses,
   extractKoWithUnits,
   hasNumbers,
   type KoUnit,
@@ -188,9 +189,23 @@ function r1Reasons(lines: readonly number[], memoLines: readonly string[]): Reas
 }
 
 // R2m: 짝마다 항목별 다중집합 + 등장 순서로 양방향 비교(G17), 짝 없는 최종 구절의 숫자는 빨강.
+// 짝을 정하지 못한 최종 구절(ambiguous)은 판단 묶음마다 그 구절들과 짝 없이 소비된 메모 구절들을 각각 순서대로 이어
+// 짝과 같은 비교로 대조한다(숫자가 뒤바뀐 지시를 Y7만으로 넘기지 않는다).
+// 소비된 메모 구절이 없는 묶음(메모 쪽 동점 후보가 갈림)은 대조할 상대가 없으므로 Y7만 남긴다.
 // 정규화 불가 숫자는 정규화된 숫자 비교를 막지 않고 EXC를 함께 더한다
 function r2mReasons({ pairing }: Comparison): Reason[] {
-  const fromPairs = pairing.pairs.flatMap(comparePairNumbers)
+  const fromPairs = pairing.pairs.flatMap(({ left, right }) =>
+    compareNumbers([left], [right], `숫자 다름 — 메모 «${right}» ↔ «${left}»`),
+  )
+  const fromAmbiguous = pairing.ambiguousGroups
+    .filter((group) => group.right.length > 0)
+    .flatMap(({ left, right }) =>
+      compareNumbers(
+        left,
+        right,
+        `숫자 다름 — 짝을 정하지 못한 구절 메모 «${right.join(' / ')}» ↔ «${left.join(' / ')}»`,
+      ),
+    )
   const fromUnpaired = pairing.unpairedLeft.flatMap((clause): Reason[] => {
     const extraction = extractKo(clause)
     if (!hasNumbers(extraction)) return []
@@ -199,19 +214,24 @@ function r2mReasons({ pairing }: Comparison): Reason[] {
       ...unparsableReasons(extraction.unparsable),
     ]
   })
-  return [...fromPairs, ...fromUnpaired]
+  return [...fromPairs, ...fromAmbiguous, ...fromUnpaired]
 }
 
 function unparsableReasons(unparsable: readonly string[]): Reason[] {
   return unparsable.length > 0 ? [EXC_NUMBERS_REASON] : []
 }
 
-function comparePairNumbers({ left, right }: ClausePair): Reason[] {
-  const final = extractKo(left)
-  const memo = extractKo(right)
+// 최종 구절들과 메모 구절들의 숫자를 각각 구절 순서대로 이어 비교한다(메모 «기타»는 값만 같아도 인정)
+function compareNumbers(
+  finalClauses: readonly string[],
+  memoClauses: readonly string[],
+  message: string,
+): Reason[] {
+  const final = extractKoClauses(finalClauses)
+  const memo = extractKoClauses(memoClauses)
   const mismatch: Reason[] = sameByCategory(memo.items, final.items)
     ? []
-    : [{ rule: 'R2m', message: `숫자 다름 — 메모 «${right}» ↔ «${left}»` }]
+    : [{ rule: 'R2m', message }]
   return [...mismatch, ...unparsableReasons([...final.unparsable, ...memo.unparsable])]
 }
 
