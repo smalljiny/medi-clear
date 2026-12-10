@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MedicationSchema, type MedSource } from '../domain'
+import { AI_CALL_TIMEOUT_MS } from '../pipeline/aiClient'
 import { parsePrescriptionText } from './fromText'
 import type { ParseTextResponse } from './parseTextContract'
 
@@ -41,6 +42,7 @@ function stubFetch(impl: typeof fetch) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -111,7 +113,7 @@ describe('parsePrescriptionText 오류 매핑', () => {
     [413, 'badRequest'],
     [502, 'aiFailed'],
     [500, 'aiFailed'],
-    [404, 'aiFailed'],
+    [404, 'badRequest'],
   ] as const)('상태 %i → %s', async (status, reason) => {
     stubFetch(async () => jsonResponse({ error: 'x' }, status))
     expect(await parsePrescriptionText(DRUG_LINES, 'text')).toEqual({ ok: false, reason })
@@ -158,5 +160,35 @@ describe('parsePrescriptionText 오류 매핑', () => {
     const fetchMock = stubFetch(async () => jsonResponse(OK_BODY))
     expect(await parsePrescriptionText(text, 'text')).toEqual({ ok: false, reason: 'badRequest' })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('parsePrescriptionText 시간 초과·요청 수 초과', () => {
+  it('60초 안에 응답이 없으면 timeout이고 다시 보내지 않는다', async () => {
+    vi.useFakeTimers()
+    // 중단 신호가 올 때까지 끝나지 않는 fetch
+    const fetchMock = stubFetch(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted.', 'AbortError'))
+          })
+        }),
+    )
+
+    const pending = parsePrescriptionText(DRUG_LINES, 'text')
+    await vi.advanceTimersByTimeAsync(AI_CALL_TIMEOUT_MS)
+
+    expect(await pending).toEqual({ ok: false, reason: 'timeout' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('429면 rateLimited이고 다시 보내지 않는다', async () => {
+    const fetchMock = stubFetch(async () => jsonResponse({ error: 'x' }, 429))
+    expect(await parsePrescriptionText(DRUG_LINES, 'text')).toEqual({
+      ok: false,
+      reason: 'rateLimited',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
