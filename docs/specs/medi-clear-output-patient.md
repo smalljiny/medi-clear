@@ -55,7 +55,7 @@ CheckState → toPayload → BookletPayload ─┬→ encodeQr → /p/#<압축> 
 
 ### `BookletPayload`
 
-모든 객체(최상위·`sections` 항목·약·`emergency`·`nextVisit` 포함 안쪽 객체)는 `strictObject`라 모르는 키를 거부한다. 타입은 `z.infer`다.
+모든 객체(최상위·`sections` 항목·약·정상 약의 `slots[]` 항목·`emergency`·`nextVisit` 포함 안쪽 객체)는 `strictObject`라 모르는 키를 거부한다. `nextVisit`·`slots[]`는 도메인 스키마의 모양을 그대로 쓰되 페이로드 스키마에서만 엄격하게 바꾼다(도메인 스키마는 그대로다). 타입은 `z.infer`다.
 
 | 필드 | 형태 | 비고 |
 |------|------|------|
@@ -67,7 +67,7 @@ CheckState → toPayload → BookletPayload ─┬→ encodeQr → /p/#<압축> 
 | `sections` | `{ section, items }[]` | `section`은 `Sentence.section` 값(`myMeds`·`myCondition`·`todo`·`dont`·`callIf`·`nextVisit`). 이럴 땐 연락 문장은 `callIf`에 둔다 |
 | `sections[].items[]` | `{ k: "p", code } \| { k: "f", text, ai }` | `p`는 검수 문장 코드, `f`는 번역문과 AI 번역 여부. `text`는 공백뿐이면 스키마 위반 |
 | `meds` | `PayloadMed[]` | 아래 |
-| `emergency` | `{ procedures?, allergies? }` | 한국어 원문. 값이 없으면 키가 없다 |
+| `emergency` | `{ procedures?, allergies? }` | 한국어 원문. 값이 없거나 빈 문자열·공백뿐이면 키가 없다 |
 
 `PayloadMed`는 `irregular`로 갈리는 판별 유니온이다. 모든 약에 식별자 `id`가 있다.
 
@@ -93,7 +93,7 @@ CheckState → toPayload → BookletPayload ─┬→ encodeQr → /p/#<압축> 
 | 값이 빠진 정상 약 | 넷 중 하나라도 없으면 `{ id, irregular: true }`(`text`·`ai` 없음)로 넣는다. 책자·환자 화면에 이름만 보이고 시간표·체크 칸이 없다(변경표 C-18) |
 | 자유 용법 약 | 그 약의 `free` 문장(`medIndex` 일치, 빼지 않은 것)의 번역문·`aiTranslated`를 `text`·`ai`에 담는다. 문장을 뺐거나 번역문이 공백뿐이면 `{ id, irregular: true }` |
 | 환자 이름 | 넣지 않는다 |
-| 선택 키 | `nextVisit`, `emergency.procedures`·`allergies`는 값이 없으면 키를 두지 않는다 |
+| 선택 키 | `nextVisit`은 값이 없으면, `emergency.procedures`·`allergies`는 값이 없거나 빈 문자열·공백뿐이면(`isBlank`) 키를 두지 않는다 |
 
 ### QR 계약
 
@@ -271,7 +271,7 @@ interface OutputScreenProps {
 - 기록표: `<thead>` 두 줄(날짜·체온·통증은 `rowSpan=2`, 복용은 4칸 `colSpan`)과 `dates` 수만큼의 빈 줄. 체온·통증·복용 칸은 비워 둔다.
 - 도움 전화: 줄마다 이름·번호·운영 시간을 칸(`div`)마다 블록으로 나눈다. 이름 문구에 번호가 이미 들어 있어 한 줄로 이으면 숫자가 붙어 읽히기 때문이다.
 - 질문 쪽: 추천 질문 3개를 책자 언어 + 한국어로, 아래에 빈 줄 6개를 둔다.
-- 응급 카드: `dl`에 수술·시술, 알레르기, 약(쉼표로 이음), 병동 전화 순서로 보인다. 값이 없는 행은 그리지 않는다. 항목 이름은 책자 언어 + 한국어이고 값은 `lang="ko"`다.
+- 응급 카드: `dl`에 수술·시술, 약(쉼표로 이음), 알레르기, 병동 전화 순서로 보인다(환자 화면 응급 카드와 같은 순서). 값이 없는 행은 그리지 않는다. 항목 이름은 책자 언어 + 한국어이고 값은 `lang="ko"`다.
 - 바닥글: `<footer>` 하나에 고지문(`labels.disclaimer`), `119`, 병동 전화를 둔다.
 
 **인쇄 CSS(`booklet.css`)**
@@ -323,7 +323,7 @@ interface OutputScreenProps {
 
 QR이 없으면 표지의 QR 자리는 비어 있다.
 
-- [인쇄]: `await document.fonts.ready`(없거나 실패해도 진행) 뒤 `window.print()`를 부른다. 기다리는 동안 다시 누른 [인쇄]는 무시한다.
+- [인쇄]: QR 결과가 오기 전(만드는 중)에는 비활성이라 표지 QR 자리가 빈 채로 인쇄되지 않는다. 결과가 오면 성공·실패와 관계없이 활성이다(실패면 QR 없이 인쇄한다). `await document.fonts.ready`(없거나 실패해도 진행) 뒤 `window.print()`를 부른다. 기다리는 동안 다시 누른 [인쇄]는 무시한다.
 - 인쇄 시(`output.css`의 `@media print`): 출력 화면을 품지 않은 앱 요소, 도구 막대, QR 패널, 잠김 안내를 숨기고 `output-screen`·`output-body`·`output-preview`의 배치를 풀어 책자가 페이지 흐름을 따르게 한다. 모든 장이 인쇄된다.
 - [확인으로 돌아가기]는 `onBack()`을 부른다.
 - 환자 이름은 `state.input.patientName`을 `BookletPrint`에 넘겨 표지에만 찍는다. 페이로드·QR에는 들어가지 않는다.
@@ -348,7 +348,7 @@ QR이 없으면 표지의 QR 자리는 비어 있다.
 
 | 메뉴 | 동작 |
 |------|------|
-| 다시 보기 | 뷰의 모든 장을 책자 순서대로 보인다. 장마다 `h2`로 이름 붙인 구역이다. 인쇄 CSS를 쓰지 않는 화면 전용 컴포넌트가 같은 장 데이터를 그린다. 본문 글자는 `--font-size-patient-body`(18px). `ai` 문장에는 `aiBadge`가 붙는다 |
+| 다시 보기 | 뷰의 모든 장을 책자 순서대로 보인다. 장마다 `h2`로 이름 붙인 구역이다. 인쇄 CSS를 쓰지 않는 화면 전용 컴포넌트가 같은 장 데이터를 그린다. 본문 글자는 `--font-size-patient-body`(18px). `ai` 문장에는 `aiBadge`가 붙는다. 응급 카드 장의 항목 이름은 응급 카드 화면처럼 책자 언어와 한국어(`lang="ko"`)를 병기한다 |
 | 질문 만들기 | 아래 |
 | 이럴 땐? | `callIf` 장의 문장만 보인다. 큰 `tel:` 버튼은 119(도움 전화 119 줄의 이름·번호, 줄이 없으면 번호 `119`)와 병동 전화(응급 카드의 병동 전화 항목 이름 + 번호, 번호가 공백뿐이면 버튼을 두지 않는다). 앱이 기준값을 만들지 않는다 |
 | 다음 진료·약 | 아래 |
@@ -367,10 +367,10 @@ QR이 없으면 표지의 QR 자리는 비어 있다.
 
 **다음 진료·약**
 
-- 다음 진료: 날짜·시간·과 이름(`departments`)과 [캘린더에 추가](`fixed.patient.addCalendar`). 다음 진료가 없으면 이 구역이 없다. 버튼 문구가 언어 파일에 없으면 버튼을 두지 않는다.
+- 다음 진료: 날짜·시간(시간이 있으면 날짜와 ` · `로 잇는다)·과 이름(`departments`)과 [캘린더에 추가](`fixed.patient.addCalendar`). 다음 진료가 없으면 이 구역이 없다. 버튼 문구가 언어 파일에 없으면 버튼을 두지 않는다.
 - 약 시간표: 정상 약마다 `h3` 이름, 복용 문장, 퇴원일부터 `min(days, 90)`일의 날짜 줄 표. 열은 복용하는 시점만이다. 오늘 줄에 `aria-current="date"`를 붙인다. 오늘은 기기 시간대의 달력 날짜다(서울 시간이 아니다).
 - 복용 체크: 칸은 `aria-pressed` 버튼이며 눌러 토글한다. 키는 `<YYYY-MM-DD>|<medIndex>|<slot>`이고 `medIndex`는 `myMeds` 장 `meds` 배열의 순번이다. 책자 id를 구하기 전에는 칸이 비활성이다. 토글하면 `mediclear.doses.<id>`에 저장하고 끄면 키를 지운다. 새로고침 뒤에도 남는다. 저장소의 값은 형식이 맞고 `true`인 키만 읽는다.
-- 자유 용법 약: 이름과 용법 문장(`ai`면 배지)만 보이고 체크 칸이 없다.
+- 자유 용법 약: 이름과 용법 문장(`ai`면 공용 `patient-ai-badge` 배지)만 보이고 체크 칸이 없다.
 
 ### 다음 진료 `.ics`(`buildIcs`·`downloadIcs`)
 
