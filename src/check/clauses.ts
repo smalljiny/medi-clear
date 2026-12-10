@@ -135,7 +135,9 @@ export function comparePairProhibition(
 
 // 서술어가 분명한 어절 끝(종결·연결 어미). 일반 명사 끝음절과 겹치기 쉬운 한 글자 끝(«지»·«면»·«자»·«라»·«다»·«음»)은
 // 넣지 않는다(«마사지»·«라면»·«과자»·«콜라»·«사이다»·«얼음»은 서술어가 아니다).
-// «고»는 구절 나누기(splitByWords)가 연결 어미로 보고 나누는 끝이므로 같은 기준으로 서술어로 본다
+// «고»는 구절 나누기(splitByWords)가 연결 어미로 보고 나누는 끝이므로 같은 기준으로 서술어로 본다.
+// 명사형 «하기»(«무리한 운동하기»)는 술어를 함께 쓰는 나열일 수 있으므로 넣지 않는다.
+// 조건·대조 어미와 «있음»·«없음»·«좋음»·«돼»는 두 글자 이상(또는 명사와 겹치지 않는 글자)만 넣는다(«라면»은 명사)
 const VERBAL_ENDINGS = [
   '요',
   '니다',
@@ -149,7 +151,6 @@ const VERBAL_ENDINGS = [
   '어서',
   '아서',
   '해서',
-  '하기',
   '해도',
   '어도',
   '아도',
@@ -158,6 +159,24 @@ const VERBAL_ENDINGS = [
   '되도',
   '함',
   '됨',
+  '돼',
+  '지만',
+  '으나',
+  '는데',
+  '은데',
+  '거나',
+  '으면',
+  '하면',
+  '되면',
+  '이면',
+  '나면',
+  '우면',
+  '프면',
+  '르면',
+  '시면',
+  '있음',
+  '없음',
+  '좋음',
 ]
 // 서술어 구실을 하는 단독 어절(«산책할 것»의 «것»)
 const VERBAL_WORDS = new Set(['것'])
@@ -165,7 +184,8 @@ const VERBAL_WORDS = new Set(['것'])
 /**
  * 서술어가 분명하지 않은 구절인가(금지 구절·불명 구절 바로 앞에서 불명으로 표시할 후보).
  * - 숫자로 시작하지 않는 어절이 하나 이상 있다(«1회 2정»처럼 숫자·단위만 있는 구절은 활동이 없으므로 제외)
- * - 어느 어절에도 서술성 낱말(PREDICATE_NOUNS)이 없다
+ * - 어느 어절에도 허용·금지를 말하는 서술성 낱말(STANCE_NOUNS)이 없다. 행위 명사(«섭취»·«복용»·«사용» 등)는
+ *   «카페인 섭취, 음주 금지»처럼 술어를 함께 쓰는 나열의 항목일 수 있으므로 서술어로 치지 않는다
  * - 마지막 어절이 서술어 어미(VERBAL_ENDINGS)로 끝나지 않고 «것»이 아니다
  * 예: «짠 음식»·«샤워 오케이»·«물 많이»·«마사지»·«콜라»·«3일간 샤워». 아님: «샤워하세요»·«물을 많이 드시고»·«샤워 가능»
  */
@@ -173,15 +193,15 @@ function isPredicateless(clause: string): boolean {
   const words = clause.split(/\s+/).filter((word) => word.length > 0)
   const last = words.at(-1)
   if (last === undefined || !words.some((word) => !/^\p{Nd}/u.test(word))) return false
-  if (words.some((word) => PREDICATE_NOUNS.some((noun) => word.includes(noun)))) return false
+  if (words.some((word) => STANCE_NOUNS.some((noun) => word.includes(noun)))) return false
   return !VERBAL_WORDS.has(last) && !VERBAL_ENDINGS.some((ending) => last.endsWith(ending))
 }
 
 // «기»·«나»로 끝나는 어절(«달리기»·«사우나»)은 명사로 보되, 금지 표지 «말기»와 연결 어미 «거나»·«으나»는 서술어로 본다
 const PREDICATE_ENDINGS = new Set([...'다요음함됨임것고지면서라오게며니데까죠자야해돼줘'])
 const PREDICATE_WORD_ENDINGS = ['말기', '거나', '으나']
-// 그 자체가 서술어 구실을 하는 낱말(메모 약식 표기 «샤워 가능»·«약 복용»). 어절에 들어 있으면 맨 명사구가 아니다
-const PREDICATE_NOUNS = [
+// 허용·금지를 말하는 서술성 낱말(«샤워 가능»·«음주 금지»·«산책 권장»)
+const STANCE_NOUNS = [
   '금지',
   '금물',
   '금함',
@@ -200,6 +220,9 @@ const PREDICATE_NOUNS = [
   '삼가',
   '피하',
   '피함',
+]
+// 허용·금지를 말하지 않는 행위 명사(«약 복용»·«카페인 섭취»)
+const ACTION_NOUNS = [
   '중지',
   '중단',
   '유지',
@@ -223,6 +246,8 @@ const PREDICATE_NOUNS = [
   '실시',
   '보관',
 ]
+// 그 자체가 서술어 구실을 하는 낱말(메모 약식 표기 «샤워 가능»·«약 복용»). 어절에 들어 있으면 맨 명사구가 아니다
+const PREDICATE_NOUNS = [...STANCE_NOUNS, ...ACTION_NOUNS]
 // 부정 부사(«샤워 안»·«음주 못»)
 const NEGATIVE_ADVERBS = new Set(['안', '못'])
 

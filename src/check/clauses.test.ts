@@ -205,6 +205,34 @@ describe('splitClauseUnits — 서술어 없는 구절과 불명 전파(PR 리�
   })
 })
 
+describe('splitClauseUnits — PR 2차 리뷰 HIGH 1·2(명사형 «하기»·행위 명사·연결 어미)', () => {
+  it.each([
+    ['여러 어절 명사형 «하기»', '무리한 운동하기, 수영 금지', [true, false]],
+    ['«샤워하기»', '뜨거운 물로 샤워하기, 목욕 금지', [true, false]],
+    ['행위 명사 «섭취»', '카페인 섭취, 음주 금지', [true, false]],
+    ['행위 명사 «복용»', '아스피린 복용, 음주 금지', [true, false]],
+    ['행위 명사 «사용»', '파스 사용, 목욕 금지', [true, false]],
+    ['허용 서술성 낱말 «가능»은 서술어', '샤워 가능, 목욕 금지', [false, false]],
+    ['대조 «지만»', '샤워는 해도 되지만, 목욕은 금지', [false, false]],
+    ['대조 «으나»', '가벼운 산책은 좋으나, 무리한 운동 금지', [false, false]],
+    ['«는데»', '샤워는 하는데, 목욕은 금지', [false, false]],
+    ['«있음»', '샤워할 수 있음, 목욕 금지', [false, false]],
+    ['«없음»', '샤워는 상관없음, 목욕 금지', [false, false]],
+    ['«좋음»', '산책은 좋음, 수영 금지', [false, false]],
+    ['«돼»', '샤워는 돼, 목욕 금지', [false, false]],
+    ['조건 «우면»', '어지러우면, 운전하지 마세요', [false, false]],
+    ['조건 «이면»', '열이 38도 이상이면, 샤워 금지', [false, false]],
+    ['조건 «으면»', '상처가 아물었으면, 목욕 금지', [false, false]],
+    ['조건 «하면»', '운동하면, 수영 금지', [false, false]],
+    ['조건 «되면»', '열이 심해지게 되면, 외출 금지', [false, false]],
+    ['조건 «나면»', '열이 나면, 샤워 금지', [false, false]],
+    // 명사 끝 «라면»은 조건 어미가 아니다
+    ['명사 «라면»은 여전히 불명', '라면, 과자 금지', [true, false]],
+  ])('%s', (_label, sentence, expected) => {
+    expect(splitClauseUnits(sentence).map((unit) => unit.uncertain)).toEqual(expected)
+  })
+})
+
 describe('comparePairProhibition', () => {
   const pair = { left: '짠 음식', right: '음식 금지' }
   const none = new Set<string>()

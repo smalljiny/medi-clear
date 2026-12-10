@@ -360,8 +360,9 @@ function isEvidence(
   return units === undefined || (item.unit !== undefined && units.includes(item.unit))
 }
 
-// «1일 3회»·«1일 3번»의 «1일»(하루 기준 횟수 표기)은 일수의 근거가 아니므로 같은 길이의 공백으로 가린다
-const PER_DAY_COUNT = /(?<![\d.])1\s*일(?=\s*\d+(?:\.\d+)?\s*(?:회|번))/gu
+// «1일 3회»·«1일 3번»·«1일 1~2회»의 «1일»(하루 기준 횟수 표기)은 일수의 근거가 아니므로 같은 길이의 공백으로 가린다
+const PER_DAY_COUNT =
+  /(?<![\d.])1\s*일(?=\s*\d+(?:\.\d+)?(?:\s*[~∼〜\-–]\s*\d+(?:\.\d+)?)?\s*(?:회|번))/gu
 function maskPerDayCount(text: string): string {
   return normalizeDigits(text).replace(PER_DAY_COUNT, (match) => ' '.repeat(match.length))
 }

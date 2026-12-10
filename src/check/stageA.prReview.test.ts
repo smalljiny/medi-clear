@@ -192,3 +192,91 @@ describe('checkMedA — PR 리뷰 HIGH 5: R4 단위·«1일 N회»', () => {
     ).toEqual([])
   })
 })
+
+describe('checkSentenceA — PR 2차 리뷰 HIGH 1: 명사형 «하기»·행위 명사 앞 구절', () => {
+  it.each([
+    ['무리한 운동하기, 수영 금지', '무리한 운동은 하셔도 됩니다. 수영은 하지 마세요.'],
+    ['뜨거운 물로 샤워하기, 목욕 금지', '뜨거운 물로 샤워하셔도 됩니다. 목욕은 하지 마세요.'],
+    ['카페인 섭취, 음주 금지', '카페인 섭취는 하셔도 됩니다'],
+    ['아스피린 복용, 음주 금지', '아스피린 복용은 하셔도 됩니다'],
+    ['파스 사용, 목욕 금지', '파스 사용은 하셔도 됩니다'],
+  ])('메모 «%s» ↔ 정리 «%s»는 통과가 아니다(빨강 또는 Y7)', (memo, ko) => {
+    expectRedOrY7(check(memo, ko))
+  })
+})
+
+describe('checkSentenceA — PR 2차 리뷰 HIGH 2: 서술어가 분명한 앞 구절', () => {
+  it.each([
+    ['샤워는 해도 되지만, 목욕은 금지', '샤워는 하지 마세요. 목욕도 하지 마세요.'],
+    [
+      '가벼운 산책은 좋으나, 무리한 운동 금지',
+      '가벼운 산책은 하지 마세요. 무리한 운동도 하지 마세요.',
+    ],
+    ['샤워할 수 있음, 목욕 금지', '샤워하지 마세요. 목욕도 하지 마세요.'],
+  ])('메모 «%s» ↔ 정리 «%s»는 R3m 빨강이다', (memo, ko) => {
+    const result = check(memo, ko)
+    expect(rules(result)).toContain('R3m')
+    expect(result.status).toBe('red')
+  })
+
+  it.each([
+    ['어지러우면, 운전하지 마세요', '어지러우면, 운전하지 마세요'],
+    ['열이 38도 이상이면, 샤워 금지', '열이 38도 이상이면, 샤워하지 마세요'],
+  ])('메모 «%s» ↔ 정리 «%s»는 Y7 없이 통과한다', (memo, ko) => {
+    const result = check(memo, ko)
+    expect(result.reasons).toEqual([])
+    expect(result.status).toBe('pass')
+  })
+})
+
+describe('checkSentenceA — PR 2차 리뷰 MEDIUM 3·LOW 4: «안 되»·«불가» 범위', () => {
+  it('증상 조건절 «안 되면»은 금지가 아니다(거짓 빨강 없음)', () => {
+    const result = check('지혈이 안 되면 병원에 연락하세요', '지혈이 안 되면 병원에 연락하세요')
+    expect(result.reasons).toEqual([])
+  })
+
+  it('메모 «지혈이 안 되면 병원에 연락하세요» ↔ 풀어 쓴 정리는 R3m이 아니다', () => {
+    const result = check(
+      '지혈이 안 되면 병원에 연락하세요',
+      '출혈이 멈추지 않으면 병원에 연락하세요',
+    )
+    expect(rules(result)).not.toContain('R3m')
+  })
+
+  it('메모 «샤워 금지» ↔ 이중 부정 «샤워가 안 되는 것은 아닙니다»는 R3m 빨강이다', () => {
+    const result = check('샤워 금지', '샤워가 안 되는 것은 아닙니다')
+    expect(rules(result)).toContain('R3m')
+    expect(result.status).toBe('red')
+  })
+
+  it('메모 «이불 가볍게 덮으세요» ↔ 정리 «얇은 이불을 덮으세요»는 R3m이 아니다', () => {
+    expect(rules(check('이불 가볍게 덮으세요', '얇은 이불을 덮으세요'))).not.toContain('R3m')
+  })
+})
+
+describe('checkMedA — PR 2차 리뷰 LOW 6: «1일 N~M회»와 역경계', () => {
+  it('«1일 1~2회»의 «1일»은 일수 1의 근거가 아니다', () => {
+    const result = checkMedA(
+      textMed('1정 1일 1~2회 5일분', {
+        frequency: 2,
+        slots: [{ slot: 'morning' }, { slot: 'evening' }],
+        days: 1,
+      }),
+      0,
+    )
+    expect(r4Fields(result)).toEqual(['days'])
+    expect(result.status).toBe('red')
+  })
+
+  it('«1일 1회 1일분»의 일수 1은 «1일분»이 근거다', () => {
+    const result = checkMedA(
+      textMed('1정 1일 1회 1일분', { frequency: 1, slots: [{ slot: 'morning' }], days: 1 }),
+      0,
+    )
+    expect(r4Fields(result)).toEqual([])
+  })
+
+  it('«11일 3회»의 «11일»은 가리지 않는다(일수 11 통과)', () => {
+    expect(r4Fields(checkMedA(textMed('1정 11일 3회', { days: 11 }), 0))).toEqual([])
+  })
+})

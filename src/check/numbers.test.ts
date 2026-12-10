@@ -556,3 +556,50 @@ describe('PR 리뷰 MEDIUM 8: 숫자 뒤 공백 너머 낱말의 첫 글자는 �
     expect(extractKo(text).items[0]?.category).toBe(category)
   })
 })
+
+describe('PR 2차 리뷰 LOW 5·§3: 괄호·범위·구분자 뒤 정수부 없는 소수, vi 혼합 표기', () => {
+  it.each([
+    ['(.5정)', [{ category: 'dose', value: '0.5' }]],
+    [
+      '0.25~.5정',
+      [
+        { category: 'dose', value: '0.25' },
+        { category: 'dose', value: '0.5' },
+      ],
+    ],
+    [
+      '1정/.5정',
+      [
+        { category: 'dose', value: '1' },
+        { category: 'dose', value: '0.5' },
+      ],
+    ],
+    [
+      '1정,.5정',
+      [
+        { category: 'dose', value: '1' },
+        { category: 'dose', value: '0.5' },
+      ],
+    ],
+    // 한글·영문 뒤의 «.»는 구두점이다
+    [
+      '3회.5일분',
+      [
+        { category: 'count', value: '3' },
+        { category: 'duration', value: '5' },
+      ],
+    ],
+  ] as const)('extractKo(«%s»)', (text, items) => {
+    expect(extractKo(text).items).toEqual(items)
+  })
+
+  it.each([
+    ['Take (.5 tablet)', 'en', ['0.5']],
+    ['Take 0.25-.5 tablet', 'en', ['0.25', '0.5']],
+    ['Take tab.5', 'en', ['5']],
+    ['Uống 1.000,5mg', 'vi', ['1000.5']],
+    ['Uống 0,500mg', 'vi', ['0.5']],
+  ] as const)('extractForeignValues(«%s», %s)', (text, lang, values) => {
+    expect(extractForeignValues(text, lang).values).toEqual(values)
+  })
+})

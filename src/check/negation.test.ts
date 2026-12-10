@@ -334,3 +334,49 @@ describe('isProhibition — PR 리뷰 HIGH 1(«안 되»·«불가»·«금기»
     expect(isProhibition(clause).kind).toBe('allowed')
   })
 })
+
+describe('isProhibition — PR 2차 리뷰 MEDIUM 3·LOW 4(«안 되»·«불가» 범위)', () => {
+  it.each([
+    // 금지 활용형만 표지다
+    '음주는 안 된다',
+    '샤워는 안 되며',
+    '술은 안 되고',
+    '샤워 안 되요',
+    '샤워 안 돼요',
+    '샤워는 안 됩니다',
+    '하시면 안 되고',
+    '샤워하면 안 되는 기간입니다',
+    '샤워는 안 되니 주의',
+    '음주는 안 되므로',
+    '샤워 안되며',
+    '샤워 안 되.',
+    // «불가»는 원문에서 붙어 있을 때만
+    '샤워불가',
+    '샤워 불가',
+    '음주 불가능',
+  ])('«%s»는 금지다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('prohibited')
+  })
+
+  it.each([
+    // 증상 조건절의 «안 되»는 금지가 아니다
+    '지혈이 안 되면 병원에 연락하세요',
+    '열이 조절이 안 되는 경우 연락하세요',
+    '배뇨가 안 되거나 열이 나면 내원하세요',
+    '식사가 안 되어 힘들면 연락하세요',
+    '소화가 안 되실 때 드세요',
+    // 이중 부정은 금지가 아니다
+    '샤워가 안 되는 것은 아닙니다',
+    '샤워하면 안 되는 건 아니에요',
+    '운동이 안 되는 게 아닙니다',
+    // «불가»가 어절 경계를 넘으면 표지가 아니다
+    '이불 가볍게 덮으세요',
+  ])('«%s»는 금지가 아니다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('allowed')
+  })
+
+  it('«안 되»·«불가» 표지를 찾으면 데이터의 표지를 돌려준다', () => {
+    expect(isProhibition('샤워는 안 되며')).toEqual({ kind: 'prohibited', marker: '안 되' })
+    expect(isProhibition('샤워 불가')).toEqual({ kind: 'prohibited', marker: '불가' })
+  })
+})

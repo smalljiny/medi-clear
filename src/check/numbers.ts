@@ -54,8 +54,9 @@ export function normalizeDigits(text: string): string {
   return text.replace(NON_ASCII_ND, (char) => String(digitValue(char)))
 }
 
-// 줄 시작·공백 뒤의 «.5»처럼 정수부 없는 소수. «3회.5일분»처럼 다른 글자 뒤의 «.»는 구두점으로 보고 그대로 둔다
-const LEADING_DOT = /(^|\s)\.(?=\d)/gmu
+// 줄 시작·공백·여는 괄호·범위 기호·구분자(«/»·«,») 뒤의 «.5»처럼 정수부 없는 소수(«(.5정)»·«0.25~.5정»).
+// «3회.5일분»·«tab.5»처럼 한글·영문 뒤의 «.»는 구두점으로 보고 그대로 둔다
+const LEADING_DOT = /(^|[\s([{~∼〜\-–/,])\.(?=\d)/gmu
 
 /** 숫자를 ASCII로 바꾸고 정수부 없는 소수에 0을 붙인다(«.5» → «0.5»). 한국어·외국어 추출이 함께 쓴다 */
 function normalizeNumberText(text: string): string {
