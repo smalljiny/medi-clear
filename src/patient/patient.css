@@ -1,0 +1,69 @@
+/* 환자 화면(휴대폰) 배치. 값은 tokens.css 변수를 쓴다 */
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-patient-body);
+  line-height: var(--line-height-body);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+}
+
+.patient-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: baseline;
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--color-surface1);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.patient-band__lang {
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 홈 제목(h1)은 띠 글자 크기를 그대로 쓴다 */
+.patient-band__title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.patient-home,
+.patient-error,
+.patient-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+}
+
+/* 메뉴 카드·전화 링크: 손가락으로 누르기 쉬운 크기(높이 48px 이상, 폭 100%) */
+.patient-card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  width: 100%;
+  padding: var(--button-padding);
+  font: inherit;
+  font-size: var(--font-size-subhead);
+  text-align: left;
+  text-decoration: none;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.patient-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.patient-error__calls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
