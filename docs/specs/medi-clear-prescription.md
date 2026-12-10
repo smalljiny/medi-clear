@@ -24,7 +24,7 @@
 | `src/prescription/units.ts` | `unitCodeFromText(text): string \| undefined`, `unitCodeFromQuantity({ code?, unit? }): string \| undefined` | 단위 코드 변환 |
 | `src/prescription/timing.ts` | `whenToSlots(when, frequency, options?: { hasTimeOfDay? }): SlotsResult`, `koreanUsageToSlots(text, frequency): SlotsResult`, `defaultSlots(frequency): Slot[]` | 복용 칸 변환 |
 | `src/prescription/irregular.ts` | `isIrregularDosage(dosage)`, `isIrregularText(text)`, `isRangeDoseText(doseText)`, `isIrregularUsageText(usageText)`, `matchRange(text): RangeMatch \| undefined`, `hasRangeMarker(text)`, `buildFreeText(dosage): string \| undefined` | 자유 용법(Y6) 판정, `freeText` 만들기 |
-| `src/prescription/redact.ts` | `redact(text, patientName?): { text, removedCount }` | 개인정보 줄 제거 |
+| `src/prescription/redact.ts` | `redact(text, patientName?): { text, removedCount }`, `DASH_VARIANTS`(대시 변형 정규식, `/g`라 `replace`에만 씀) | 개인정보 줄 제거 |
 | `src/prescription/parseTextContract.ts` | `ParseTextRequestSchema`, `ParseTextRowSchema`, `ParseTextResponseSchema`, 상수 `PARSE_TEXT_MAX_LENGTH`·`PARSE_TEXT_MAX_ROWS`·`PARSE_TEXT_FIELD_MAX_LENGTH` | 요청·응답 계약(클라이언트·서버 공용, zod만 가져옴) |
 | `src/prescription/fromTextRow.ts` | `rowToMedication(row: ParseTextRow, source: MedSource, sourceText: string): Medication` | 응답 행 → `Medication` (스키마 실패 시 예외) |
 | `src/prescription/fromText.ts` | `parsePrescriptionText(text, source: "pdf" \| "text", patientName?): Promise<ParseTextResult>` | 글자 → 약 표 클라이언트 |
@@ -197,7 +197,7 @@ interface SlotsResult { slots: Slot[]; slotsDefaulted: boolean }
 
 1. `dosageInstruction.text` 원문이 있으면(공백뿐이 아니면) 그 글자를 그대로 쓴다. 원문은 모든 `dosageInstruction.text`를 `\n`으로 이은 글자다.
 2. 원문이 없으면 아래 문장을 만들 수 있는 것만 `, `로 잇는다.
-   - 용량 범위 문장 «1회 {low}~{high}{단위}»: `doseRange.low`·`high`가 모두 0 초과 유한 수이고 `low ≤ high`이며 단위 글자가 있을 때만. 단위는 단위 코드가 있으면 한국어 언어 파일의 단위 이름, 없으면 입력 `unit` 글자다. 양 끝 모두 단위가 있고 (단위 코드, 없으면 앞뒤 공백을 지운 `code`·`unit`으로 비교해) 서로 다르면 만들지 않는다. `high`에만 단위가 있으면 그 단위를 쓴다.
+   - 용량 범위 문장 «1회 {low}~{high}{단위}»: `doseRange.low`·`high`가 모두 0 초과 유한 수이고 `low ≤ high`이며 단위 글자가 있을 때만. 단위는 단위 코드가 있으면 한국어 언어 파일의 단위 이름, 없으면 입력 `unit` 글자다. 양 끝 모두 단위가 있고 (단위 코드, 없으면 앞뒤 공백을 지운 `code`, 그다음 `unit` 순서로 비교해) 서로 다르면 만들지 않는다. `high`에만 단위가 있으면 그 단위를 쓴다.
    - 주기 문장 «{period}{일·주·개월}마다 {frequency}회»: `periodUnit`이 `d`·`wk`·`mo`이고 `period`·`frequency`가 0 초과일 때만. 매일(`period` 1 + `d`)은 «1일 {frequency}회»로 쓴다.
 3. 만들 수 있는 문장이 없으면 비운다. 필요시(`asNeeded*`)이고 원문이 없으면 주기 문장이 필요시 뜻을 잃으므로 비운다(검사 엔진 Y1).
 
@@ -212,11 +212,11 @@ interface SlotsResult { slots: Slot[]; slotsDefaulted: boolean }
 
 ### 텍스트 행 읽기 (`rowToMedication`)
 
-응답 행의 값은 원문 글자라 여기서 읽는다. 용량·단위·횟수·일수·용법 글자는 NFKC로 맞추고 대시 변형(`−`·`—` 등)을 `-`로 바꿔 읽는다(전각 `１정`·`１일３회` 포함). `freeText`에는 바꾸기 전 원문을 쓴다. 숫자를 보정하지 않는다. 결과가 `MedicationSchema`를 통과하지 못하면 예외를 던진다. `productName`은 앞뒤 공백을 지운다. `ingredientCode`는 넣지 않는다.
+응답 행의 값은 원문 글자라 여기서 읽는다. 용량·단위·횟수·일수·용법 글자는 NFKC로 맞춰 읽는다(전각 `１정`·`１일３회` 포함). 용량·일수 글자는 대시 변형(`−`·`—` 등, `redact.ts`의 `DASH_VARIANTS`)도 `-`로 바꿔 읽는다. `freeText`에는 바꾸기 전 원문을 쓴다. 숫자를 보정하지 않는다. 결과가 `MedicationSchema`를 통과하지 못하면 예외를 던진다. `productName`은 앞뒤 공백을 지운다. `ingredientCode`는 넣지 않는다.
 
 | 필드 | 읽기 규칙 |
 |------|-----------|
-| `dose`·단위 글자 | 용량 글자에 범위가 있으면 `dose`를 비우고(범위 뒤 글자를 단위 글자로 쓴다). 범위가 아니면 숫자가 정확히 하나이고, 그 앞에 숫자·`.`·`/`·`⁄`·`-`가 없고, 뒤 글자(단위)에 숫자·`/`·`⁄`가 없을 때만 `dose`(0 초과 유한 수)와 단위 글자를 쓴다. 숫자로 시작하지 않는 글자도 비운다. 그 밖은 둘 다 비운다(`1/2정`·`1회 2정`·`1정/일`·`.5`·`-1`·`−1정`·`최대 2정`·`½`) |
+| `dose`·단위 글자 | 용량 글자에 범위가 있으면 `dose`를 비우고(범위 뒤 글자를 단위 글자로 쓴다). 범위가 아니면 앞 공백을 빼고 숫자로 시작하고, 숫자가 정확히 하나이며, 뒤 글자(단위)에 숫자·`/`·`⁄`가 없을 때만 `dose`(0 초과 유한 수)와 단위 글자를 쓴다. 그 밖은 둘 다 비운다(`1/2정`·`1회 2정`·`1정/일`·`.5`·`-1`·`−1정`·`최대 2정`·`½`) |
 | `unitCode` | 단위 칸이 있으면 단위 칸 글자, 없으면 용량 글자에서 나온 단위 글자를 단위 표(한국어 글자)로 변환 |
 | `frequency` | 글자 전체가 하루 횟수 형태일 때만 읽는다: `n`, `n회·번`, `1일(에) n회·번`, `하루 n회·번`, `1일에 한 번·회`·`Q1D`(→ 1), `QD`·`BID`·`TID`·`QID`(→ 1~4, 대소문자 무시). 값은 1 이상 안전 정수만. 빈칸 표시(`-`·대시 변형·`/`·`·`·`x`·`X`)이거나 형태는 맞지만 값이 0·안전 정수 밖이면 `frequency`만 비우고 행은 그대로 둔다. 그 밖의 글자(«월 1회»·«2주마다»·`Q8H`·«1일 1회~2회»·«하루 세 번» 등)는 자유 용법으로 보고 `frequency`를 비운다 |
 | `days` | 글자 전체가 `(총) n(일·일간)`일 때만, 1 이상 안전 정수(«2주»·«1개월»·«5일분»·«-5일»·«매월 1일»은 비움) |
