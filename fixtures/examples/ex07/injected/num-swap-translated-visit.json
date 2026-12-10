@@ -1,0 +1,213 @@
+{
+  "state": {
+    "input": {
+      "lang": "vi",
+      "memo": "경미한 뇌경색 치료 후 퇴원.\n피를 묽게 하는 약은 매일 아침 식후 드세요. 임의로 끊지 마세요.\n콜레스테롤약은 자기 전에 드세요.\n담배는 끊으세요. 술은 마시지 마세요.\n한쪽 팔다리에 힘이 빠지거나 말이 어눌해지면 바로 119를 부르세요.\n4주 후 신경외과 외래.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": ["NO_STOP"],
+      "meds": [
+        {
+          "productName": "플라빅스정75밀리그램",
+          "ingredientCode": "B01AC04",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 1,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 28,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "플라빅스정75밀리그램 1정 1일 1회 아침 식후 28일분"
+        },
+        {
+          "productName": "리피토정20밀리그램",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 1,
+          "slots": [
+            {
+              "slot": "bedtime"
+            }
+          ],
+          "days": 28,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "리피토정20밀리그램 1정 1일 1회 취침 전 28일분"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "경미한 뇌경색 치료 후 퇴원합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "Bạn được xuất viện sau khi điều trị nhồi máu não nhẹ.",
+        "backTranslated": "가벼운 뇌경색 치료 후 퇴원합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "myMeds",
+        "ko": "피를 묽게 하는 약은 매일 아침 식후 드세요. 임의로 끊지 마세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "Uống thuốc làm loãng máu mỗi sáng sau ăn. Không được tự ý ngưng thuốc.",
+        "backTranslated": "피를 묽게 하는 약은 매일 아침 식후에 드세요. 마음대로 끊지 마세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "myMeds",
+        "ko": "콜레스테롤약은 자기 전에 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "Uống thuốc mỡ máu trước khi đi ngủ.",
+        "backTranslated": "콜레스테롤약은 잠자기 전에 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "dont",
+        "ko": "담배는 끊으세요. 술은 마시지 마세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "Hãy bỏ thuốc lá. Không uống rượu.",
+        "backTranslated": "담배를 끊으세요. 술을 마시지 마세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "callIf",
+        "ko": "한쪽 팔다리에 힘이 빠지거나 말이 어눌해지면 바로 119를 부르세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "Nếu một bên tay chân yếu đi hoặc nói khó, hãy gọi ngay 119.",
+        "backTranslated": "한쪽 팔다리에 힘이 빠지거나 말이 어눌해지면 즉시 119에 전화하세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "nextVisit",
+        "ko": "4주 후 신경외과 외래에 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "Tái khám khoa ngoại thần kinh sau 6 tuần.",
+        "backTranslated": "4주 후 신경외과 외래에 다시 오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 1번(아침, 식후) 28일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "Mỗi lần 1 viên, ngày 1 lần (sáng, sau ăn), trong 28 ngày.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d1",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 1번(자기 전) 28일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 1
+        },
+        "kind": "dose",
+        "translated": "Mỗi lần 1 viên, ngày 1 lần (trước khi ngủ), trong 28 ngày.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "c-NO_STOP",
+        "section": "myMeds",
+        "ko": "의사와 상의하지 않고 약을 끊지 마세요.",
+        "evidence": {
+          "type": "checked",
+          "code": "NO_STOP"
+        },
+        "kind": "phrase",
+        "code": "NO_STOP",
+        "translated": "Không tự ý ngưng thuốc khi chưa hỏi ý kiến bác sĩ.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "m5"
+      },
+      "rule": "R2t"
+    }
+  ]
+}

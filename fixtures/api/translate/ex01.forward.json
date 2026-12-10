@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "m:0",
+      "text": "You are being discharged after your high blood pressure and dyslipidemia were brought under control."
+    },
+    {
+      "id": "m:1",
+      "text": "Take your blood pressure medicine at the same time every morning. You can take it with or without food."
+    },
+    {
+      "id": "m:2",
+      "text": "Take your cholesterol medicine after dinner."
+    },
+    {
+      "id": "m:3",
+      "text": "Avoid salty food. Eat only half of the soup."
+    },
+    {
+      "id": "m:4",
+      "text": "When you wake up in the morning, measure your blood pressure, write it in a notebook, and bring it with you."
+    },
+    {
+      "id": "m:5",
+      "text": "If you feel dizzy or have chest pain, come to the emergency room right away."
+    },
+    {
+      "id": "m:6",
+      "text": "Visit the internal medicine clinic in 14 days."
+    }
+  ]
+}

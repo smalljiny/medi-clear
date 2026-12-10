@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "lang": "ko",
+    "reviewed": false,
+    "sources": []
+  },
+  "fixed": {
+    "chapters": {
+      "cover": "퇴원 안내",
+      "myMeds": "내 약",
+      "myCondition": "내 병",
+      "todoDont": "해야 할 것 · 안 되는 것",
+      "callIf": "이럴 땐 연락하세요",
+      "nextVisit": "다음 진료",
+      "record": "기록표",
+      "help": "도움 전화",
+      "questions": "질문하기",
+      "emergency": "응급 카드"
+    },
+    "disclaimer": "이 안내는 의료진이 확인했습니다. 의료진 상담을 대신하지 않습니다.",
+    "aiBadge": "AI 번역",
+    "aiNote": "AI 번역 문장은 한국어로 다시 옮겨 의료진이 확인했습니다.",
+    "scanQr": "QR 코드를 찍으면 휴대폰에서 다시 볼 수 있습니다.",
+    "langName": "한국어",
+    "record": {
+      "date": "날짜",
+      "temperature": "체온",
+      "pain": "통증 (0~10)",
+      "dose": "약 먹음"
+    },
+    "help": {
+      "1345": {
+        "name": "외국인종합안내센터 1345",
+        "hours": "평일 9시~22시"
+      },
+      "danuri": {
+        "name": "다누리콜센터 1577-1366",
+        "hours": "24시간 (3자 통화)"
+      },
+      "119": {
+        "name": "119 응급",
+        "hours": "24시간"
+      }
+    },
+    "questions": {
+      "q1": "내 문제는 무엇인가요?",
+      "q2": "나는 무엇을 해야 하나요?",
+      "q3": "그것이 왜 중요한가요?"
+    },
+    "emergency": {
+      "procedures": "받은 수술·시술",
+      "meds": "먹는 약",
+      "allergies": "알레르기",
+      "wardPhone": "병동 전화"
+    },
+    "menu": {
+      "review": "안내 다시 보기",
+      "question": "질문 만들기",
+      "callIf": "이럴 땐?",
+      "nextVisitMeds": "다음 진료 · 약",
+      "emergency": "응급 카드",
+      "help": "도움 전화"
+    },
+    "patient": {
+      "errorReissue": "주소가 올바르지 않습니다. 병원에서 QR 코드를 다시 받으세요.",
+      "offline": "인터넷에 연결한 뒤 다시 시도하세요.",
+      "toKorean": "한국어로",
+      "addCalendar": "캘린더에 추가",
+      "calendarTitle": "병원 진료"
+    }
+  },
+  "education": {
+    "SWALLOW_WHOLE": "약을 씹거나 부수거나 쪼개지 말고 통째로 삼키세요.",
+    "WITH_WATER": "약은 물 한 컵과 함께 드세요.",
+    "MISSED_DOSE": "약 먹는 것을 잊었으면 생각난 때 바로 드세요. 다음 먹을 때가 가까우면 건너뛰고, 두 번 양을 한꺼번에 먹지 마세요.",
+    "NO_ALCOHOL": "이 약을 먹는 동안 술을 마시지 마세요.",
+    "NO_DRIVING": "이 약은 졸음을 일으킬 수 있습니다. 운전이나 기계 조작을 하지 마세요.",
+    "NO_GRAPEFRUIT": "이 약을 먹는 동안 자몽이나 자몽 주스를 먹지 마세요.",
+    "GAP_DAIRY": "우유나 유제품은 이 약과 2시간 간격을 두고 드세요.",
+    "NO_STOP": "의사와 상의하지 않고 약을 끊지 마세요.",
+    "FINISH_ANTIBIOTIC": "나은 것 같아도 항생제는 처방받은 만큼 끝까지 드세요.",
+    "SEEK_CARE_NOW": "숨쉬기 힘들거나 가슴이 아프거나 정신이 흐려지면 바로 119에 전화하세요.",
+    "DIZZY_SIT": "어지러우면 바로 앉거나 누우세요.",
+    "CALL_IF_RASH": "피부에 발진이나 가려움이 생기면 병원에 연락하세요.",
+    "STORE_ROOM": "약은 햇빛과 습기를 피해 실온에 보관하세요.",
+    "STORE_FRIDGE": "이 약은 냉장고(2~8°C)에 보관하세요.",
+    "AWAY_CHILDREN": "약은 어린이 손이 닿지 않는 곳에 두세요."
+  },
+  "units": {
+    "TAB": "정",
+    "CAP": "캡슐",
+    "PACK": "포",
+    "ML": "mL"
+  },
+  "slots": {
+    "morning": "아침",
+    "noon": "점심",
+    "evening": "저녁",
+    "bedtime": "자기 전"
+  },
+  "meals": {
+    "BEFORE_MEAL": "식전",
+    "WITH_MEAL": "식사와 함께",
+    "AFTER_MEAL": "식후",
+    "EMPTY_STOMACH": "공복"
+  },
+  "departments": {
+    "IM": "내과",
+    "GS": "외과",
+    "OS": "정형외과",
+    "OG": "산부인과",
+    "PED": "소아청소년과",
+    "NS": "신경외과",
+    "URO": "비뇨의학과",
+    "CS": "흉부외과"
+  },
+  "templates": {
+    "dose": "한 번에 {dose}{unit}씩 하루 {freq}번({slots}, {meal}) {days}일 동안 드세요.",
+    "doseSlotMeals": "한 번에 {dose}{unit}씩 하루 {freq}번({slotMeals}) {days}일 동안 드세요.",
+    "doseNoMeal": "한 번에 {dose}{unit}씩 하루 {freq}번({slots}) {days}일 동안 드세요.",
+    "slotMeal": "{slot} {meal}",
+    "listSep": ", "
+  }
+}

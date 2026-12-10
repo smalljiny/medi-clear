@@ -1,0 +1,269 @@
+{
+  "state": {
+    "input": {
+      "lang": "zh",
+      "memo": "혈당 조절 후 퇴원.\n당뇨약은 아침에는 식사와 함께, 저녁에는 식사 직후 드세요.\n위장약은 아침 식사 30분 전에 드세요.\n식사를 거르면 당뇨약도 거르세요.\n속이 메스껍거나 설사가 계속되면 연락하세요.\n단 음료와 술은 피하세요.\n2주 후 혈액검사 후 외래.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": ["NO_ALCOHOL"],
+      "meds": [
+        {
+          "productName": "다이아벡스정500밀리그램",
+          "ingredientCode": "A10BA02",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 2,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "WITH_MEAL"
+            },
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 14,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "다이아벡스정500밀리그램 1정 1일 2회 아침 식사와 함께 저녁 식후 14일분"
+        },
+        {
+          "productName": "넥시움정20밀리그램",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 1,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "BEFORE_MEAL"
+            }
+          ],
+          "days": 14,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "넥시움정20밀리그램 1정 1일 1회 아침 식전 14일분"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "혈당 조절 후 퇴원합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "血糖控制后出院。",
+        "backTranslated": "혈당을 조절한 뒤 퇴원합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "myMeds",
+        "ko": "당뇨약은 아침에는 식사와 함께, 저녁에는 식사 직후 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "糖尿病药早上随餐服用，晚上饭后立即服用。",
+        "backTranslated": "당뇨약은 아침에는 식사와 함께, 저녁에는 식사 직후에 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "myMeds",
+        "ko": "위장약은 아침 식사 30분 전에 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "胃药请在早饭前30分钟服用。",
+        "backTranslated": "위장약은 아침 식사 30분 전에 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "myMeds",
+        "ko": "식사를 거르면 당뇨약도 거르세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "如果不吃饭，糖尿病药也跳过不吃。",
+        "backTranslated": "식사를 거르면 당뇨약도 거르세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "callIf",
+        "ko": "속이 메스껍거나 설사가 계속되면 연락하세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "如果感到恶心或持续腹泻，请联系医院。",
+        "backTranslated": "속이 메스껍거나 설사가 계속되면 병원에 연락하세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "dont",
+        "ko": "단 음료는 피하세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "避免含糖饮料。",
+        "backTranslated": "단 음료는 피하세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m6",
+        "section": "nextVisit",
+        "ko": "2주 후 혈액검사 후 외래에 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [6]
+        },
+        "kind": "free",
+        "translated": "2周后先验血，然后来门诊。",
+        "backTranslated": "2주 후 혈액검사를 받은 뒤 외래에 오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "p-NO_ALCOHOL",
+        "section": "dont",
+        "ko": "이 약을 먹는 동안 술을 마시지 마세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "phrase",
+        "code": "NO_ALCOHOL",
+        "translated": "服用此药期间不要饮酒。",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 2번(아침 식사와 함께, 저녁 식후) 14일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "每次 1 片，每天 2 次（早上随餐、晚上饭后），共 14 天。",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d1",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 1번(아침, 식전) 14일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 1
+        },
+        "kind": "dose",
+        "translated": "每次 1 片，每天 1 次（早上，饭前），共 14 天。",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "c-NO_ALCOHOL",
+        "section": "dont",
+        "ko": "이 약을 먹는 동안 술을 마시지 마세요.",
+        "evidence": {
+          "type": "checked",
+          "code": "NO_ALCOHOL"
+        },
+        "kind": "phrase",
+        "code": "NO_ALCOHOL",
+        "translated": "服用此药期间不要饮酒。",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "x-r1",
+        "section": "todo",
+        "ko": "과일을 충분히 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [7]
+        },
+        "kind": "free",
+        "translated": "请多吃水果。",
+        "backTranslated": "과일을 많이 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "x-r1"
+      },
+      "rule": "R1"
+    }
+  ]
+}

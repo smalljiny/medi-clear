@@ -1,0 +1,40 @@
+{
+  "sentences": [
+    {
+      "section": "myCondition",
+      "ko": "무릎 관절경 수술 후 퇴원합니다.",
+      "lines": [0],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "목발을 짚고 다니세요. 수술한 다리에 체중을 싣지 마세요.",
+      "lines": [1],
+      "code": null
+    },
+    {
+      "section": "todo",
+      "ko": "붓기가 있으면 하루 3번 20분씩 얼음찜질하세요.",
+      "lines": [2],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "소염진통제는 아침·저녁 식후에 드세요.",
+      "lines": [3],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "신경통약은 아침과 자기 전에 드세요. 졸릴 수 있으니 운전은 하지 마세요.",
+      "lines": [4],
+      "code": null
+    },
+    {
+      "section": "nextVisit",
+      "ko": "10일 후 정형외과 외래에서 실밥을 뽑습니다.",
+      "lines": [5],
+      "code": null
+    }
+  ]
+}

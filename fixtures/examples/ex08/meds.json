@@ -1,0 +1,32 @@
+[
+  {
+    "productName": "하루날디정0.2밀리그램",
+    "ingredientCode": "G04CA02",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 7,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "부루펜정400밀리그램",
+    "dose": 1,
+    "unitCode": "TAB",
+    "days": 7,
+    "freeText": "옆구리 통증이 있을 때 1정, 식후, 하루 3번까지",
+    "slots": [],
+    "irregular": true,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

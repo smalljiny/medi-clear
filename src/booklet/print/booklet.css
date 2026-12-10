@@ -1,0 +1,212 @@
+/* A4 인쇄 책자. 아래쪽 여백 30mm는 쪽마다 반복되는 바닥글 자리다 */
+@page {
+  size: A4;
+  margin: 15mm 15mm 30mm;
+}
+
+.booklet {
+  font-family: var(--font-sans);
+  color: #111;
+  line-height: 1.5;
+}
+
+.booklet-chapter + .booklet-chapter {
+  break-before: page;
+}
+
+.booklet-chapter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8mm;
+  border-bottom: 0.5mm solid currentColor;
+  margin-bottom: 6mm;
+}
+
+.booklet-lang-name {
+  order: 2;
+  font-size: 10pt;
+}
+
+.booklet-chapter-title {
+  margin: 0;
+  font-size: 18pt;
+}
+
+.booklet-sentences,
+.booklet-help,
+.booklet-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booklet-sentence,
+.booklet-med,
+.booklet-help-line,
+.booklet-question,
+.booklet-emergency-row,
+.booklet-record tr {
+  break-inside: avoid;
+}
+
+.booklet-help-line {
+  margin-bottom: 4mm;
+  font-size: 13pt;
+}
+
+.booklet-help-tel {
+  font-size: 16pt;
+  font-weight: 700;
+}
+
+.booklet-sentence {
+  display: flex;
+  align-items: flex-start;
+  gap: 3mm;
+  margin-bottom: 3mm;
+  font-size: 13pt;
+}
+
+.booklet-icon {
+  flex: none;
+  width: 8mm;
+  height: 8mm;
+}
+
+.booklet-ai-badge {
+  flex: none;
+  margin-left: 2mm;
+  padding: 0 1.5mm;
+  border: 0.3mm solid currentColor;
+  border-radius: 1mm;
+  font-size: 8pt;
+  white-space: nowrap;
+}
+
+.booklet-ai-note {
+  margin-top: 6mm;
+  font-size: 9pt;
+}
+
+.booklet-med {
+  margin-bottom: 5mm;
+  padding: 3mm;
+  border: 0.3mm solid #999;
+}
+
+.booklet-med-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.booklet-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 2mm 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.booklet-slot {
+  display: flex;
+  flex-direction: column;
+  border: 0.3mm solid #999;
+}
+
+.booklet-record {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.booklet-record thead {
+  display: table-header-group;
+}
+
+.booklet-record th,
+.booklet-record td {
+  height: 9mm;
+  border: 0.3mm solid #666;
+  padding: 1mm 2mm;
+}
+
+.booklet-bi-ko {
+  display: block;
+  font-size: 0.85em;
+}
+
+.booklet-blank-line {
+  height: 10mm;
+  border-bottom: 0.3mm solid #999;
+}
+
+.booklet-emergency-row {
+  display: grid;
+  grid-template-columns: 60mm 1fr;
+  gap: 4mm;
+  margin-bottom: 3mm;
+}
+
+.booklet-emergency dd {
+  margin: 0;
+}
+
+.booklet-qr {
+  width: 45mm;
+  margin: 10mm 0 0;
+}
+
+.booklet-qr-placeholder {
+  height: 45mm;
+}
+
+.booklet-qr-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 바닥글: 인쇄에서는 쪽마다 아래쪽 여백 자리에 반복된다 */
+.booklet-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 6mm;
+  font-size: 8pt;
+}
+
+.booklet-footer-phones {
+  display: flex;
+  gap: 4mm;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+@media screen {
+  [data-screen-hidden] {
+    display: none;
+  }
+
+  /* 화면에서는 장마다 A4 폭 종이 모양으로 보인다 */
+  .booklet-chapter {
+    box-sizing: border-box;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto 8mm;
+    padding: 15mm 15mm 30mm;
+    background: #fff;
+    box-shadow: 0 1mm 4mm rgb(0 0 0 / 0.2);
+  }
+
+  .booklet-footer {
+    position: static;
+    box-sizing: border-box;
+    width: 210mm;
+    margin: 0 auto;
+    padding: 0 15mm 8mm;
+  }
+}

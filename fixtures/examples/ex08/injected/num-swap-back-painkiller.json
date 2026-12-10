@@ -1,0 +1,210 @@
+{
+  "state": {
+    "input": {
+      "lang": "th",
+      "memo": "요관결석 체외충격파 쇄석술 후 퇴원.\n물을 하루 2리터 이상 드세요.\n돌 배출을 돕는 약은 저녁 식사 후 드세요. 일어날 때 어지러울 수 있습니다.\n옆구리가 아프면 진통제를 식후에 드세요. 하루 3번까지입니다.\n소변을 거름망에 받아 나온 돌을 가져오세요.\n열이 나고 떨리면 바로 오세요.\n7일 후 비뇨의학과 외래에서 엑스레이 확인.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": [],
+      "meds": [
+        {
+          "productName": "하루날디정0.2밀리그램",
+          "ingredientCode": "G04CA02",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 1,
+          "slots": [
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 7,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "하루날디정0.2밀리그램 1정 1일 1회 저녁 식후 7일분"
+        },
+        {
+          "productName": "부루펜정400밀리그램",
+          "dose": 1,
+          "unitCode": "TAB",
+          "days": 7,
+          "freeText": "옆구리 통증이 있을 때 1정, 식후, 하루 3번까지",
+          "slots": [],
+          "irregular": true,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "부루펜정400밀리그램 1정 통증 시 식후 하루 3회까지 7일분"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "요관결석 체외충격파 쇄석술 후 퇴원합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "ออกจากโรงพยาบาลหลังการสลายนิ่วในท่อไตด้วยคลื่นกระแทก",
+        "backTranslated": "요관결석 충격파 쇄석술 후 퇴원합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "todo",
+        "ko": "물을 하루 2리터 이상 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "ดื่มน้ำวันละ ๒ ลิตรขึ้นไป",
+        "backTranslated": "물을 하루 2리터 이상 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "myMeds",
+        "ko": "돌 배출을 돕는 약은 저녁 식사 후 드세요. 일어날 때 어지러울 수 있습니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "กินยาช่วยขับนิ่วหลังอาหารเย็น อาจเวียนศีรษะเวลาลุกขึ้น",
+        "backTranslated": "돌 배출을 돕는 약은 저녁 식사 후에 드세요. 일어날 때 어지러울 수 있습니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "myMeds",
+        "ko": "옆구리가 아프면 진통제를 식후에 드세요. 하루 3번까지입니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "ถ้าปวดสีข้าง ให้กินยาแก้ปวดหลังอาหาร ไม่เกินวันละ ๓ ครั้ง",
+        "backTranslated": "옆구리가 아프면 진통제를 식후에 드세요. 하루 3번까지입니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "todo",
+        "ko": "소변을 거름망에 받아 나온 돌을 가져오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "ปัสสาวะผ่านตะแกรงกรอง แล้วนำนิ่วที่ออกมาติดตัวมาด้วย",
+        "backTranslated": "소변을 거름망에 받아서 나온 돌을 가져오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "callIf",
+        "ko": "열이 나고 떨리면 바로 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "ถ้ามีไข้และหนาวสั่น ให้มาโรงพยาบาลทันที",
+        "backTranslated": "열이 나고 떨리면 즉시 오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m6",
+        "section": "nextVisit",
+        "ko": "7일 후 비뇨의학과 외래에서 엑스레이를 확인합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [6]
+        },
+        "kind": "free",
+        "translated": "อีก ๗ วัน มาตรวจเอกซเรย์ที่แผนกระบบทางเดินปัสสาวะ",
+        "backTranslated": "7일 후 비뇨의학과 외래에서 엑스레이를 확인합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 1번(저녁, 식후) 7일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "กินครั้งละ 1 เม็ด วันละ 1 ครั้ง (เย็น, หลังอาหาร) เป็นเวลา 7 วัน",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "r1",
+        "section": "myMeds",
+        "ko": "옆구리 통증이 있을 때 1정, 식후, 하루 3번까지",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 1
+        },
+        "kind": "free",
+        "translated": "เมื่อปวดสีข้าง กินครั้งละ ๑ เม็ด หลังอาหาร ไม่เกินวันละ ๓ ครั้ง",
+        "backTranslated": "옆구리 통증이 있을 때 3정, 식후, 하루 1번까지 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "r1"
+      },
+      "rule": "R2b"
+    }
+  ]
+}

@@ -18,3 +18,11 @@ CLAUDE.md
 # macOS
 .DS_Store
 .env
+
+# build and test outputs
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo

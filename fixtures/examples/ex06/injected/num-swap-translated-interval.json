@@ -1,0 +1,259 @@
+{
+  "state": {
+    "input": {
+      "lang": "zh",
+      "memo": "폐렴 치료 후 퇴원(만 4세).\n항생제 시럽은 하루 3번 식후에 먹이세요. 증상이 좋아져도 끝까지 먹이세요.\n가래약 가루는 물에 타서 하루 3번 식후에 먹이세요.\n열이 38.5도 이상이면 해열제 시럽을 먹이세요. 6시간 간격, 하루 4번까지입니다.\n숨이 차거나 입술이 파래지면 바로 응급실로 오세요.\n5일 후 소아청소년과 외래.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": ["FINISH_ANTIBIOTIC"],
+      "meds": [
+        {
+          "productName": "세파클러건조시럽",
+          "ingredientCode": "J01DC04",
+          "dose": 5,
+          "unitCode": "ML",
+          "frequency": 3,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "noon",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 5,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "세파클러건조시럽 5mL 1일 3회 식후 5일분"
+        },
+        {
+          "productName": "뮤테란과립100밀리그램",
+          "dose": 1,
+          "unitCode": "PACK",
+          "frequency": 3,
+          "slots": [
+            {
+              "slot": "morning",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "noon",
+              "mealCode": "AFTER_MEAL"
+            },
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 5,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "뮤테란과립100밀리그램 1포 1일 3회 식후 5일분"
+        },
+        {
+          "productName": "부루펜시럽",
+          "dose": 7,
+          "unitCode": "ML",
+          "freeText": "38.5도 이상 열이 날 때 7mL, 6시간 간격, 하루 4번까지",
+          "slots": [],
+          "irregular": true,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "부루펜시럽 7mL 38.5도 이상 발열 시 6시간 간격 하루 4회까지"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "폐렴 치료 후 퇴원합니다(만 4세).",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "肺炎治疗后出院（满4岁）。",
+        "backTranslated": "폐렴 치료 후 퇴원합니다(만 4세).",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "myMeds",
+        "ko": "항생제 시럽은 하루 3번 식후에 먹이세요. 증상이 좋아져도 끝까지 먹이세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "抗生素糖浆每天3次，饭后给孩子服用。症状好转也要坚持服完。",
+        "backTranslated": "항생제 시럽은 하루 3번 식후에 먹이세요. 증상이 좋아져도 끝까지 먹이세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "myMeds",
+        "ko": "가래약 가루는 물에 타서 하루 3번 식후에 먹이세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "化痰药粉用水冲开，每天3次饭后服用。",
+        "backTranslated": "가래약 가루는 물에 타서 하루 3번 식후에 먹이세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "myMeds",
+        "ko": "열이 38.5도 이상이면 해열제 시럽을 먹이세요. 6시간 간격, 하루 4번까지입니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "体温38.5度以上时给孩子服用退烧糖浆。间隔6小时，每天最多4次。",
+        "backTranslated": "열이 38.5도 이상이면 해열제 시럽을 먹이세요. 6시간 간격으로, 하루 4번까지입니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "callIf",
+        "ko": "숨이 차거나 입술이 파래지면 바로 응급실로 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "如果呼吸急促或嘴唇发紫，请立即去急诊室。",
+        "backTranslated": "숨이 차거나 입술이 파래지면 즉시 응급실로 가세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "nextVisit",
+        "ko": "5일 후 소아청소년과 외래에 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "5天后来儿科门诊复诊。",
+        "backTranslated": "5일 후 소아청소년과 외래에 오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 5mL씩 하루 3번(아침, 점심, 저녁, 식후) 5일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "每次 5 毫升，每天 3 次（早上、中午、晚上，饭后），共 5 天。",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d1",
+        "section": "myMeds",
+        "ko": "한 번에 1포씩 하루 3번(아침, 점심, 저녁, 식후) 5일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 1
+        },
+        "kind": "dose",
+        "translated": "每次 1 包，每天 3 次（早上、中午、晚上，饭后），共 5 天。",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "r2",
+        "section": "myMeds",
+        "ko": "38.5도 이상 열이 날 때 7mL씩 먹이세요, 6시간 간격, 하루 4번까지입니다.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 2
+        },
+        "kind": "free",
+        "translated": "发烧38.5度以上时服用7毫升，间隔8小时，每天最多4次。",
+        "backTranslated": "38.5도 이상 열이 날 때 7mL씩 먹이세요, 6시간 간격으로, 하루 최대 4번까지입니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "c-FINISH_ANTIBIOTIC",
+        "section": "myMeds",
+        "ko": "나은 것 같아도 항생제는 처방받은 만큼 끝까지 드세요.",
+        "evidence": {
+          "type": "checked",
+          "code": "FINISH_ANTIBIOTIC"
+        },
+        "kind": "phrase",
+        "code": "FINISH_ANTIBIOTIC",
+        "translated": "即使感觉好转，也要把抗生素按处方全部服完。",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "r2"
+      },
+      "rule": "R2t"
+    }
+  ]
+}

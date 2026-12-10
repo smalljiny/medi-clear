@@ -1,0 +1,40 @@
+{
+  "sentences": [
+    {
+      "section": "myCondition",
+      "ko": "관상동맥우회술 후 퇴원합니다.",
+      "lines": [0],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "이뇨제는 아침에 드세요. 저녁에 먹으면 밤에 소변이 자주 마렵습니다.",
+      "lines": [1],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "아스피린은 아침 식후, 콜레스테롤약은 저녁 식후 드세요.",
+      "lines": [2],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "가슴 상처가 붙을 때까지 6주간 운전과 무거운 물건 들기는 하지 마세요.",
+      "lines": [3],
+      "code": null
+    },
+    {
+      "section": "todo",
+      "ko": "매일 아침 몸무게를 재세요. 이틀 사이 2킬로그램 넘게 늘면 연락하세요.",
+      "lines": [4],
+      "code": null
+    },
+    {
+      "section": "nextVisit",
+      "ko": "2주 후 흉부외과 외래에 오세요.",
+      "lines": [5],
+      "code": null
+    }
+  ]
+}

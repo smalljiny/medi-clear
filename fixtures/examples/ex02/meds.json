@@ -1,0 +1,41 @@
+[
+  {
+    "productName": "다이아벡스정500밀리그램",
+    "ingredientCode": "A10BA02",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 2,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "WITH_MEAL"
+      },
+      {
+        "slot": "evening",
+        "mealCode": "AFTER_MEAL"
+      }
+    ],
+    "days": 14,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  },
+  {
+    "productName": "넥시움정20밀리그램",
+    "dose": 1,
+    "unitCode": "TAB",
+    "frequency": 1,
+    "slots": [
+      {
+        "slot": "morning",
+        "mealCode": "BEFORE_MEAL"
+      }
+    ],
+    "days": 14,
+    "irregular": false,
+    "confirmed": false,
+    "manualFields": [],
+    "source": "text"
+  }
+]

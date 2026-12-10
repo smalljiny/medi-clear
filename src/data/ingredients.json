@@ -1,0 +1,206 @@
+{
+  "A02BC05": {
+    "atc": "A02BC05",
+    "aliases": {
+      "productNames": ["넥시움정20밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "에스오메프라졸",
+      "inn": "esomeprazole",
+      "innZh": "埃索美拉唑"
+    }
+  },
+  "N03AX16": {
+    "atc": "N03AX16",
+    "aliases": {
+      "productNames": ["리리카캡슐75밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "프레가발린",
+      "inn": "pregabalin",
+      "innZh": "普瑞巴林"
+    }
+  },
+  "C10AA05": {
+    "atc": "C10AA05",
+    "aliases": {
+      "productNames": ["리피토정10밀리그램", "리피토정20밀리그램", "리피토정40밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "아토르바스타틴",
+      "inn": "atorvastatin",
+      "innZh": "阿托伐他汀"
+    }
+  },
+  "A02BX14": {
+    "atc": "A02BX14",
+    "aliases": {
+      "productNames": ["무코스타정100밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "레바미피드",
+      "inn": "rebamipide",
+      "innZh": "瑞巴派特"
+    }
+  },
+  "R05CB01": {
+    "atc": "R05CB01",
+    "aliases": {
+      "productNames": ["뮤테란과립100밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "아세틸시스테인",
+      "inn": "acetylcysteine",
+      "innZh": "乙酰半胱氨酸"
+    }
+  },
+  "M01AE01": {
+    "atc": "M01AE01",
+    "aliases": {
+      "productNames": ["부루펜시럽", "부루펜정400밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "이부프로펜",
+      "inn": "ibuprofen",
+      "innZh": "布洛芬"
+    }
+  },
+  "B01AC06": {
+    "atc": "B01AC06",
+    "aliases": {
+      "productNames": ["아스피린프로텍트정100밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "아스피린",
+      "inn": "acetylsalicylic acid",
+      "innZh": "阿司匹林"
+    }
+  },
+  "N02BE01": {
+    "atc": "N02BE01",
+    "aliases": {
+      "productNames": ["타이레놀정500밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "아세트아미노펜",
+      "inn": "paracetamol",
+      "innZh": "对乙酰氨基酚"
+    }
+  },
+  "N02AX02": {
+    "atc": "N02AX02",
+    "aliases": {
+      "productNames": ["트리돌캡슐50밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "트라마돌",
+      "inn": "tramadol",
+      "innZh": "曲马多"
+    }
+  },
+  "A10BA02": {
+    "atc": "A10BA02",
+    "aliases": {
+      "productNames": ["다이아벡스정500밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "메트포르민",
+      "inn": "metformin",
+      "innZh": "二甲双胍"
+    }
+  },
+  "B01AC04": {
+    "atc": "B01AC04",
+    "aliases": {
+      "productNames": ["플라빅스정75밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "클로피도그렐",
+      "inn": "clopidogrel",
+      "innZh": "氯吡格雷"
+    }
+  },
+  "C03CA01": {
+    "atc": "C03CA01",
+    "aliases": {
+      "productNames": ["라식스정40밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "푸로세미드",
+      "inn": "furosemide",
+      "innZh": "呋塞米"
+    }
+  },
+  "C08CA01": {
+    "atc": "C08CA01",
+    "aliases": {
+      "productNames": ["노바스크정5밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "암로디핀",
+      "inn": "amlodipine",
+      "innZh": "氨氯地平"
+    }
+  },
+  "G04CA02": {
+    "atc": "G04CA02",
+    "aliases": {
+      "productNames": ["하루날디정0.2밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "탐스로신",
+      "inn": "tamsulosin",
+      "innZh": "坦洛新"
+    }
+  },
+  "H03AA01": {
+    "atc": "H03AA01",
+    "aliases": {
+      "productNames": ["씬지로이드정0.1밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "레보티록신",
+      "inn": "levothyroxine sodium",
+      "innZh": "左甲状腺素钠"
+    }
+  },
+  "J01DC04": {
+    "atc": "J01DC04",
+    "aliases": {
+      "productNames": ["세파클러건조시럽"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "세파클러",
+      "inn": "cefaclor",
+      "innZh": "头孢克洛"
+    }
+  },
+  "M01AH01": {
+    "atc": "M01AH01",
+    "aliases": {
+      "productNames": ["쎄레브렉스캡슐200밀리그램"],
+      "ediCodes": []
+    },
+    "names": {
+      "ko": "세레콕시브",
+      "inn": "celecoxib",
+      "innZh": "塞来昔布"
+    }
+  }
+}

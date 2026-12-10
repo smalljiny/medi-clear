@@ -1,0 +1,284 @@
+/* 환자 화면(휴대폰) 배치. 값은 tokens.css 변수를 쓴다 */
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-patient-body);
+  line-height: var(--line-height-body);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+}
+
+.patient-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: baseline;
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--color-surface1);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.patient-band__lang {
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 홈 제목(h1)은 띠 글자 크기를 그대로 쓴다 */
+.patient-band__title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.patient-home,
+.patient-error,
+.patient-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+}
+
+/* 메뉴 카드·전화 링크: 손가락으로 누르기 쉬운 크기(높이 48px 이상, 폭 100%) */
+.patient-card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  width: 100%;
+  padding: var(--button-padding);
+  font: inherit;
+  font-size: var(--font-size-subhead);
+  text-align: left;
+  text-decoration: none;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.patient-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.patient-error__calls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+/* 메뉴 화면 본문: 환자 본문 글자 크기(18px, 17px 이상)를 명시해 둔다 */
+.patient-screen {
+  font-size: var(--font-size-patient-body);
+}
+
+.patient-screen h1:focus {
+  outline: none;
+}
+
+.patient-screen h1:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.patient-screen h2 {
+  margin: 0;
+  font-size: var(--font-size-subhead);
+}
+
+.patient-screen p,
+.patient-screen ul,
+.patient-screen ol,
+.patient-screen dl {
+  margin: 0;
+}
+
+.patient-sentences {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-left: var(--spacing-5);
+}
+
+.patient-sentences--marked {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* AI 번역 표시: 문장 뒤에 작은 띠 */
+.patient-ai-badge {
+  display: inline-block;
+  margin-left: var(--spacing-2);
+  padding: 0 var(--spacing-1);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-badge);
+}
+
+.patient-review__chapter,
+.patient-help-line,
+.patient-emergency__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-bottom: var(--spacing-4);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.patient-meds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-left: 0;
+  list-style: none;
+}
+
+.patient-calls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.patient-emergency dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.patient-emergency dt {
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 응급 카드 값: 응급실 의료진이 멀리서도 읽도록 크게 */
+.patient-emergency dd {
+  margin: 0;
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 전화 버튼: 이름과 번호를 한 줄에(좁으면 줄바꿈) */
+.patient-call {
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.patient-call__tel {
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 다음 진료·약 화면: 시간표는 자기 상자 안에서만 가로로 넘쳐 360px 화면 밖으로 나가지 않는다 */
+.patient-meds__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.patient-schedule {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.patient-schedule__table {
+  border-collapse: collapse;
+}
+
+.patient-schedule__table th,
+.patient-schedule__table td {
+  padding: var(--spacing-1) var(--spacing-2);
+  text-align: center;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.patient-schedule__table tr[aria-current="date"] {
+  background: var(--color-yellow-bg);
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 복용 체크 칸: 누르기 쉬운 크기(48px 이상) */
+.patient-schedule__check {
+  min-width: 48px;
+  min-height: 48px;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+.patient-schedule__check[aria-pressed="true"] {
+  color: var(--color-pass-text);
+  background: var(--color-pass-bg);
+  border-color: var(--color-pass-border);
+}
+
+.patient-schedule__check:disabled {
+  cursor: default;
+}
+
+.patient-schedule__check:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* 질문 만들기 화면: 입력 칸은 화면 폭에 맞추고, 한국어 번역은 의료진에게 보여 주기 좋게 크게(28px) 둔다 */
+.patient-question__suggestions,
+.patient-question__saved ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: 0;
+  list-style: none;
+}
+
+.patient-question__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--spacing-2);
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-input);
+}
+
+.patient-question__input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.patient-question__submit:disabled {
+  cursor: default;
+}
+
+.patient-question__result,
+.patient-question__saved li,
+.patient-question__failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.patient-question__saved li {
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--color-hairline);
+}
+
+/* 28px는 tokens.css에 없는 크기라 이 화면에서만 직접 쓴다(spec FR-15: 28px 이상) */
+.patient-question__ko {
+  font-size: 28px;
+  line-height: 1.4;
+  font-weight: var(--font-weight-emphasis);
+}
+
+.patient-question__original {
+  color: var(--color-ink-muted);
+}
+
+.patient-question__ai {
+  margin-left: 0;
+}
