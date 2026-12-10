@@ -226,8 +226,9 @@ async function requestRows(
   let payload: unknown
   try {
     payload = await response.json()
-  } catch {
-    return { kind: 'format' }
+  } catch (error) {
+    // JSON 문법 오류만 형식 오류(재요청)다. 본문을 읽다 난 시간 초과·중단·연결 끊김은 업스트림 실패다
+    return error instanceof SyntaxError ? { kind: 'format' } : { kind: 'upstream' }
   }
   const data = parseCompletion(payload)
   return data ? { kind: 'ok', data } : { kind: 'format' }

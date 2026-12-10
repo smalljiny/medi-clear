@@ -88,6 +88,12 @@ const USAGE_PATTERNS: readonly RegExp[] = [
   /\bprn\b/i,
   /통증\s*시/,
   /열\s*날\s*때/,
+  // 매일이 아닌 주기(C1): 월 n회·n주/개월/달/시간마다·n일에 한 번·Qnh/Qnd/Qnw·QOD
+  /월\s*\d+\s*회/,
+  /\d+\s*(?:주|개월|달|시간)\s*마다/,
+  /\d+\s*일\s*에\s*(?:한|1)\s*(?:번|회)/,
+  /\bq\d+[hdw]\b/i,
+  /\bqod\b/i,
 ]
 
 // 범위 표시(양 끝을 숫자로 읽지 못해도). 양 끝은 숫자·분수(«1/2»·«1⁄2»·«½») 글자 덩어리다.
@@ -145,15 +151,31 @@ function unitName(quantity: QuantityInput): string | undefined {
   return text === undefined || text === '' ? undefined : text
 }
 
-/** «1회 {low}~{high}{단위}». low·high·단위 글자 중 하나라도 없거나 low > high면 undefined */
+/** 단위 비교 열쇠: 단위 코드, 없으면 앞뒤 공백을 지운 unit, 그다음 code. 단위가 없으면 undefined */
+function unitKey(quantity: QuantityInput | undefined): string | undefined {
+  if (quantity === undefined) return undefined
+  const code = unitCodeFromQuantity(quantity)
+  if (code !== undefined) return code
+  const text = quantity.unit?.trim() || quantity.code?.trim()
+  return text === '' ? undefined : text
+}
+
+/**
+ * «1회 {low}~{high}{단위}». low·high·단위 글자 중 하나라도 없거나 low > high면 undefined.
+ * 단위는 low 것을 쓰고 low에 없으면 high 것을 쓴다. 양 끝 단위가 모두 있고 서로 다르면 undefined(H3)
+ */
 function doseSentence(dosage: DosageInput): string | undefined {
   const range = firstDoseRange(dosage)
   const low = range?.low
   const lowValue = low?.value
-  const high = range?.high?.value
+  const highQuantity = range?.high
+  const high = highQuantity?.value
   if (low === undefined || !isPositiveNumber(lowValue) || !isPositiveNumber(high)) return undefined
   if (lowValue > high) return undefined
-  const unit = unitName(low)
+  const lowKey = unitKey(low)
+  const highKey = unitKey(highQuantity)
+  if (lowKey !== undefined && highKey !== undefined && lowKey !== highKey) return undefined
+  const unit = unitName(low) ?? (highQuantity === undefined ? undefined : unitName(highQuantity))
   return unit === undefined ? undefined : `1회 ${lowValue}~${high}${unit}`
 }
 

@@ -9,7 +9,7 @@ export type RedactResult = {
 const RESIDENT_NUMBER = /\d{6}\s*-\s*[1-8*][\d*]{6}/
 
 // PDF에서 뽑은 글자의 대시 변형(하이픈·en dash·em dash·빼기 기호 등)
-const DASH_VARIANTS = /[‐‑‒–—―−]/g
+export const DASH_VARIANTS = /[‐‑‒–—―−]/g
 
 // 칸 이름. 원문 줄에 비교하고 공백은 칸 이름 안의 정해진 자리만 허용한다.
 // 줄 전체의 공백을 지우면 «급성 명치»처럼 단어 경계를 넘어 «성명»이 생겨 약 줄이 지워진다.
@@ -23,9 +23,10 @@ function stripSpaces(value: string): string {
   return value.replace(/\s+/g, '')
 }
 
+// 영문 이름은 EMR이 대문자로 찍는 경우가 많아 대소문자를 가리지 않고 비교한다(M1)
 function nameNeedle(patientName: string | undefined): string | undefined {
   if (patientName === undefined) return undefined
-  const compact = stripSpaces(patientName.normalize('NFKC'))
+  const compact = stripSpaces(patientName.normalize('NFKC')).toLowerCase()
   return Array.from(compact).length >= MIN_NAME_LENGTH ? compact : undefined
 }
 
@@ -39,8 +40,8 @@ function isSensitiveLine(rawLine: string, name: string | undefined): boolean {
   const line = normalizeForMatch(rawLine)
   if (RESIDENT_NUMBER.test(line)) return true
   if (FIELD_LABEL.test(line)) return true
-  // 환자 이름만 공백을 지우고 비교한다 (spec §3.3)
-  return name !== undefined && stripSpaces(line).includes(name)
+  // 환자 이름만 공백을 지우고 대소문자를 가리지 않고 비교한다 (spec §3.3, M1)
+  return name !== undefined && stripSpaces(line).toLowerCase().includes(name)
 }
 
 /**

@@ -529,6 +529,20 @@ describe('parse-text handler', () => {
       expect(fetchImpl).toHaveBeenCalledTimes(1)
     })
 
+    it.each([
+      ['a TimeoutError', () => new DOMException('timed out', 'TimeoutError')],
+      ['an AbortError', () => new DOMException('aborted', 'AbortError')],
+      ['a TypeError', () => new TypeError('network error')],
+    ])('returns 502 without retry when reading the body throws %s (1 call)', async (_n, make) => {
+      const failing = new Response('{}', { status: 200 })
+      vi.spyOn(failing, 'json').mockRejectedValue(make())
+      const fetchImpl = fetchReturning(failing, completion(JSON.stringify(VALID_ROWS)))
+      const handler = createParseTextHandler({ fetchImpl, env: ENV })
+      const response = await handler(jsonRequest({ text: SECRET_TEXT }))
+      await expectGenericError(response, 502)
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+
     it('returns 502 without retry when OpenAI responds 500 (1 call)', async () => {
       const fetchImpl = fetchReturning(
         new Response(JSON.stringify({ error: { message: 'upstream detail' } }), { status: 500 }),

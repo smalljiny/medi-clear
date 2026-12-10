@@ -3,6 +3,7 @@
 import { type Medication, MedicationSchema, type MedSource, PositiveIntSchema } from '../domain'
 import { buildFreeText, isIrregularUsageText, isRangeDoseText, matchRange } from './irregular'
 import type { ParseTextRow } from './parseTextContract'
+import { DASH_VARIANTS } from './redact'
 import { koreanUsageToSlots } from './timing'
 import { unitCodeFromText } from './units'
 
@@ -10,21 +11,25 @@ import { unitCodeFromText } from './units'
 const NUM = String.raw`\d+(?:\.\d+)?`
 const NUMBER = new RegExp(NUM, 'g')
 
-// 단일 용량: 숫자 하나와 뒤 글자. 숫자 앞에 숫자·«.»·«/»·«⁄»·«-»가 있으면 받지 않는다
-// («.5»·«-1»·분수 «1/2»·NFKC 뒤 «½»=«1⁄2»가 엉뚱한 용량이 되지 않도록)
-const SINGLE_DOSE_PATTERN = new RegExp(String.raw`(?<![\d./⁄-])(${NUM})\s*(.*)$`)
+// 단일 용량: 글자가 숫자로 시작할 때만(앞 공백 허용) 그 숫자와 뒤 글자.
+// «.5»·«-1»·«최대 2정»처럼 숫자 앞에 다른 글자가 있으면 받지 않는다(M4)
+const SINGLE_DOSE_PATTERN = new RegExp(String.raw`^\s*(${NUM})\s*(.*)$`)
 
 // 단위 글자에 숫자·분수 기호가 있으면 용량을 믿지 않는다(«1정/일»)
 const UNSAFE_UNIT_TEXT = /[\d/⁄]/
 
-// 일수 칸: 숫자 뒤가 비었거나 «일»·«일간»뿐일 때만 일수다(«2주»·«1개월»·«5일분»은 비움)
-const DAYS_SUFFIX_PATTERN = /\d\s*(?:일\s*(?:간\s*)?)?$/
+// 일수 칸: 글자 전체가 «(총) n(일·일간)»일 때만 일수다(«2주»·«5일분»·«-5일»·«매월 1일»은 비움, M4)
+const DAYS_PATTERN = /^\s*(?:총\s*)?(\d+)\s*(?:일\s*(?:간\s*)?)?$/
 
 // 범위 문장 앞머리(spec §3.2 «1회 …»)
 const PER_DOSE_PREFIX = '1회 '
 
-// «1일 n회»
-const PER_DAY_PATTERN = /(?<![\d.])1\s*일\s*(\d+)\s*회/
+// 하루 횟수가 분명한 횟수 칸 글자 전체: «n»·«n회»·«n번»·«1일 n회/번»·«하루 n회/번»(C1·H2)
+const DAILY_COUNT_PATTERN = /^\s*(?:(?:1\s*일|하루)\s*(\d+)\s*(?:회|번)|(\d+)\s*(?:회|번)?)\s*$/
+
+// 용법 원문에 이미 횟수 표현이 있는지(«3회»·«세 번»·«하루»·QD~QID). 있으면 «1일 n회» 조각을 붙이지 않는다(H1)
+const FREQUENCY_EXPRESSION_PATTERN =
+  /\d\s*(?:회|번)|(?:한|두|세|네|다섯)\s*(?:회|번)|하루|\b(?:QD|BID|TID|QID)\b/i
 
 // QD·BID·TID·QID(대소문자 무시) → 하루 횟수
 const ABBREVIATIONS: ReadonlyMap<string, number> = new Map([
@@ -34,7 +39,7 @@ const ABBREVIATIONS: ReadonlyMap<string, number> = new Map([
   ['QID', 4],
 ])
 const ABBREVIATION_PATTERN = new RegExp(
-  String.raw`\b(?:${[...ABBREVIATIONS.keys()].join('|')})\b`,
+  String.raw`^\s*(${[...ABBREVIATIONS.keys()].join('|')})\s*$`,
   'i',
 )
 
@@ -43,9 +48,12 @@ function present(text: string | undefined): string | undefined {
   return text === undefined || text.trim() === '' ? undefined : text
 }
 
-/** NFKC로 맞춘 글자. 공백뿐이거나 없으면 undefined */
+/**
+ * 숫자를 읽을 글자: NFKC로 맞추고 대시 변형(«−»·«—» 등)을 «-»로 바꾼다(M4).
+ * 공백뿐이거나 없으면 undefined
+ */
 function normalized(text: string | undefined): string | undefined {
-  return present(text)?.normalize('NFKC')
+  return present(text)?.normalize('NFKC').replace(DASH_VARIANTS, '-')
 }
 
 /** MedicationSchema의 frequency·days와 같은 규칙(안전한 1 이상 정수). 너무 큰 수는 비운다(M4) */
@@ -59,12 +67,6 @@ function singleNumber(text: string): number | undefined {
   return numbers.length === 1 ? Number(numbers[0]) : undefined
 }
 
-/** 숫자가 정확히 하나이고 1 이상 정수면 그 숫자 */
-function singlePositiveInt(text: string): number | undefined {
-  const single = singleNumber(text)
-  return single === undefined ? undefined : positiveInt(single)
-}
-
 interface DoseResult {
   readonly dose?: number
   readonly unitText?: string
@@ -75,7 +77,7 @@ interface DoseResult {
 }
 
 /**
- * 범위가 아닌 용량 글자는 숫자가 정확히 하나이고, 앞에 숫자·«.»·«/»·«⁄»·«-»가 없고,
+ * 범위가 아닌 용량 글자는 숫자가 정확히 하나이고, 글자가 그 숫자로 시작하며(앞 공백 허용),
  * 뒤 글자에 숫자·«/»·«⁄»가 없을 때만 용량(0 초과)과 단위 글자로 쓴다. 그 밖은 둘 다 비운다
  */
 function readSingleDose(doseText: string): DoseResult {
@@ -103,9 +105,10 @@ function readDose(doseText: string | undefined): DoseResult {
   return isRangeDoseText(doseText) ? { unreadableRange: true } : readSingleDose(doseText)
 }
 
-/** 일수: 숫자가 하나뿐이고 1 이상 정수이며 뒤가 비었거나 «일»일 때만(H2) */
+/** 일수: 글자 전체가 «(총) n(일·일간)»이고 n이 1 이상 정수일 때만(H2·M4) */
 function readDays(daysText: string): number | undefined {
-  return DAYS_SUFFIX_PATTERN.test(daysText) ? singlePositiveInt(daysText) : undefined
+  const match = DAYS_PATTERN.exec(daysText)
+  return match === null ? undefined : positiveInt(Number(match[1]))
 }
 
 /**
@@ -152,13 +155,21 @@ function joinFreeText(pieces: ReadonlyArray<string | undefined>): string | undef
   return kept.length > 0 ? kept.join(', ') : undefined
 }
 
-/** «1일 n회» → n, QD~QID → 1~4, 숫자가 하나뿐이면 그 숫자. 그 밖은 비움(정수 1 이상만) */
+/**
+ * 글자 전체가 하루 횟수로 분명할 때만 읽는다: «n»·«n회/번»·«1일 n회/번»·«하루 n회/번» → n,
+ * QD~QID → 1~4. 그 밖(«월 1회»·«Q8H»·«1일 1회~2회»·«하루 세 번»·1 미만·너무 큰 수)은 undefined(C1·H2)
+ */
 function readFrequency(text: string): number | undefined {
-  const perDay = PER_DAY_PATTERN.exec(text)
-  if (perDay !== null) return positiveInt(Number(perDay[1]))
+  const daily = DAILY_COUNT_PATTERN.exec(text)
+  if (daily !== null) return positiveInt(Number(daily[1] ?? daily[2]))
   const abbreviation = ABBREVIATION_PATTERN.exec(text)
-  if (abbreviation !== null) return ABBREVIATIONS.get(abbreviation[0].toUpperCase())
-  return singlePositiveInt(text)
+  const name = abbreviation?.[1]
+  return name === undefined ? undefined : ABBREVIATIONS.get(name.toUpperCase())
+}
+
+/** 범위 용량 행에 붙이는 하루 횟수 조각(KR Core buildFreeText의 «1일 n회» 문장과 같은 글자, H1) */
+function dailyFrequencySentence(frequency: number): string | undefined {
+  return buildFreeText({ timing: { repeat: { frequency, period: 1, periodUnit: 'd' } } })
 }
 
 /**
@@ -170,8 +181,10 @@ function readFrequency(text: string): number | undefined {
  * 용량·단위·횟수·일수·용법 글자는 NFKC로 맞춰 읽는다.
  * irregular 행은 slots []·slotsDefaulted false(G6). freeText는 아래 조각을 이 순서로 «, »로 잇는다
  * (빈 조각·앞 조각에 그대로 들어 있는 조각은 뺀다. 원문이 가진 용법 정보를 잃지 않게 한다):
- * 정규화 전 용법 원문(G12), 횟수 칸이 자유 용법(«주 3회»·«격일»)일 때 정규화 전 횟수 원문(frequency는 비운다),
- * 범위 용량일 때 범위 문장(«1회 {low}~{high}{단위}», 못 만들면 뺀다. 양 끝을 읽지 못하면 «1회 {용량 원문}»).
+ * 정규화 전 용법 원문(G12), 횟수 칸이 하루 횟수로 분명하지 않을 때(«주 3회»·«월 1회»·«1일 1회~2회»)
+ * 정규화 전 횟수 원문(frequency는 비운다), 범위 용량일 때 범위 문장(«1회 {low}~{high}{단위}», 못 만들면 뺀다.
+ * 양 끝을 읽지 못하면 «1회 {용량 원문}»), 범위 용량 때문에만 자유 용법이고 하루 횟수를 읽었으며
+ * 용법 원문에 횟수 표현이 없을 때 «1일 {frequency}회»(KR Core 문장 순서와 같다, H1).
  * 정규 행은 freeText가 없다
  * ingredientCode는 넣지 않는다. 결과가 MedicationSchema를 통과하지 못하면 예외를 던진다
  */
@@ -186,20 +199,22 @@ export function rowToMedication(
   const usageText = usageOriginal?.normalize('NFKC')
   const frequencyOriginal = present(row.frequencyText)
   const frequencyText = frequencyOriginal?.normalize('NFKC')
-  // 횟수 칸의 «주 3회»·«격일»도 자유 용법이다(H1). 그 숫자는 하루 횟수가 아니라 비운다
-  const frequencyIrregular = frequencyText !== undefined && isIrregularUsageText(frequencyText)
+  // 횟수 칸은 하루 횟수가 분명할 때만 읽는다(C1·H2). «주 3회»·«월 1회»·«Q8H»·«1일 1회~2회»처럼
+  // 자유 용법 낱말이 있거나 읽지 못한 글자는 자유 용법이다. 그 숫자는 하루 횟수가 아니라 비운다
+  const dailyFrequency =
+    frequencyText === undefined || isIrregularUsageText(frequencyText)
+      ? undefined
+      : readFrequency(frequencyText)
+  const frequencyIrregular = frequencyText !== undefined && dailyFrequency === undefined
   const doseResult = readDose(doseText)
-  const irregular =
-    doseResult.range !== undefined ||
-    doseResult.unreadableRange === true ||
-    frequencyIrregular ||
-    (usageText !== undefined && isIrregularUsageText(usageText))
+  const rangeDose = doseResult.range !== undefined || doseResult.unreadableRange === true
+  const usageIrregular = usageText !== undefined && isIrregularUsageText(usageText)
+  const irregular = rangeDose || frequencyIrregular || usageIrregular
 
   const unitOriginal = present(row.unitText)
   const unitText = unitOriginal?.normalize('NFKC').trim() ?? doseResult.unitText
   const unitCode = unitText === undefined ? undefined : unitCodeFromText(unitText)
-  const frequency =
-    frequencyText === undefined || frequencyIrregular ? undefined : readFrequency(frequencyText)
+  const frequency = dailyFrequency
   const daysText = normalized(row.daysText)
   const days = daysText === undefined ? undefined : readDays(daysText)
   const { dose } = doseResult
@@ -212,11 +227,21 @@ export function rowToMedication(
     doseResult.unreadableRange === true && doseOriginal !== undefined
       ? rawRangeSentence(doseOriginal, unitOriginal)
       : readableRangeSentence(doseResult, unitText)
+  // 범위 용량 때문에만 자유 용법이 된 행은 하루 횟수가 칸에서 사라지므로 «1일 n회»를 잇는다(H1).
+  // 용법 원문에 이미 횟수 표현이 있으면 넣지 않는다
+  const frequencyPiece =
+    rangeDose &&
+    !usageIrregular &&
+    frequency !== undefined &&
+    !(usageText !== undefined && FREQUENCY_EXPRESSION_PATTERN.test(usageText))
+      ? dailyFrequencySentence(frequency)
+      : undefined
   const freeText = irregular
     ? joinFreeText([
         usageOriginal,
         frequencyIrregular ? frequencyOriginal : undefined,
         rangeSentence,
+        frequencyPiece,
       ])
     : undefined
 

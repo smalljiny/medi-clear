@@ -111,6 +111,18 @@ describe('redact — 환자 이름', () => {
       removed: false,
     },
     {
+      name: '대문자로 적힌 영문 이름(M1)',
+      line: 'NGUYEN VAN A',
+      patientName: 'Nguyen Van A',
+      removed: true,
+    },
+    {
+      name: '소문자 입력 이름과 섞인 대소문자 줄(M1)',
+      line: 'Patient: John Doe',
+      patientName: 'JOHN DOE',
+      removed: true,
+    },
+    {
       name: '이름이 없는 줄은 남음',
       line: '처방 의료기관: 메디병원',
       patientName: '홍길동',
