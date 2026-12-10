@@ -458,3 +458,15 @@ describe('isProhibition — PR 4차 리뷰(«안 되지 않~»·이중 부정 «
     expect(isProhibition(clause).kind).toBe('prohibited')
   })
 })
+
+describe('isProhibition — PR 5차 리뷰 선택 보강(«면 안 되» 이중 부정·붙여 쓰기)', () => {
+  it.each([
+    '샤워하면 안 되지 않습니다',
+    '샤워하면 안 되지 않아요',
+    '샤워하면 안 되지 않는다',
+    '샤워하면 안되는것이아닙니다',
+    '샤워하면 안되지않습니다',
+  ])('«%s»는 금지가 아니다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('allowed')
+  })
+})

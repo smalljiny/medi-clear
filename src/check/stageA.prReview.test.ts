@@ -344,3 +344,11 @@ describe('checkSentenceA — PR 4차 리뷰', () => {
     expect(result.status).toBe('red')
   })
 })
+
+describe('checkSentenceA — PR 5차 리뷰 선택 보강', () => {
+  it('메모 «샤워 금지» ↔ 정리 «샤워하면 안 되지 않습니다»는 R3m 빨강이다', () => {
+    const result = check('샤워 금지', '샤워하면 안 되지 않습니다')
+    expect(rules(result)).toContain('R3m')
+    expect(result.status).toBe('red')
+  })
+})
