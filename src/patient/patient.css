@@ -67,3 +67,102 @@ body {
   flex-direction: column;
   gap: var(--spacing-3);
 }
+
+/* 메뉴 화면 본문: 환자 본문 글자 크기(18px, 17px 이상)를 명시해 둔다 */
+.patient-screen {
+  font-size: var(--font-size-patient-body);
+}
+
+.patient-screen h1:focus {
+  outline: none;
+}
+
+.patient-screen h1:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.patient-screen h2 {
+  margin: 0;
+  font-size: var(--font-size-subhead);
+}
+
+.patient-screen p,
+.patient-screen ul,
+.patient-screen ol,
+.patient-screen dl {
+  margin: 0;
+}
+
+.patient-sentences {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-left: var(--spacing-5);
+}
+
+.patient-sentences--marked {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* AI 번역 표시: 문장 뒤에 작은 띠 */
+.patient-ai-badge {
+  display: inline-block;
+  margin-left: var(--spacing-2);
+  padding: 0 var(--spacing-1);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-badge);
+}
+
+.patient-review__chapter,
+.patient-help-line,
+.patient-emergency__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-bottom: var(--spacing-4);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.patient-meds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-left: 0;
+  list-style: none;
+}
+
+.patient-calls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.patient-emergency dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.patient-emergency dt {
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 응급 카드 값: 응급실 의료진이 멀리서도 읽도록 크게 */
+.patient-emergency dd {
+  margin: 0;
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-emphasis);
+}
+
+/* 전화 버튼: 이름과 번호를 한 줄에(좁으면 줄바꿈) */
+.patient-call {
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.patient-call__tel {
+  font-weight: var(--font-weight-emphasis);
+}
