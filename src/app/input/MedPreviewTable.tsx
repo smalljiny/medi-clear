@@ -10,8 +10,8 @@ const t = strings.medTable
 type Lookup = Readonly<Record<string, string>>
 const NO_LABELS: Lookup = {}
 
-// 검증을 통과한 ko 언어 파일만 쓴다(깨졌으면 코드를 그대로 보인다)
-function koLabels(): { units: Lookup; slots: Lookup; meals: Lookup } {
+// 검증을 통과한 ko 언어 파일만 쓴다(깨졌으면 코드를 그대로 보인다). 확인 화면 약 표 편집기도 쓴다
+export function koLabels(): { units: Lookup; slots: Lookup; meals: Lookup } {
   const ko = loadedParts().languages.ko
   return ko === undefined
     ? { units: NO_LABELS, slots: NO_LABELS, meals: NO_LABELS }
@@ -19,7 +19,7 @@ function koLabels(): { units: Lookup; slots: Lookup; meals: Lookup } {
 }
 
 /** 언어 파일 표에서 코드의 한국어 이름을 찾는다. 없으면 코드 그대로 */
-function label(table: Lookup, code: string): string {
+export function label(table: Lookup, code: string): string {
   return Object.hasOwn(table, code) ? (table[code] ?? code) : code
 }
 
@@ -45,7 +45,8 @@ function formatSlots(slots: readonly Slot[]): string {
         .join(', ')
 }
 
-function cells(med: Medication): string[] {
+/** 약 한 행의 표시 칸(약 이름·1회 양·하루 횟수·복용 시점·일수). 확인 화면 약 표도 같은 칸을 쓴다 */
+export function medCells(med: Medication): string[] {
   return [
     med.productName,
     formatDose(med),
@@ -80,7 +81,7 @@ export function MedPreviewTable({ meds }: MedPreviewTableProps) {
           // 약 표는 순서만으로 구분된다(같은 약이 두 번 나올 수 있다)
           // biome-ignore lint/suspicious/noArrayIndexKey: 행 식별자가 없다
           <tr key={index}>
-            {cells(med).map((text, col) => (
+            {medCells(med).map((text, col) => (
               <td key={HEADERS[col]}>{text}</td>
             ))}
           </tr>

@@ -80,3 +80,22 @@ export function useRetranslate(retry: RetrySentenceFn = retrySentence): Retransl
 
   return { busy, errors, run }
 }
+
+/** 다시 번역 결과를 반영할 곳: 공용 다시 번역 상태, state 교체 함수, 화면에 아직 있는지 */
+export interface RetranslateTarget {
+  readonly shared: Retranslate
+  readonly onChange: (state: CheckState) => void
+  /** 표가 아직 화면에 있는가(다시 번역이 끝난 뒤 사라진 표에서 onChange를 부르지 않는다) */
+  readonly isMounted: () => boolean
+}
+
+/** ids를 다시 번역하고, 표가 아직 있으면 결과 state로 통째로 바꾼다(P-5). ids가 비면 아무것도 하지 않는다 */
+export async function retranslateAndApply(
+  target: RetranslateTarget,
+  state: CheckState,
+  ids: readonly string[],
+): Promise<void> {
+  if (ids.length === 0) return
+  const retranslated = await target.shared.run(state, ids)
+  if (target.isMounted()) target.onChange(retranslated)
+}

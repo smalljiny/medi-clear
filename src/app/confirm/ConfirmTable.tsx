@@ -8,7 +8,14 @@ import { useIsMounted } from '../useIsMounted.ts'
 import { ConfirmRow, type RowActions } from './ConfirmRow.tsx'
 import { confirmSentence, type SentenceRow, sentenceRows, translateFailed } from './model.ts'
 import type { SentenceEdit } from './SentenceEditor.tsx'
-import { type Retranslate, type RetrySentenceFn, useRetranslate } from './useRetranslate.ts'
+import { useAnnouncement } from './useAnnouncement.ts'
+import {
+  type Retranslate,
+  type RetranslateTarget,
+  type RetrySentenceFn,
+  retranslateAndApply,
+  useRetranslate,
+} from './useRetranslate.ts'
 
 const text = strings.confirmTable
 
@@ -53,22 +60,10 @@ function useRovingRow(rows: readonly SentenceRow[]) {
 
 type Roving = ReturnType<typeof useRovingRow>
 
-interface TableContext {
+interface TableContext extends RetranslateTarget {
   readonly state: CheckState
-  readonly onChange: (state: CheckState) => void
   readonly check: BookletCheck
   readonly roving: Roving
-  readonly shared: Retranslate
-  /** 표가 아직 화면에 있는가(다시 번역이 끝난 뒤 사라진 표에서 onChange를 부르지 않는다) */
-  readonly isMounted: () => boolean
-}
-
-/** aria-live 알림. 같은 문구를 다시 내도 읽히도록 낼 때마다 번호를 올려 안쪽 요소를 새로 그린다 */
-function useAnnouncement() {
-  const [announcement, setAnnouncement] = useState({ message: '', count: 0 })
-  const announce = (message: string) =>
-    setAnnouncement((previous) => ({ message, count: previous.count + 1 }))
-  return { announcement, announce }
 }
 
 // Enter 확인: 다시 번역 중·거절이면 이유를 알리고, 확인하면 다음 줄로 간다
@@ -79,12 +74,6 @@ function confirmRow(ctx: TableContext, id: string, announce: (message: string) =
   announce('')
   ctx.onChange(outcome.state)
   ctx.roving.focusRow(ctx.roving.offset(id, 1) ?? id)
-}
-
-// 다시 번역하고, 표가 아직 있으면 결과 state로 통째로 바꾼다(P-5)
-async function retranslateAndApply(ctx: TableContext, state: CheckState, ids: readonly string[]) {
-  const retranslated = await ctx.shared.run(state, ids)
-  if (ctx.isMounted()) ctx.onChange(retranslated)
 }
 
 // [고치기] 저장: recheck(sentence) 결과를 반영하고, 번역이 지워진 free 문장이면 이어서 다시 번역한다

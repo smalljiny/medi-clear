@@ -9,12 +9,14 @@ import type {
   CheckTarget,
   Lang,
   LockReason,
+  Medication,
   Reason,
   Sentence,
   Status,
 } from '../../domain/index.ts'
 import { SectionSchema } from '../../domain/index.ts'
-import { strings } from '../strings.ko.ts'
+import type { ApiErrorKind } from '../../pipeline/index.ts'
+import { apiErrorMessage, strings } from '../strings.ko.ts'
 
 const text = strings.confirm
 
@@ -136,6 +138,59 @@ export function sentenceRows(
   const rank = (row: SentenceRow) => SECTION_ORDER.indexOf(row.sentence.section)
   // Array.prototype.sort는 안정 정렬이라 같은 칸의 원래 순서를 지킨다(lib이 ES2022라 toSorted 대신 복사 후 정렬)
   return [...rows].sort((a, b) => rank(a) - rank(b))
+}
+
+/** 약 표 행 하나: 행과 위치, 상태 배지 상태·이유 목록 */
+export interface MedRow {
+  readonly med: Medication
+  readonly index: number
+  readonly status: Status
+  readonly reasons: readonly Reason[]
+}
+
+/**
+ * 약 표에 보일 행(처방 순서). 상태는 요약과 같은 기준(check.results의 그 행 결과 중 높은 것)이고,
+ * 같은 사유는 한 번만 담는다. `check`는 화면이 그 렌더에서 계산한 `computeLock(state)` 결과를 넘긴다.
+ */
+export function medRows(state: CheckState, check: BookletCheck = computeLock(state)): MedRow[] {
+  return rowsOf(state, check).flatMap((row): MedRow[] => {
+    if (row.kind !== 'med' || row.target.kind !== 'med') return []
+    const { index } = row.target
+    const med = state.input.meds[index]
+    return med === undefined
+      ? []
+      : [{ med, index, status: row.status, reasons: dedupeReasons(row.reasons) }]
+  })
+}
+
+/** 약 표 행 하나를 근거로 쓰는 문장(evidence가 그 행의 처방) */
+export function medSentences(state: CheckState, index: number): Sentence[] {
+  return state.sentences.filter(
+    (sentence) => sentence.evidence.type === 'prescription' && sentence.evidence.medIndex === index,
+  )
+}
+
+/**
+ * 약 표 [고치기] 저장 뒤 다시 번역할 문장 id(P-6): 그 행을 근거로 쓰는 자유 용법(free) 문장 중
+ * 번역이 지워진(forwardFailed) 것. `state`는 recheck(med)가 돌려준 state다
+ */
+export function medRetranslateIds(state: CheckState, index: number): string[] {
+  return medSentences(state, index)
+    .filter((sentence) => sentence.kind === 'free' && sentence.translateState === 'forwardFailed')
+    .map((sentence) => sentence.id)
+}
+
+/** 약 표 행 아래에 보일 다시 번역 오류 문구: 그 행 근거 문장의 오류(같은 문구는 한 번) */
+export function medErrorMessages(
+  state: CheckState,
+  index: number,
+  errors: Readonly<Record<string, ApiErrorKind>>,
+): string[] {
+  const messages = medSentences(state, index).flatMap((sentence) => {
+    const kind = errors[sentence.id]
+    return kind === undefined ? [] : [apiErrorMessage(kind)]
+  })
+  return [...new Set(messages)]
 }
 
 // 두 확인 함수가 함께 쓰는 거절 판정: 없는(뺀) 대상, 잠금 빨강

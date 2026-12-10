@@ -260,3 +260,15 @@ a:focus-visible {
 .booklet-info__error {
   color: var(--color-red-text);
 }
+
+/* 확인 화면 약 표: 처방 원문을 표 옆에 나란히 둔다 */
+.med-table__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.med-table__source pre {
+  white-space: pre-wrap;
+}
