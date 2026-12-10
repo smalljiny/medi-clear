@@ -8,6 +8,14 @@ body {
   background: var(--color-canvas);
 }
 
+/* 폼 컨트롤은 브라우저 기본값으로 글꼴을 물려받지 않으므로 본문 글꼴을 따르게 한다 */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -99,4 +107,60 @@ a:focus-visible {
   color: var(--color-red-text);
   background: var(--color-red-bg);
   border-color: var(--color-red-border);
+}
+
+/* 교육 메모 편집기: 줄 번호 칸과 textarea가 같은 줄 높이로 나란히 스크롤한다 */
+.memo-editor {
+  display: flex;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-input);
+  background: var(--color-canvas);
+  font-family: var(--font-mono);
+  line-height: var(--line-height-body);
+}
+
+.memo-editor__gutter {
+  overflow: hidden;
+  padding: var(--spacing-2);
+  min-width: 3ch;
+  text-align: right;
+  color: var(--color-ink-muted);
+  background: var(--color-surface1);
+  border-right: 1px solid var(--color-hairline);
+  user-select: none;
+}
+
+.memo-editor__line--current {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-emphasis);
+}
+
+.memo-editor__text {
+  flex: 1;
+  min-height: 12em;
+  padding: var(--spacing-2);
+  border: 0;
+  resize: vertical;
+  overflow: auto;
+}
+
+.language-radio__option,
+.education-checklist__item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--touch-target-min);
+}
+
+.language-radio__issues {
+  margin: var(--spacing-2) 0 0;
+  padding-left: var(--spacing-4);
+  color: var(--color-red-text);
+}
+
+.education-checklist__recommended {
+  padding: 0 var(--spacing-1);
+  border-radius: var(--radius-badge);
+  color: var(--color-phrase-text);
+  background: var(--color-phrase-bg);
 }
