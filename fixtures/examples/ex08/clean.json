@@ -182,14 +182,14 @@
       "confirmed": false,
       "id": "r1",
       "section": "myMeds",
-      "ko": "옆구리 통증이 있을 때 1정씩 식후에 드세요, 하루 3번까지입니다.",
+      "ko": "옆구리 통증이 있을 때 1정, 식후, 하루 3번까지",
       "evidence": {
         "type": "prescription",
         "medIndex": 1
       },
       "kind": "free",
       "translated": "เมื่อปวดสีข้าง กินครั้งละ ๑ เม็ด หลังอาหาร ไม่เกินวันละ ๓ ครั้ง",
-      "backTranslated": "옆구리 통증이 있을 때 1정씩 식후에 드세요, 하루 3번까지입니다.",
+      "backTranslated": "옆구리 통증이 있을 때 1정, 식후, 하루 3번까지 드세요.",
       "aiTranslated": true,
       "translateState": "ok"
     }

@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "m:0",
+      "text": "Bạn được xuất viện sau khi điều trị nhồi máu não nhẹ."
+    },
+    {
+      "id": "m:1",
+      "text": "Uống thuốc làm loãng máu mỗi sáng sau ăn. Không được tự ý ngưng thuốc."
+    },
+    {
+      "id": "m:2",
+      "text": "Uống thuốc mỡ máu trước khi đi ngủ."
+    },
+    {
+      "id": "m:3",
+      "text": "Hãy bỏ thuốc lá. Không uống rượu."
+    },
+    {
+      "id": "m:4",
+      "text": "Nếu một bên tay chân yếu đi hoặc nói khó, hãy gọi ngay 119."
+    },
+    {
+      "id": "m:5",
+      "text": "Tái khám khoa ngoại thần kinh sau 4 tuần."
+    }
+  ]
+}
