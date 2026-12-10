@@ -8,6 +8,7 @@ import '@fontsource/ibm-plex-sans-thai/400.css'
 import '@fontsource/ibm-plex-sans-thai/600.css'
 import '@fontsource/noto-sans-sc/400.css'
 import '@fontsource/noto-sans-sc/600.css'
+import { registerSW } from 'virtual:pwa-register'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PatientApp } from './PatientApp.tsx'
@@ -24,3 +25,6 @@ createRoot(rootElement).render(
     <PatientApp />
   </StrictMode>,
 )
+
+// 한 번 연 환자 화면을 오프라인에서도 다시 열 수 있게 Service Worker를 등록한다(의료진 앱은 등록하지 않는다)
+registerSW({ immediate: true })
