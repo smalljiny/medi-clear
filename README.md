@@ -33,60 +33,63 @@ npm install
 npm run dev          # http://localhost:5173 (의료진 화면), /p/ (환자 화면)
 ```
 
-`npm run dev`(Vite)는 화면만 띄우고 `api/` 함수는 실행하지 않는다. 메모 정리·번역까지 실제로 돌리려면 Vercel CLI로 함수와 함께 띄우고, 서버 환경 변수를 둔다.
+`npm run dev`(Vite)는 화면만 띄우고 `api/` 함수는 실행하지 않는다. 메모 정리·번역까지 실제로 돌리려면 아래 환경 변수를 `.env`에 두고 함수와 함께 띄운다.
 
 ```bash
-npx vercel dev
+npx vite --config vite.local-api.config.ts --port 5175   # 로컬: api/*.ts를 개발 서버에서 직접 실행
+npx vercel dev                                         # 또는 Vercel CLI
 ```
 
-| 환경 변수 | 값 |
-|---|---|
-| `OPENAI_API_KEY` | OpenAI API 키 |
-| `OPENAI_MODEL` | Structured Outputs(strict)를 지원하는 모델 이름 |
+| 환경 변수        | 값                                              |
+| ---------------- | ----------------------------------------------- |
+| `OPENAI_API_KEY` | OpenAI API 키                                   |
+| `OPENAI_MODEL`   | Structured Outputs(strict)를 지원하는 모델 이름 |
 
 `VITE_` 접두어를 붙이지 않는다(브라우저 번들에 들어가면 안 된다). `.env`는 커밋하지 않는다.
 
 ## 스크립트
 
-| 명령 | 하는 일 |
-|---|---|
-| `npm run dev` | 개발 서버 |
-| `npm run build` | 타입 검사 + 프로덕션 빌드(`dist/`) |
-| `npm run typecheck` | 타입 검사 |
-| `npm run lint` | Biome 검사 |
-| `npm run test` | Vitest 단위·컴포넌트 테스트와 커버리지 |
-| `npm run test:e2e` | Playwright e2e(개발 서버 5173, API는 mock) |
+| 명령                       | 하는 일                                        |
+| -------------------------- | ---------------------------------------------- |
+| `npm run dev`              | 개발 서버                                      |
+| `npm run build`            | 타입 검사 + 프로덕션 빌드(`dist/`)             |
+| `npm run typecheck`        | 타입 검사                                      |
+| `npm run lint`             | Biome 검사                                     |
+| `npm run test`             | Vitest 단위·컴포넌트 테스트와 커버리지         |
+| `npm run test:e2e`         | Playwright e2e(개발 서버 5173, API는 mock)     |
 | `npm run test:e2e:preview` | 프로덕션 빌드(4173)에서 환자 화면 오프라인 e2e |
-| `npm run check:dist` | 빌드 산출물 검사 |
-| `npm run tokens:css` | 디자인 토큰 CSS 생성 |
+| `npm run test:e2e:real`    | 실제 OpenAI API로 실사용 e2e(5175, 비용 발생)  |
+| `npm run check:dist`       | 빌드 산출물 검사                               |
+| `npm run tokens:css`       | 디자인 토큰 CSS 생성                           |
 
-e2e를 처음 돌릴 때는 `npx playwright install chromium`이 필요하다.
+e2e를 처음 돌릴 때는 `npx playwright install chromium`이 필요하다. 실사용 e2e 기록(영상·보고서)은 `docs/test-runs/`에 있다.
 
 ## 디렉터리
 
-| 경로 | 내용 |
-|---|---|
-| `src/app/` | 의료진 화면: 입력 A, 처리, 확인 B, 화면 전환 상태 |
-| `src/output/` | 출력 화면 C |
-| `src/booklet/` | 책자 페이로드·QR 압축·책자 뷰·A4 인쇄 컴포넌트 |
-| `src/patient/` | 환자 화면(QR 진입점, 메뉴, 오프라인) |
-| `src/pipeline/` | 정리·번역 처리 흐름과 API 계약 |
-| `src/check/` | 확인 상태와 출력 잠금 판정 |
-| `src/prescription/` | KR Core·처방전 PDF·처방 글자 읽기 |
-| `src/phrases/`, `src/data/` | 고정 문구 카탈로그(5개 언어)와 정적 데이터 |
-| `api/` | 서버리스 함수(`organize`, `translate`, `parse-text`, `question`) |
-| `e2e/` | Playwright e2e(`staff/`, `booklet/`, `patient/`, `preview/`, `flow/`) |
-| `fixtures/` | 예시 메모·처방·API 응답 픽스처 |
+| 경로                        | 내용                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| `src/app/`                  | 의료진 화면: 입력 A, 처리, 확인 B, 화면 전환 상태                                            |
+| `src/output/`               | 출력 화면 C                                                                                  |
+| `src/booklet/`              | 책자 페이로드·QR 압축·책자 뷰·A4 인쇄 컴포넌트                                               |
+| `src/patient/`              | 환자 화면(QR 진입점, 메뉴, 오프라인)                                                         |
+| `src/pipeline/`             | 정리·번역 처리 흐름과 API 계약                                                               |
+| `src/check/`                | 확인 상태와 출력 잠금 판정                                                                   |
+| `src/prescription/`         | KR Core·처방전 PDF·처방 글자 읽기                                                            |
+| `src/phrases/`, `src/data/` | 고정 문구 카탈로그(5개 언어)와 정적 데이터                                                   |
+| `api/`                      | 서버리스 함수(`organize`, `translate`, `parse-text`, `question`)                             |
+| `e2e/`                      | Playwright e2e(`staff/`, `booklet/`, `patient/`, `preview/`, `flow/`, `scenarios/`, `real/`) |
+| `fixtures/`                 | 예시 메모·처방·API 응답 픽스처                                                               |
 
 ## 문서
 
-| 문서 | 내용 |
-|---|---|
-| `docs/MediClear_PRD_제출.md` | 제품 요구사항과 기능 명세(PRD·SPEC) |
-| `docs/MediClear_PRD_결정_변경표.md` | 구현하며 PRD와 달라지거나 구체화한 결정 기록 |
-| `docs/specs/` | 모듈별 참조 문서(foundation, prescription, check-engine, pipeline, staff-ui, output-patient) |
-| `docs/design/DESIGN.md` | 디자인 시스템 |
-| `docs/deploy.md` | 배포 설정(환경 변수, 함수 시간, 요청 수 제한) |
+| 문서                                | 내용                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `docs/MediClear_PRD_제출.md`        | 제품 요구사항과 기능 명세(PRD·SPEC)                                                          |
+| `docs/MediClear_PRD_결정_변경표.md` | 구현하며 PRD와 달라지거나 구체화한 결정 기록                                                 |
+| `docs/specs/`                       | 모듈별 참조 문서(foundation, prescription, check-engine, pipeline, staff-ui, output-patient) |
+| `docs/design/DESIGN.md`             | 디자인 시스템                                                                                |
+| `docs/test-runs/`                   | 실사용 e2e 기록(영상·보고서)                                                                 |
+| `docs/deploy.md`                    | 배포 설정(환경 변수, 함수 시간, 요청 수 제한)                                                |
 
 ## 배포
 

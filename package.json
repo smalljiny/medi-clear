@@ -15,7 +15,8 @@
     "tokens:css": "node scripts/gen-tokens-css.ts",
     "check:dist": "node scripts/check-dist.ts",
     "test:e2e": "playwright test",
-    "test:e2e:preview": "playwright test -c playwright.preview.config.ts"
+    "test:e2e:preview": "playwright test -c playwright.preview.config.ts",
+    "test:e2e:real": "playwright test -c playwright.real.config.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",
