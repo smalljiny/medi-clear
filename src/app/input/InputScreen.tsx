@@ -1,5 +1,5 @@
 // 입력 화면 A: 왼쪽 60% 교육 메모, 오른쪽 40% 언어·교육 체크·처방·책자 정보, 아래 고정 [책자 만들기](스펙 §3.2)
-import { type Dispatch, useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { type Dispatch, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { type BookletInput, type Lang, LangSchema, type Medication } from '../../domain/index.ts'
 import type { AppAction, AppState, DraftForm, RxState } from '../state.ts'
 import { apiErrorMessage, strings } from '../strings.ko.ts'
@@ -30,6 +30,8 @@ export function InputScreen({ state, dispatch, onBuild }: InputScreenProps) {
   const { draft, rx, dismissedCodes, error } = state
   const reasonsId = useId()
   const retryRef = useRef<HTMLButtonElement>(null)
+  // 처방을 읽는 동안에는 읽기 전 처방으로 처리가 시작되지 않게 잠근다
+  const [rxBusy, setRxBusy] = useState(false)
 
   // 처리 실패로 돌아오면 키보드 사용자가 바로 [다시 시도]를 누를 수 있게 포커스를 옮긴다
   useEffect(() => {
@@ -65,11 +67,14 @@ export function InputScreen({ state, dispatch, onBuild }: InputScreenProps) {
   // 처방 약 행의 스키마 오류까지 잡도록 실제 변환 결과로 잠근다
   const analysis = useMemo(() => analyzeDraft(draft, rx), [draft, rx])
   const { result, warnings } = analysis
-  const blockers = result.ok ? [] : result.blockers
+  const blockers = [
+    ...(result.ok ? [] : result.blockers),
+    ...(rxBusy ? [strings.prescription.busy] : []),
+  ]
   const locked = blockers.length > 0
   // [책자 만들기]와 [다시 시도]가 함께 쓴다. 같은 폼 값이면 같은 BookletInput으로 다시 처리한다
   const build = () => {
-    if (result.ok) onBuild(result.input)
+    if (result.ok && !rxBusy) onBuild(result.input)
   }
   // 두 버튼의 잠금·이유 연결이 어긋나지 않도록 한 곳에서 정한다
   const buildButtonProps = {
@@ -103,7 +108,12 @@ export function InputScreen({ state, dispatch, onBuild }: InputScreenProps) {
             onChange={onCodes}
             onDismiss={onDismiss}
           />
-          <PrescriptionTabs rx={rx} patientName={draft.patientName} onRx={onRx} />
+          <PrescriptionTabs
+            rx={rx}
+            patientName={draft.patientName}
+            onRx={onRx}
+            onBusyChange={setRxBusy}
+          />
           <BookletInfoFields draft={draft} errors={analysis.fieldErrors} onChange={edit} />
         </div>
       </div>

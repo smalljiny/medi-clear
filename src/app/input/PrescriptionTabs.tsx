@@ -5,6 +5,7 @@ import { parseKrCore as defaultParseKrCore } from '../../prescription/krcore.ts'
 import { extractPdfText as defaultExtractPdfText } from '../../prescription/pdf.ts'
 import type { RxState } from '../state.ts'
 import { strings } from '../strings.ko.ts'
+import { useIsMounted } from '../useIsMounted.ts'
 import { MedPreviewTable } from './MedPreviewTable.tsx'
 import {
   type ExtractPdfTextFn,
@@ -25,6 +26,8 @@ export interface PrescriptionTabsProps {
   readonly rx: RxState | null
   readonly patientName?: string
   readonly onRx: (rx: RxState) => void
+  /** 읽기를 시작하고 끝낼 때 알린다. 입력 화면이 읽는 동안 [책자 만들기]를 잠근다 */
+  readonly onBusyChange?: (busy: boolean) => void
   readonly parseKrCore?: ParseKrCoreFn
   readonly extractPdfText?: ExtractPdfTextFn
   readonly parsePrescriptionText?: ParseTextFn
@@ -57,6 +60,7 @@ export function PrescriptionTabs({
   rx,
   patientName,
   onRx,
+  onBusyChange,
   parseKrCore = defaultParseKrCore,
   extractPdfText = defaultExtractPdfText,
   parsePrescriptionText = defaultParseText,
@@ -70,22 +74,29 @@ export function PrescriptionTabs({
 
   // 같은 틱에 두 번 들어온 읽기도 막도록 렌더와 무관한 플래그를 둔다
   const runningRef = useRef(false)
+  const isMounted = useIsMounted()
 
   async function run(task: () => Promise<ReadOutcome>) {
     if (runningRef.current) return
     runningRef.current = true
     setBusy(true)
+    onBusyChange?.(true)
     setFailure(null)
     try {
       const outcome = await task()
+      // 읽는 사이 입력 화면이 사라졌으면 결과를 버린다
+      if (!isMounted()) return
       if (outcome.ok) onRx(outcome.rx)
       else setFailure(outcome.lines)
     } catch {
       // 파일을 읽지 못하거나 주입 함수가 예외를 던지면 공통 실패 문구를 보인다
-      setFailure([t.readFailed])
+      if (isMounted()) setFailure([t.readFailed])
     } finally {
       runningRef.current = false
-      setBusy(false)
+      if (isMounted()) {
+        setBusy(false)
+        onBusyChange?.(false)
+      }
     }
   }
 

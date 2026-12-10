@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useReducer } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -171,6 +171,29 @@ describe('InputScreen', () => {
     )
 
     await waitFor(() => expect(screen.getByRole('table')).toBeInTheDocument())
+  })
+
+  it('처방을 읽는 동안 [책자 만들기]를 잠그고 이유를 보이며, 끝나면 연다', async () => {
+    renderScreen()
+    await userEvent.type(memo(), '메모')
+    expect(buildButton()).toBeEnabled()
+    const content = readFileSync(join(KRCORE_DIR, 'single-codeable.json'), 'utf8')
+    let finish: (text: string) => void = () => undefined
+    const file = new File([content], 'rx.json', { type: 'application/json' })
+    Object.defineProperty(file, 'text', {
+      value: () =>
+        new Promise<string>((r) => {
+          finish = r
+        }),
+    })
+
+    await userEvent.upload(screen.getByLabelText('KR Core 처방 파일(JSON)'), file)
+
+    expect(buildButton()).toBeDisabled()
+    const reasons = document.getElementById(buildButton().getAttribute('aria-describedby') ?? '')
+    expect(reasons).toHaveTextContent('처방을 읽는 중…')
+    await act(async () => finish(content))
+    await waitFor(() => expect(buildButton()).toBeEnabled())
   })
 
   it('[책자 만들기]를 누르면 검증한 BookletInput으로 onBuild를 부른다', async () => {

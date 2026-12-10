@@ -116,6 +116,15 @@ describe('appReducer', () => {
     expect(cleared.rx).toBeNull()
   })
 
+  it('setRx는 입력 화면이 아니면 무시한다(처리 시작 뒤 늦게 끝난 처방 읽기)', () => {
+    const state = deepFreeze(filledState({ rx: null, view: 'processing' }))
+
+    const next = appReducer(state, { type: 'setRx', rx })
+
+    expect(next.rx).toBeNull()
+    expect(next.view).toBe('processing')
+  })
+
   it('startProcessing은 처리 화면으로 가고 이전 오류를 지운다', () => {
     const state = filledState({ error: 'timeout' })
 

@@ -322,6 +322,55 @@ describe('PrescriptionTabs 글자 탭', () => {
   })
 })
 
+describe('PrescriptionTabs 읽는 중 상태', () => {
+  it('읽기를 시작하면 onBusyChange(true), 끝나면 onBusyChange(false)를 부른다', async () => {
+    let resolve: (value: ParseTextResult) => void = () => undefined
+    const pending = new Promise<ParseTextResult>((r) => {
+      resolve = r
+    })
+    const onBusyChange = vi.fn()
+    render(
+      <Harness
+        onRx={vi.fn()}
+        onBusyChange={onBusyChange}
+        parsePrescriptionText={vi.fn().mockReturnValue(pending)}
+      />,
+    )
+    await openTab(/글자/)
+
+    await pasteAndRead('아스피린')
+    expect(onBusyChange).toHaveBeenLastCalledWith(true)
+
+    await act(async () => resolve({ ok: false, reason: 'network' }))
+    expect(onBusyChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it('읽는 중에 화면에서 사라지면 나중에 끝난 결과로 onRx를 부르지 않는다', async () => {
+    let resolve: (value: ParseTextResult) => void = () => undefined
+    const pending = new Promise<ParseTextResult>((r) => {
+      resolve = r
+    })
+    const onRx = vi.fn()
+    const { unmount } = render(
+      <Harness onRx={onRx} parsePrescriptionText={vi.fn().mockReturnValue(pending)} />,
+    )
+    await openTab(/글자/)
+    await pasteAndRead('아스피린')
+
+    unmount()
+    await act(async () =>
+      resolve({
+        ok: true,
+        meds: [med('아스피린', 'text')],
+        sourceText: '아스피린',
+        removedCount: 0,
+      }),
+    )
+
+    expect(onRx).not.toHaveBeenCalled()
+  })
+})
+
 describe('PrescriptionTabs 처방 교체', () => {
   it('두 번째로 처방을 넣으면 onRx가 새 값으로 다시 불리고 표가 바뀐다', async () => {
     const onRx = vi.fn()

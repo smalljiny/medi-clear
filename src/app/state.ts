@@ -87,7 +87,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'editDraft':
       return { ...state, draft: { ...state.draft, ...action.patch } }
     case 'setRx':
-      return { ...state, rx: action.rx }
+      // 처리를 시작한 뒤 늦게 끝난 처방 읽기가 처리에 쓴 처방과 다른 값으로 바꾸지 못하게 한다
+      return state.view === 'input' ? { ...state, rx: action.rx } : state
     case 'startProcessing':
       return { ...state, view: 'processing', error: null }
     case 'processingFailed':
