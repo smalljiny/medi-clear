@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
-import { createParseTextHandler, MAX_BODY_BYTES, POST } from './parse-text.ts'
+import { createParseTextHandler, MAX_BODY_BYTES, MAX_OUTPUT_TOKENS, POST } from './parse-text.ts'
 
 // 가짜 키·모델. 실제 키 형식(sk-…)을 쓰지 않는다
 const FAKE_KEY = 'test-key-not-real'
@@ -109,6 +109,7 @@ function sentBody(
 ): {
   model: string
   store: boolean
+  max_output_tokens?: number
   text: { format: { type: string; name: string; strict: boolean; schema: Record<string, unknown> } }
   input: Array<{ role: string; content: string }>
 } {
@@ -321,6 +322,9 @@ describe('parse-text handler', () => {
       const body = sentBody(fetchImpl)
       expect(body.model).toBe(FAKE_MODEL)
       expect(body.store).toBe(false)
+      // 출력 토큰 상한(남용 비용을 묶는다)
+      expect(MAX_OUTPUT_TOKENS).toBeGreaterThan(0)
+      expect(body.max_output_tokens).toBe(MAX_OUTPUT_TOKENS)
       expect(body.text.format.type).toBe('json_schema')
       expect(body.text.format.strict).toBe(true)
       expect(body.text.format.name).toBe('parse_text_rows')

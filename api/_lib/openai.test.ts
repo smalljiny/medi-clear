@@ -162,6 +162,18 @@ describe('callStructured', () => {
       schema: toStrictJsonSchema(ItemsSchema),
     })
     expect(body.text.format.schema).not.toHaveProperty('$schema')
+    // 출력 토큰 상한을 주지 않으면 필드를 보내지 않는다
+    expect(body).not.toHaveProperty('max_output_tokens')
+  })
+
+  it('maxOutputTokens를 주면 요청 본문에 max_output_tokens로 보낸다', async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(okResponse())
+
+    await callStructured({ ...PARAMS, maxOutputTokens: 1234 }, { fetchImpl, config: CONFIG })
+
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))
+    expect(body.max_output_tokens).toBe(1234)
+    expect(body.store).toBe(false)
   })
 
   it('output_text를 파싱·검증해 { ok: true, data }를 돌려준다', async () => {

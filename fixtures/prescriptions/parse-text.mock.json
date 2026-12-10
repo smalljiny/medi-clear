@@ -1,21 +1,27 @@
 {
-  "id": "chatcmpl-fixture-sample",
-  "object": "chat.completion",
-  "created": 1796400000,
+  "id": "resp-fixture-sample",
+  "object": "response",
+  "created_at": 1796400000,
+  "status": "completed",
   "model": "test-model",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "{\"rows\":[{\"line\":6,\"productName\":\"노바스크정5밀리그램\",\"doseText\":\"1정\",\"frequencyText\":\"1\",\"daysText\":\"14\",\"usageText\":\"아침 식후\"},{\"line\":7,\"productName\":\"넥시움정20밀리그램\",\"doseText\":\"1정\",\"frequencyText\":\"1\",\"daysText\":\"14\",\"usageText\":\"아침 식전\"},{\"line\":8,\"productName\":\"다이아벡스정500밀리그램\",\"doseText\":\"1정\",\"frequencyText\":\"2\",\"daysText\":\"14\",\"usageText\":\"아침 저녁 식후\"},{\"line\":9,\"productName\":\"타이레놀정500밀리그램\",\"doseText\":\"1정\",\"frequencyText\":\"3\",\"daysText\":\"5\",\"usageText\":\"통증 시 필요시\"}]}"
-      },
-      "finish_reason": "stop"
+      "id": "msg-fixture-sample",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "{\"rows\":[{\"line\":6,\"productName\":\"노바스크정5밀리그램\",\"doseText\":\"1정\",\"unitText\":null,\"frequencyText\":\"1\",\"daysText\":\"14\",\"usageText\":\"아침 식후\"},{\"line\":7,\"productName\":\"넥시움정20밀리그램\",\"doseText\":\"1정\",\"unitText\":null,\"frequencyText\":\"1\",\"daysText\":\"14\",\"usageText\":\"아침 식전\"},{\"line\":8,\"productName\":\"다이아벡스정500밀리그램\",\"doseText\":\"1정\",\"unitText\":null,\"frequencyText\":\"2\",\"daysText\":\"14\",\"usageText\":\"아침 저녁 식후\"},{\"line\":9,\"productName\":\"타이레놀정500밀리그램\",\"doseText\":\"1정\",\"unitText\":null,\"frequencyText\":\"3\",\"daysText\":\"5\",\"usageText\":\"통증 시 필요시\"}]}",
+          "annotations": []
+        }
+      ]
     }
   ],
   "usage": {
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
     "total_tokens": 0
   }
 }
