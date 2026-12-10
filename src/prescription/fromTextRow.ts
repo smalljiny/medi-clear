@@ -35,10 +35,10 @@ const ONCE_DAILY_PATTERN = /^\s*(?:1\s*일\s*에\s*한\s*(?:번|회)|q1d)\s*$/i
 const PLACEHOLDER_PATTERN = /^\s*[-‐‑‒–—―−/·xX]\s*$/
 
 // 용법 원문에 이미 하루 횟수 표현이 있는지. 있으면 «1일 n회» 조각을 붙이지 않는다(H1·R2-M2).
-// «1일/하루 n회·번»(n은 숫자·한~다섯), 뒤에 용량 숫자가 오지 않는 2 이상 «n회·번», QD~QID만 본다.
+// «1일/하루(에) n회·번»(n은 숫자·한~다섯), 뒤에 용량 숫자가 오지 않는 2 이상 «n회·번», QD~QID만 본다.
 // «1회»(1회 투약량)·«하루» 낱말만으로는 횟수 표현이 아니다
 const FREQUENCY_EXPRESSION_PATTERN =
-  /(?:1\s*일|하루)\s*(?:\d+|한|두|세|네|다섯)\s*(?:회|번)|(?<![\d.])(?:[2-9]|\d{2,})\s*(?:회|번)(?!\s*\d)|\b(?:QD|BID|TID|QID)\b/i
+  /(?:1\s*일|하루)\s*(?:에\s*)?(?:\d+|한|두|세|네|다섯)\s*(?:회|번)|(?<![\d.])(?:[2-9]|\d{2,})\s*(?:회|번)(?!\s*\d)|\b(?:QD|BID|TID|QID)\b/i
 
 // QD·BID·TID·QID(대소문자 무시) → 하루 횟수
 const ABBREVIATIONS: ReadonlyMap<string, number> = new Map([
