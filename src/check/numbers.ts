@@ -205,6 +205,18 @@ export function extractKo(text: string): KoExtraction {
   return { items: tokens.map((token) => token.item), unparsable }
 }
 
+/**
+ * 구절마다 extractKo로 뽑아 항목·정규화 불가 숫자를 구절 순서대로 잇는다.
+ * 구절을 이어 붙여 한 번에 뽑으면 구절 경계에서 숫자와 단위가 섞일 수 있어 따로 뽑는다
+ */
+export function extractKoClauses(clauses: readonly string[]): KoExtraction {
+  const extractions = clauses.map(extractKo)
+  return {
+    items: extractions.flatMap((extraction) => extraction.items),
+    unparsable: extractions.flatMap((extraction) => extraction.unparsable),
+  }
+}
+
 /** extractKo와 같은 항목에 숫자 뒤 단위 문자열을 더해 뽑는다(약 표 원문 대조용) */
 export function extractKoWithUnits(text: string): KoUnitExtraction {
   const { tokens, unparsable } = koTokens(text)

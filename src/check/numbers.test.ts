@@ -3,6 +3,7 @@ import {
   byCategory,
   extractForeignValues,
   extractKo,
+  extractKoClauses,
   extractKoWithUnits,
   extractValues,
   type KoItem,
@@ -180,6 +181,25 @@ describe('extractKo — 조합과 정규화', () => {
 
   it('百이 든 한자 숫자는 unparsable에 들어가고 값 목록에 들어가지 않는다', () => {
     expect(extractKo('一百mg, 2정')).toEqual({ items: [item('dose', '2')], unparsable: ['一百'] })
+  })
+})
+
+describe('extractKoClauses — 여러 구절', () => {
+  it('구절마다 뽑은 항목·정규화 불가 숫자를 구절 순서대로 잇는다', () => {
+    expect(extractKoClauses(['7일 후 Ⅳ', '하루 3회'])).toEqual({
+      items: [...extractKo('7일 후 Ⅳ').items, ...extractKo('하루 3회').items],
+      unparsable: [...extractKo('7일 후 Ⅳ').unparsable, ...extractKo('하루 3회').unparsable],
+    })
+    expect(extractKoClauses(['7일 후 Ⅳ', '하루 3회']).unparsable).toHaveLength(1)
+  })
+
+  it('구절 경계를 넘어 숫자와 단위를 잇지 않는다', () => {
+    // «3»과 «일 동안»을 이어 붙이면 «3일»처럼 읽힐 수 있으므로 구절마다 따로 뽑는다
+    expect(extractKoClauses(['열 3', '일 동안'])).toEqual(extractKo('열 3'))
+  })
+
+  it('빈 목록이면 숫자가 없다', () => {
+    expect(extractKoClauses([])).toEqual({ items: [], unparsable: [] })
   })
 })
 

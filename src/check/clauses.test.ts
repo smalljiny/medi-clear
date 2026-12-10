@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pairClauses, splitClauses, tokens } from './clauses'
+import { isProhibition } from './negation'
 
 // 테스트용 금지 여부 판정. 실제 판정(negation.ts)은 따로 만들어지므로 여기서는 단순 문자열 포함으로 흉내 낸다
 const isProhibited = (clause: string): boolean => /금지|마세요|말기|말고/.test(clause)
@@ -36,6 +37,44 @@ describe('splitClauses', () => {
 
   it('쌍반점은 숫자 사이에서도 구분자다', () => {
     expect(splitClauses('하루 1;2회 복용')).toEqual(['하루 1', '2회 복용'])
+  })
+
+  // spec §3.3 개정(G19): 문장 끝(«.»·«?»·«!» 뒤 공백이나 글 끝, «。»는 항상)에서도 나누고 문장 끝 부호는 버린다
+  it.each([
+    [
+      '마침표',
+      '샤워해도 됩니다. 욕조 목욕은 하지 마세요.',
+      ['샤워해도 됩니다', '욕조 목욕은 하지 마세요'],
+    ],
+    ['물음표', '괜찮나요? 아니요', ['괜찮나요', '아니요']],
+    ['느낌표', '꼭 드세요! 끊지 마세요', ['꼭 드세요', '끊지 마세요']],
+    ['줄바꿈 앞 마침표', '샤워 금지.\n운동 금지', ['샤워 금지', '운동 금지']],
+    ['중국어 마침표(뒤 공백 없음)', '可以淋浴。不要泡澡。', ['可以淋浴', '不要泡澡']],
+    ['중국어 마침표(뒤 공백 있음)', '可以淋浴。 不要泡澡', ['可以淋浴', '不要泡澡']],
+  ])('문장 끝(%s)에서 구절을 나눈다', (_label, sentence, expected) => {
+    expect(splitClauses(sentence)).toEqual(expected)
+  })
+
+  it('글 끝의 문장 부호는 빈 구절을 만들지 않고 버린다', () => {
+    expect(splitClauses('샤워하지 마세요.')).toEqual(['샤워하지 마세요'])
+    expect(splitClauses('샤워하지 마세요?!')).toEqual(['샤워하지 마세요'])
+    expect(splitClauses('.')).toEqual([])
+  })
+
+  it('소수점(38.5도)과 뒤에 공백이 없는 마침표는 나누지 않는다', () => {
+    expect(splitClauses('열이 38.5도 이상')).toEqual(['열이 38.5도 이상'])
+    expect(splitClauses('Dr.Kim 외래')).toEqual(['Dr.Kim 외래'])
+    expect(splitClauses('열이 38.5도 이상이면 연락하세요.')).toEqual([
+      '열이 38.5도 이상이면 연락하세요',
+    ])
+  })
+
+  it('문장 끝 부호를 버려도 토큰·금지 판정 입력은 부호가 있을 때와 같다', () => {
+    const [clause] = splitClauses('욕조 목욕은 하지 마세요.')
+    expect(tokens(clause ?? '')).toEqual(tokens('욕조 목욕은 하지 마세요.'))
+    // 엔진이 쓰는 실제 금지 판정(negation.ts)도 부호 유무와 관계없이 같다
+    expect(isProhibition(clause ?? '')).toEqual(isProhibition('욕조 목욕은 하지 마세요.'))
+    expect(isProhibition(clause ?? '').kind).toBe('prohibited')
   })
 
   it('구절 안의 연속 공백을 하나로 줄인다', () => {
@@ -157,6 +196,8 @@ describe('pairClauses', () => {
   it('왼쪽 구절의 동점 후보들이 금지 여부가 다르면 ambiguous로 둔다', () => {
     const result = pairClauses(['샤워하지 마세요'], ['샤워 금지', '샤워 허용'], isProhibited)
     expect(result.ambiguous).toEqual(['샤워하지 마세요'])
+    // 오른쪽 후보끼리 갈리면 오른쪽 구절은 소비하지 않으므로 대응 오른쪽 구절이 빈 묶음이다
+    expect(result.ambiguousGroups).toEqual([{ left: ['샤워하지 마세요'], right: [] }])
     expect(result.pairs).toEqual([])
     expect(result.unpairedLeft).toEqual([])
     expect(result.unpairedRight).toEqual(['샤워 금지', '샤워 허용'])
@@ -172,6 +213,8 @@ describe('pairClauses', () => {
   it('오른쪽 구절의 동점 후보들이 금지 여부가 다르면 왼쪽 구절을 ambiguous로 둔다', () => {
     const result = pairClauses(['샤워 금지', '샤워 허용'], ['샤워하세요'], isProhibited)
     expect(result.ambiguous).toEqual(['샤워 금지'])
+    // 왼쪽 후보끼리 갈리면 그 오른쪽 구절을 짝 없이 소비해 한 묶음으로 둔다
+    expect(result.ambiguousGroups).toEqual([{ left: ['샤워 금지'], right: ['샤워하세요'] }])
     expect(result.pairs).toEqual([])
     expect(result.unpairedLeft).toEqual(['샤워 허용'])
     expect(result.unpairedRight).toEqual([])
@@ -261,6 +304,7 @@ describe('pairClauses', () => {
     ).toEqual({
       pairs: [],
       ambiguous: ['사과 금지', '라면 허용'],
+      ambiguousGroups: [{ left: ['사과 금지', '라면 허용'], right: ['라면 금지', '사과 허용'] }],
       unpairedLeft: [],
       unpairedRight: [],
     })
@@ -282,6 +326,7 @@ describe('pairClauses', () => {
         { left: left[1], right: right[1] },
       ],
       ambiguous: [],
+      ambiguousGroups: [],
       unpairedLeft: [],
       unpairedRight: [],
     })
@@ -291,6 +336,7 @@ describe('pairClauses', () => {
     expect(pairClauses(['라면 금지'], ['사과 허용', '우유 금지'], isProhibited)).toEqual({
       pairs: [{ left: '라면 금지', right: '사과 허용' }],
       ambiguous: [],
+      ambiguousGroups: [],
       unpairedLeft: [],
       unpairedRight: ['우유 금지'],
     })
@@ -306,6 +352,7 @@ describe('pairClauses', () => {
     ).toEqual({
       pairs: [],
       ambiguous: ['사과 금지', '라면 허용'],
+      ambiguousGroups: [{ left: ['사과 금지', '라면 허용'], right: ['라면 금지', '사과 허용'] }],
       unpairedLeft: ['우유 허용'],
       unpairedRight: [],
     })
@@ -325,15 +372,34 @@ describe('pairClauses', () => {
         { left: '하루 3회', right: '하루 2회' },
       ],
       ambiguous: [],
+      ambiguousGroups: [],
       unpairedLeft: [],
       unpairedRight: [],
     })
+  })
+
+  it('짝을 정하지 못한 판단마다 묶음(ambiguousGroups)을 왼쪽 구절 순서대로 돌려준다', () => {
+    // 점수 단계에서 «샤워하세요»(오른쪽 2번째)를, 순서 단계에서 «김밥 금지»·«우동 허용»을 소비한다
+    const result = pairClauses(
+      ['샤워 금지', '샤워 허용', '라면 금지', '과자 허용'],
+      ['김밥 금지', '샤워하세요', '우동 허용'],
+      isProhibited,
+    )
+    expect(result.pairs).toEqual([])
+    expect(result.ambiguous).toEqual(['샤워 금지', '샤워 허용', '라면 금지'])
+    expect(result.ambiguousGroups).toEqual([
+      { left: ['샤워 금지'], right: ['샤워하세요'] },
+      { left: ['샤워 허용', '라면 금지'], right: ['김밥 금지', '우동 허용'] },
+    ])
+    expect(result.unpairedLeft).toEqual(['과자 허용'])
+    expect(result.unpairedRight).toEqual([])
   })
 
   it('양쪽이 비면 모두 빈 목록이다', () => {
     expect(pairClauses([], [], isProhibited)).toEqual({
       pairs: [],
       ambiguous: [],
+      ambiguousGroups: [],
       unpairedLeft: [],
       unpairedRight: [],
     })

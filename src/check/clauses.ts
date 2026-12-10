@@ -13,11 +13,23 @@ export interface ClausePair {
   readonly right: string
 }
 
+/** 짝을 정하지 못한 판단 하나: 그 판단의 왼쪽 구절과 짝 없이 소비된 오른쪽 구절(각각 원래 순서) */
+export interface AmbiguousGroup {
+  readonly left: readonly string[]
+  /** 오른쪽 동점 후보가 갈려 오른쪽 구절을 소비하지 않았으면 빈 목록 */
+  readonly right: readonly string[]
+}
+
 export interface ClausePairing {
   /** 짝지은 구절. 왼쪽 구절 순서대로 */
   readonly pairs: readonly ClausePair[]
   /** 동점 후보의 금지 여부가 달라 짝을 정하지 못한 왼쪽 구절 */
   readonly ambiguous: readonly string[]
+  /**
+   * 짝을 정하지 못한 판단별 묶음. 첫 왼쪽 구절 순서대로.
+   * ambiguous 구절의 숫자를 판단 단위로 대조할 때 쓴다(right가 빈 묶음은 대조할 상대가 없다)
+   */
+  readonly ambiguousGroups: readonly AmbiguousGroup[]
   /** 짝이 없는 왼쪽 구절 */
   readonly unpairedLeft: readonly string[]
   /** 짝이 없는 오른쪽 구절 */
@@ -25,7 +37,10 @@ export interface ClausePairing {
 }
 
 // 구분자: «,»·«/»·«;». 숫자 사이의 «,»·«/»(«1,000»·«1/2»)는 숫자 표기라 나누지 않는다
-const SEPARATOR = /;|(?<!\d)[,/]|[,/](?!\d)/
+// 문장 끝(spec §3.3 개정, G19): «.»·«?»·«!»(연달아 쓴 것 포함)는 뒤에 공백이나 글 끝이 올 때만 나눈다
+// («38.5»·«Dr.Kim»은 나누지 않는다). 중국어 «。»는 보통 뒤에 공백을 두지 않으므로 항상 나눈다.
+// 문장 끝 부호는 구절에 남기지 않는다(토큰·금지 판정은 부호와 무관하다)
+const SEPARATOR = /[.?!]+(?=\s|$)|。|;|(?<!\d)[,/]|[,/](?!\d)/
 const CONNECTIVE = '그리고'
 
 /**
@@ -169,10 +184,16 @@ interface MatchedPair {
   readonly right: Item
 }
 
-// 짝짓기 단계의 결과: 고른 짝, ambiguous로 둔 왼쪽 구절 위치, 다음 단계로 넘길 남은 구절
+// 짝을 정하지 못한 판단 하나(왼쪽 구절과 짝 없이 소비한 오른쪽 구절)
+interface ItemGroup {
+  readonly left: readonly Item[]
+  readonly right: readonly Item[]
+}
+
+// 짝짓기 단계의 결과: 고른 짝, 짝을 정하지 못한 판단 묶음, 다음 단계로 넘길 남은 구절
 interface Selection {
   readonly matched: readonly MatchedPair[]
-  readonly ambiguous: ReadonlySet<number>
+  readonly groups: readonly ItemGroup[]
   readonly restLeft: readonly Item[]
   readonly restRight: readonly Item[]
 }
@@ -184,6 +205,7 @@ interface Selection {
  *    순서로 짝지을 구절이 양쪽 모두 2개 이상이고 왼쪽 금지 여부가 섞여 있으며 양쪽 금지 구절 수가 같으면
  *    짝짓지 않고 ambiguous로 둔다(G16). 금지 구절 수가 다르면 어떻게 짝지어도 반전이 생기므로 순서로 짝짓는다.
  * 3) 그래도 남은 구절은 unpairedLeft·unpairedRight로 돌려준다.
+ * 1)·2)에서 짝을 정하지 못한 판단마다 왼쪽·오른쪽 구절 묶음을 ambiguousGroups로 돌려준다.
  */
 export function pairClauses(
   left: readonly string[],
@@ -197,17 +219,27 @@ export function pairClauses(
     prohibited: isProhibited(text),
   })
   const leftItems = left.map(toItem)
-  const { matched, ambiguous, restLeft, restRight } = selectByScore(leftItems, right.map(toItem))
-  const ordered = pairInOrder(restLeft, restRight)
-  const ambiguousIndexes = new Set([...ambiguous, ...ordered.ambiguous])
+  const byScore = selectByScore(leftItems, right.map(toItem))
+  const ordered = pairInOrder(byScore.restLeft, byScore.restRight)
+  // 묶음은 첫 왼쪽 구절 위치 순서로 둔다(묶음의 왼쪽 구절은 1개 이상이고 원래 순서다)
+  const firstIndex = (group: ItemGroup): number => group.left[0]?.index ?? 0
+  const groups = [...byScore.groups, ...ordered.groups].sort(
+    (a, b) => firstIndex(a) - firstIndex(b),
+  )
+  const ambiguousIndexes = new Set(groups.flatMap((group) => group.left.map((x) => x.index)))
+  const texts = (items: readonly Item[]): string[] => items.map((x) => x.text)
 
   return {
-    pairs: [...matched, ...ordered.matched]
+    pairs: [...byScore.matched, ...ordered.matched]
       .sort((a, b) => a.left.index - b.left.index)
       .map((pair) => ({ left: pair.left.text, right: pair.right.text })),
-    ambiguous: leftItems.filter((x) => ambiguousIndexes.has(x.index)).map((x) => x.text),
-    unpairedLeft: ordered.restLeft.map((x) => x.text),
-    unpairedRight: ordered.restRight.map((x) => x.text),
+    ambiguous: texts(leftItems.filter((x) => ambiguousIndexes.has(x.index))),
+    ambiguousGroups: groups.map((group) => ({
+      left: texts(group.left),
+      right: texts(group.right),
+    })),
+    unpairedLeft: texts(ordered.restLeft),
+    unpairedRight: texts(ordered.restRight),
   }
 }
 
@@ -231,7 +263,7 @@ function selectByScore(leftItems: readonly Item[], rightItems: readonly Item[]):
   const usedLeft = new Set<number>()
   const usedRight = new Set<number>()
   const matched: MatchedPair[] = []
-  const ambiguous = new Set<number>()
+  const groups: ItemGroup[] = []
 
   for (const { left: l, right: r, score } of candidates) {
     if (usedLeft.has(l.index) || usedRight.has(r.index)) continue
@@ -239,17 +271,17 @@ function selectByScore(leftItems: readonly Item[], rightItems: readonly Item[]):
     const leftTies = leftItems.filter((x) => !usedLeft.has(x.index) && scoreOf(x, r) === score)
     usedLeft.add(l.index)
     if (differs(rightTies)) {
-      ambiguous.add(l.index)
+      groups.push({ left: [l], right: [] })
       continue
     }
     usedRight.add(r.index)
-    if (differs(leftTies)) ambiguous.add(l.index)
+    if (differs(leftTies)) groups.push({ left: [l], right: [r] })
     else matched.push({ left: l, right: r })
   }
 
   return {
     matched,
-    ambiguous,
+    groups,
     restLeft: leftItems.filter((x) => !usedLeft.has(x.index)),
     restRight: rightItems.filter((x) => !usedRight.has(x.index)),
   }
@@ -269,11 +301,11 @@ function pairInOrder(restLeft: readonly Item[], restRight: readonly Item[]): Sel
   const rights = restRight.slice(0, count)
   const rest = { restLeft: restLeft.slice(count), restRight: restRight.slice(count) }
   if (count >= 2 && differs(lefts) && prohibitedCount(lefts) === prohibitedCount(rights)) {
-    return { matched: [], ambiguous: new Set(lefts.map((x) => x.index)), ...rest }
+    return { matched: [], groups: [{ left: lefts, right: rights }], ...rest }
   }
   // lefts·rights는 같은 길이(count)로 잘랐으므로 rights[k]는 항상 있다
   const matched = lefts.map((l, k) => ({ left: l, right: rights[k] as Item }))
-  return { matched, ambiguous: new Set(), ...rest }
+  return { matched, groups: [], ...rest }
 }
 
 // 두 구절이 공유하는 토큰 수

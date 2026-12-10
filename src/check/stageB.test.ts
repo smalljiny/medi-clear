@@ -219,6 +219,64 @@ describe('checkStageB — R2b 역번역 숫자(구절별 순서)', () => {
   })
 })
 
+describe('checkStageB — R2b 짝을 정하지 못한 구절의 숫자(ambiguous)', () => {
+  const ko = '3일간 샤워하지 마세요. 7일 후 외래에 오세요.'
+  const translated = 'Do not shower for 3 days. Come to the clinic after 7 days.'
+  const Y7_AMBIGUOUS: Reason = {
+    rule: 'Y7',
+    message: '지시 대응 불명확 — 확인 필요',
+    field: 'backTranslated',
+  }
+
+  it('짝을 정하지 못한 구절끼리 숫자 순서가 뒤바뀌면 R2b 빨강이고 Y7도 남긴다', () => {
+    const result = check(free(ko, translated, '7일간 씻지 마세요. 3일 후 병원에 방문하세요.'))
+    expectRed(result, 'R2b')
+    expect(rules(result.reasons)).not.toContain('R2t')
+    expect(result.reasons).toContainEqual(Y7_AMBIGUOUS)
+    expect(result.reasons.filter((reason) => reason.rule === 'R2b')).toHaveLength(1)
+    expect(result.reasons.find((reason) => reason.rule === 'R2b')?.field).toBe('backTranslated')
+  })
+
+  it('짝을 정하지 못한 구절끼리 숫자가 순서까지 같으면 R2b 없이 Y7만 남는다', () => {
+    const result = check(free(ko, translated, '3일간 씻지 마세요. 7일 후 병원에 방문하세요.'))
+    expect(result.reasons).toEqual([Y7_AMBIGUOUS])
+    expect(result.status).toBe('yellow')
+  })
+
+  it('짝을 정하지 못한 구절에서도 한쪽에만 단위가 빠진 같은 값은 인정한다', () => {
+    const result = check(free(ko, translated, '3 동안 씻지 마세요. 7일 후 병원에 방문하세요.'))
+    expect(result.reasons).toEqual([Y7_AMBIGUOUS])
+  })
+
+  it('짝을 정하지 못한 구절에 정규화 불가 숫자가 있으면 EXC "숫자 비교 불가 (R2b)"를 더한다', () => {
+    const result = check(free(ko, translated, '3일간 씻지 마세요. 7일 후 Ⅳ 병원에 방문하세요.'))
+    expect(result.reasons).toContainEqual({
+      rule: 'EXC',
+      message: '숫자 비교 불가 (R2b)',
+      field: 'backTranslated',
+    })
+    expect(rules(result.reasons)).not.toContain('R2b')
+  })
+
+  it('오른쪽 동점 후보가 갈려 대응 역번역 구절이 없으면 묶음 비교를 하지 않는다', () => {
+    // «샤워 3일 하지 마세요»의 동점 후보(금지·허용)가 갈려 역번역 구절은 소비되지 않고 짝 없음으로 남는다
+    const result = check(
+      free('샤워 3일 하지 마세요', 'No shower 3 days', '샤워 3일 금지, 샤워 3일 허용'),
+    )
+    expect(result.reasons).toContainEqual(Y7_AMBIGUOUS)
+    const messages = result.reasons.map((reason) => reason.message)
+    expect(messages.some((message) => message.includes('짝을 정하지 못한 구절'))).toBe(false)
+    expect(messages.some((message) => message.includes('«»'))).toBe(false)
+  })
+
+  it('점수 동점으로 짝 없이 소비된 역번역 구절의 숫자가 다르면 R2b 빨강이다', () => {
+    // 왼쪽 동점 후보(샤워 금지 3일·샤워 허용)의 금지 여부가 달라 «샤워하세요 5일»이 짝 없이 소비된다
+    const result = check(free('샤워 금지 3일, 샤워 허용', 'No shower 3 days', '샤워하세요 5일'))
+    expectRed(result, 'R2b')
+    expect(result.reasons).toContainEqual(Y7_AMBIGUOUS)
+  })
+})
+
 describe('checkStageB — R3b 역번역 금지 표현(구절별)', () => {
   it('구절별 금지 여부가 같으면 통과한다', () => {
     expectPass(check(free('샤워하지 말고, 걷기는 하세요', 'No shower, walking is ok')))
