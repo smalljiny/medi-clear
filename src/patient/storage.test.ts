@@ -1,12 +1,18 @@
 // 복용 체크 저장(storage) 테스트: 책자 id(해시 SHA-256 앞 8자리), localStorage 기록 읽기·쓰기·토글
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  addQuestion,
   bookletIdOf,
   type DoseRecord,
   doseKey,
   dosesStorageKey,
   loadDoses,
+  loadQuestions,
+  QUESTIONS_MAX,
+  questionsStorageKey,
+  type SavedQuestion,
   saveDoses,
+  saveQuestions,
   toggleDose,
 } from './storage.ts'
 
@@ -117,5 +123,79 @@ describe('saveDoses·loadDoses', () => {
     saveDoses('ba7816bf', { '2026-12-09|0|morning': true })
     expect(saveDoses('ba7816bf', {})).toBe(true)
     expect(localStorage.getItem('mediclear.doses.ba7816bf')).toBeNull()
+  })
+})
+
+describe('질문 저장', () => {
+  const item = (index: number): SavedQuestion => ({ text: `Q${index}`, ko: `질문${index}` })
+  const many = (count: number): SavedQuestion[] => Array.from({ length: count }, (_, i) => item(i))
+
+  it('저장 키는 mediclear.questions.<id>다', () => {
+    expect(questionsStorageKey('ba7816bf')).toBe('mediclear.questions.ba7816bf')
+  })
+
+  it('addQuestion은 끝에 더하고 원래 목록을 바꾸지 않는다', () => {
+    const list = many(2)
+    const next = addQuestion(list, item(9))
+    expect(next).toEqual([item(0), item(1), item(9)])
+    expect(list).toHaveLength(2)
+  })
+
+  it('addQuestion은 20개를 넘으면 가장 오래된 것부터 지운다', () => {
+    const next = addQuestion(many(QUESTIONS_MAX), item(99))
+    expect(QUESTIONS_MAX).toBe(20)
+    expect(next).toHaveLength(20)
+    expect(next[0]).toEqual(item(1))
+    expect(next[19]).toEqual(item(99))
+  })
+
+  it('저장한 목록을 다시 읽는다', () => {
+    expect(saveQuestions('id1', many(3))).toBe(true)
+    expect(loadQuestions('id1')).toEqual(many(3))
+  })
+
+  it.each([
+    ['없음', null],
+    ['깨진 JSON', '{'],
+    ['배열 아님', '{"text":"a","ko":"b"}'],
+  ])('저장 값이 %s이면 빈 목록이다', (_label, raw) => {
+    if (raw !== null) localStorage.setItem(questionsStorageKey('id1'), raw)
+    expect(loadQuestions('id1')).toEqual([])
+  })
+
+  it('형식이 틀린 항목은 버리고 남은 것 중 최근 20개만 읽는다', () => {
+    const raw = [
+      { text: 'ok', ko: '좋음' },
+      { text: 1, ko: 'x' },
+      null,
+      'str',
+      { text: 'no-ko' },
+      { text: '', ko: '빈 원문' },
+      { text: 'extra', ko: '여분', other: 1 },
+    ]
+    localStorage.setItem(questionsStorageKey('id1'), JSON.stringify(raw))
+    expect(loadQuestions('id1')).toEqual([
+      { text: 'ok', ko: '좋음' },
+      { text: 'extra', ko: '여분' },
+    ])
+
+    localStorage.setItem(questionsStorageKey('id2'), JSON.stringify(many(25)))
+    const loaded = loadQuestions('id2')
+    expect(loaded).toHaveLength(20)
+    expect(loaded[0]).toEqual(item(5))
+  })
+
+  it('localStorage 읽기가 예외를 던지면 빈 목록이다', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied')
+    })
+    expect(loadQuestions('id1')).toEqual([])
+  })
+
+  it('localStorage 쓰기가 예외를 던지면 false를 돌려주고 던지지 않는다', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    expect(saveQuestions('id1', many(1))).toBe(false)
   })
 })

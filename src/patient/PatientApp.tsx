@@ -70,7 +70,16 @@ export function PatientApp({ loadData = loadPhrases }: PatientAppProps) {
 
   if (!boot.ok) return <ErrorScreen />
   if (nav.screen !== null)
-    return <MenuScreen key={nav.screen} id={nav.screen} menu={boot.menu} view={boot.view} />
+    return (
+      <MenuScreen
+        key={nav.screen}
+        id={nav.screen}
+        menu={boot.menu}
+        view={boot.view}
+        phrases={boot.phrases}
+        hash={hash}
+      />
+    )
   return (
     <Home
       langName={boot.view.labels.langName}
