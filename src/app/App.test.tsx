@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import { unlockedCheckState } from '../test/checkStateFixture.ts'
+import { lockedCheckState, unlockedCheckState } from '../test/checkStateFixture.ts'
 import { App } from './App.tsx'
 import { type AppState, createInitialState, type View } from './state.ts'
 import { PREFS_KEY } from './usePrefs.ts'
@@ -38,15 +38,32 @@ describe('App', () => {
     expect(currentStep()).toBe(step)
   })
 
-  it('출력 화면은 run 상태의 잠금을 보이고 [확인으로 돌아가기]로 확인 화면에 간다', async () => {
+  it('출력 화면은 "출력" 제목에 초점을 두고 출력 도구를 보이며 [확인으로 돌아가기]로 확인 화면에 간다', async () => {
     render(<App initialState={stateAt('output')} />)
     expect(currentStep()).toBe('출력')
-    expect(screen.getByText('출력 잠금 풀림')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '출력' })).toHaveFocus()
+    // 잠금이 풀린 상태라 출력 도구(장 넘김·인쇄)가 보인다
+    expect(screen.getByRole('group', { name: '출력 도구' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '확인으로 돌아가기' }))
 
     expect(screen.getByRole('heading', { level: 1, name: '번역 확인' })).toBeInTheDocument()
     expect(currentStep()).toBe('확인')
+  })
+
+  it('잠긴 상태로 출력 화면이면 "출력" 제목에 초점을 두고 남은 조건을 보인다', () => {
+    render(
+      <App
+        initialState={{
+          ...createInitialState({}),
+          view: 'output',
+          run: { state: lockedCheckState() },
+        }}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { level: 1, name: '출력' })).toHaveFocus()
+    expect(screen.getByRole('list', { name: '남은 조건' })).toBeInTheDocument()
   })
 
   it('처리 결과 없이 출력 화면이면 확인 화면을 보인다', () => {

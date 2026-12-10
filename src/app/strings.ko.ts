@@ -22,6 +22,7 @@ export const strings = {
     input: '교육 메모 입력',
     processing: '안내책자 만드는 중',
     confirm: '번역 확인',
+    output: '출력',
   },
   draft: {
     memoEmpty: '교육 메모를 입력해 주세요',

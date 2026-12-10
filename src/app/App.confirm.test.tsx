@@ -52,7 +52,8 @@ describe('App 확인 화면 → 출력 화면', () => {
     await userEvent.type(screen.getByRole('textbox', { name: '병동 전화' }), '02-1234-5678')
     await userEvent.click(screen.getByRole('button', { name: BUTTON }))
 
-    expect(screen.getByText('출력 잠금 풀림')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '출력 도구' })).toBeInTheDocument()
+    expect(screen.queryByText('아직 출력할 수 없습니다')).not.toBeInTheDocument()
   })
 
   it('처방 원문(rx.sourceText)을 약 표 옆에 보인다', () => {
