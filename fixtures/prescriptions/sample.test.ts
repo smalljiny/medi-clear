@@ -113,8 +113,14 @@ describe('sample.pdf 글자 추출 (P3)', () => {
 
 describe('parse-text.mock.json', () => {
   it('rows의 line이 지운 뒤 글자에서 그 제품명이 든 줄을 가리킨다', async () => {
-    const content = openAiMockBody.choices[0]?.message.content ?? ''
-    const { rows } = ParseTextResponseSchema.parse(JSON.parse(content))
+    // Responses API 모양: output[].content[].output_text. 모델 출력은 빈 칸이 null이라 지운 뒤 계약으로 검증한다
+    const text = openAiMockBody.output[0]?.content[0]?.text ?? ''
+    const output = JSON.parse(text) as { rows: Array<Record<string, unknown>> }
+    const { rows } = ParseTextResponseSchema.parse({
+      rows: output.rows.map((row) =>
+        Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)),
+      ),
+    })
     const redactedLines = redact(await sampleText(), PATIENT_NAME).text.split(/\r\n|\r|\n/)
     expect(rows.map((row) => row.productName)).toEqual(SAMPLE_ROWS.map((row) => row.productName))
     for (const row of rows) {
