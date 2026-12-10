@@ -21,6 +21,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   workbox: {
     // svg가 아직 산출물에 없어 빌드 때 '맞는 파일 없음' 경고가 나온다(의도된 것)
     globPatterns: ['**/*.{js,css,html}', '**/*.svg'],
+    // 범위가 /p/라 의료진 앱 진입 HTML·main 번들은 쓰지 않는다: 환자 휴대폰이 첫 방문에 받지 않게 뺀다
+    globIgnores: ['index.html', 'assets/main-*.js', 'assets/main-*.css'],
     navigateFallback: '/p/index.html',
     navigateFallbackAllowlist: [/^\/p\//],
     runtimeCaching: [

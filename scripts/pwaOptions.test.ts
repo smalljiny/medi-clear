@@ -20,6 +20,15 @@ describe('pwaOptions', () => {
     expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html}', '**/*.svg'])
   })
 
+  // 범위가 /p/라 Service Worker는 의료진 앱 파일을 쓰지 않는다: 환자 휴대폰이 받지 않게 미리 캐시에서 뺀다
+  it('의료진 앱 진입 HTML과 main 번들은 미리 캐시하지 않는다', () => {
+    expect(pwaOptions.workbox?.globIgnores).toEqual([
+      'index.html',
+      'assets/main-*.js',
+      'assets/main-*.css',
+    ])
+  })
+
   it('탐색 요청은 /p/ 아래만 환자 화면 HTML로 대체한다', () => {
     expect(pwaOptions.workbox?.navigateFallback).toBe('/p/index.html')
     const allow = pwaOptions.workbox?.navigateFallbackAllowlist ?? []
