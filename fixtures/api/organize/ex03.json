@@ -1,0 +1,46 @@
+{
+  "sentences": [
+    {
+      "section": "myCondition",
+      "ko": "복강경 충수절제술 후 퇴원합니다.",
+      "lines": [0],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "상처는 3일 후부터 샤워해도 됩니다. 욕조 목욕은 2주간 하지 마세요.",
+      "lines": [1],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "무거운 물건 들기와 격한 운동은 2주간 하지 마세요.",
+      "lines": [2],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "타이레놀과 위장약은 하루 3번 식후 5일간 드세요.",
+      "lines": [3],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "그래도 심하게 아플 때만 트리돌을 드세요. 6시간 간격, 하루 4번까지입니다.",
+      "lines": [4],
+      "code": null
+    },
+    {
+      "section": "callIf",
+      "ko": "열이 38도 이상이거나 상처가 붓고 고름이 나오면 바로 연락하세요.",
+      "lines": [5],
+      "code": null
+    },
+    {
+      "section": "nextVisit",
+      "ko": "7일 후 외과 외래에서 상처를 확인합니다.",
+      "lines": [6],
+      "code": null
+    }
+  ]
+}

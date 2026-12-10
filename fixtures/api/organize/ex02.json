@@ -1,0 +1,52 @@
+{
+  "sentences": [
+    {
+      "section": "myCondition",
+      "ko": "혈당 조절 후 퇴원합니다.",
+      "lines": [0],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "당뇨약은 아침에는 식사와 함께, 저녁에는 식사 직후 드세요.",
+      "lines": [1],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "위장약은 아침 식사 30분 전에 드세요.",
+      "lines": [2],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "식사를 거르면 당뇨약도 거르세요.",
+      "lines": [3],
+      "code": null
+    },
+    {
+      "section": "callIf",
+      "ko": "속이 메스껍거나 설사가 계속되면 연락하세요.",
+      "lines": [4],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "단 음료는 피하세요.",
+      "lines": [5],
+      "code": null
+    },
+    {
+      "section": "nextVisit",
+      "ko": "2주 후 혈액검사 후 외래에 오세요.",
+      "lines": [6],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "이 약을 먹는 동안 술을 마시지 마세요.",
+      "lines": [5],
+      "code": "NO_ALCOHOL"
+    }
+  ]
+}
