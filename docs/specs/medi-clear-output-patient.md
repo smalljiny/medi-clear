@@ -15,7 +15,7 @@ CheckState → toPayload → BookletPayload ─┬→ encodeQr → /p/#<압축> 
 - 페이로드에는 환자 이름이 없다. 이름은 의료진 PC에서 `BookletPrint`의 `patientName`으로만 표지에 찍힌다.
 - 검수 문장(`phrase`)은 코드만 담고, 환자 쪽에서 언어 파일로 문장을 채운다. 복용 문장은 `meds`와 `fillDose`로 다시 만든다.
 - `buildView`는 순수 함수다. 사전에 없는 코드가 있으면 뷰를 만들지 않고 빠진 키 목록을 돌려준다.
-- 의료진 출력 화면 C(`OutputScreen`)는 독립 컴포넌트다. 의료진 앱(`App.tsx`)에 연결하는 일과 입력부터 출력 화면 C까지의 전체 흐름 e2e는 staff-ui 토픽이 나중에 머지될 때 더한다.
+- 의료진 출력 화면 C(`OutputScreen`)는 독립 컴포넌트다. 의료진 앱은 `src/app/OutputView.tsx`로 감싸 `view: "output"`일 때 그린다(의료진 화면은 `medi-clear-staff-ui.md`).
 - 환자 화면은 `p/index.html`을 진입점으로 하는 별도 페이지다. QR 인코더(`qrcode`)는 환자 번들에 들어가지 않는다.
 - 환자 데이터(복용 체크·저장한 질문)는 휴대폰 `localStorage`에만 있고 서버에 보내지 않는다. 서버로 가는 것은 질문 글뿐이다.
 
@@ -252,7 +252,7 @@ interface OutputScreenProps {
 | `e2e/booklet/` | `print.spec.ts`(A4 PDF 쪽별 검사), 하네스 `harness/booklet.html`·`booklet.tsx`·`expect.ts`(개발 서버 전용, `vite build` 입력에 없음) |
 | `e2e/patient/` | `layout.spec.ts`(360px 배치), `links.spec.ts`(`tel:`·오류 화면), `a11y.spec.ts`(axe), `visit.spec.ts`(`.ics`·복용 체크), `question.spec.ts`(질문 mock), `support.ts`, `fixtures/payloads.json` |
 | `e2e/preview/` | `offline.spec.ts`(프로덕션 빌드, Service Worker) |
-| `e2e/flow/` | 이 토픽에는 없다. staff-ui 머지 뒤 전체 흐름 e2e를 둔다 |
+| `e2e/flow/` | `output-flow.spec.ts`: 입력 → 처리 → 확인 → 출력 화면 C 전체 흐름(axe·인쇄 에뮬레이션). staff-ui가 둔다 |
 
 `e2e/patient/fixtures/payloads.json`은 `src/booklet/e2eFixtures.test.ts`가 Vitest 파일 스냅숏으로 만든다. 키는 `en`·`zh`·`vi`·`th`(언어별 예시 1건), `visitTime`(다음 진료 시간 있음), `visitDateOnly`(날짜만), `irregularMed`(자유 용법 약 포함)이며 값은 해시·`callIf` 문장 수·병동 전화 등이다. e2e는 앱 모듈을 import하지 않고 이 JSON과 언어 파일 JSON만 읽는다. 예시 10건의 URL 바이트 수는 `src/booklet/__snapshots__/url-bytes.json`에 기록된다.
 
@@ -442,5 +442,5 @@ RFC 5545 텍스트이며 모든 줄 끝은 CRLF다. 한 줄은 75옥텟을 넘�
 - 질문 API의 본문 상한(4,000바이트)은 `JSON.stringify` 직렬화를 기준으로 한다. 비-ASCII를 모두 `\uXXXX`로 쓰는 직렬화기는 이모지 500자 이하여도 413을 받을 수 있다. 출력 토큰 상한 10,620은 실제 모델로 검증하지 않았다.
 - 질문 번역 품질은 mock 테스트로 보증하지 않는다. 한국어 결과에는 "AI 번역" 표시를 유지한다.
 - `lockSummary.ts`는 `computeLock`의 잠금 기준을 복제한 것이라 `src/check/lock.ts` 기준이 바뀌면 함께 고쳐야 한다(일관성 테스트가 어긋남을 잡는다).
-- `App.tsx`에는 `OutputScreen`이 연결되어 있지 않고 입력부터 출력 화면 C까지의 전체 흐름 e2e(axe 포함, `e2e/flow/`)도 없다. staff-ui가 나중에 머지될 때 더한다. 이 토픽의 e2e는 `e2e/booklet/`·`e2e/patient/`·`e2e/preview/`에만 있고 `playwright.config.ts`는 staff-ui와 같은 내용을 유지한다.
+- 이 토픽의 e2e는 `e2e/booklet/`·`e2e/patient/`·`e2e/preview/`에 있다. 입력부터 출력 화면 C까지의 전체 흐름 e2e는 `e2e/flow/`에 있으며 처방 없이 진행한다(처방 mock에 빨강 행이 있어 출력 잠금을 풀 수 없다).
 - 도움 전화 번호(`1345`·`1577-1366`·`119`)와 운영 시간 문구는 `help-lines.json`과 언어 파일 `fixed.help`에 한 곳씩 있다.
