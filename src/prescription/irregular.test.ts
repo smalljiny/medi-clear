@@ -256,6 +256,11 @@ const builtRows: ReadonlyArray<readonly [string, DosageInput, string]> = [
     '1회 1~2정',
   ],
   [
+    '양 끝 code가 같으면 unit 표기가 달라도 만든다(R4-M1)',
+    range({ value: 1, code: 'mg', unit: '밀리그램' }, { value: 2, code: 'mg', unit: 'mg' }),
+    '1회 1~2밀리그램',
+  ],
+  [
     '양 끝 unit이 같으면 만든다',
     range({ value: 1, unit: 'mg' }, { value: 2, unit: ' mg ' }),
     '1회 1~2mg',
@@ -284,6 +289,10 @@ const emptyRows: ReadonlyArray<readonly [string, DosageInput]> = [
   [
     '양 끝 code가 다름(정~캡슐, H3)',
     range({ value: 1, code: '{tbl}' }, { value: 2, code: '{cap}' }),
+  ],
+  [
+    '양 끝 unit이 같아도 code가 다르면 만들지 않는다(R4-M1)',
+    range({ value: 1, code: 'mg', unit: '단위' }, { value: 2, code: 'g', unit: '단위' }),
   ],
   ['low 0', range(tbl(0), tbl(2))],
   ['periodUnit h', every(1, 8, 'h')],

@@ -158,12 +158,12 @@ function unitName(quantity: QuantityInput): string | undefined {
   return text === undefined || text === '' ? undefined : text
 }
 
-/** 단위 비교 열쇠: 단위 코드, 없으면 앞뒤 공백을 지운 unit, 그다음 code. 단위가 없으면 undefined */
+/** 단위 비교 열쇠: 단위 코드, 없으면 앞뒤 공백을 지운 code, 그다음 unit(FHIR code 우선). 단위가 없으면 undefined */
 function unitKey(quantity: QuantityInput | undefined): string | undefined {
   if (quantity === undefined) return undefined
   const code = unitCodeFromQuantity(quantity)
   if (code !== undefined) return code
-  const text = quantity.unit?.trim() || quantity.code?.trim()
+  const text = quantity.code?.trim() || quantity.unit?.trim()
   return text === '' ? undefined : text
 }
 
