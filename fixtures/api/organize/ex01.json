@@ -1,0 +1,46 @@
+{
+  "sentences": [
+    {
+      "section": "myCondition",
+      "ko": "고혈압과 이상지질혈증 조절 후 퇴원합니다.",
+      "lines": [0],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "혈압약은 매일 아침 같은 시간에 드세요. 식사와 상관없이 드셔도 됩니다.",
+      "lines": [1],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "콜레스테롤약은 저녁 식사 후 드세요.",
+      "lines": [2],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "짠 음식은 피하세요. 국물은 절반만 드세요.",
+      "lines": [3],
+      "code": null
+    },
+    {
+      "section": "todo",
+      "ko": "아침에 일어나면 혈압을 재서 수첩에 적어 오세요.",
+      "lines": [4],
+      "code": null
+    },
+    {
+      "section": "callIf",
+      "ko": "어지럽거나 가슴이 아프면 바로 응급실로 오세요.",
+      "lines": [5],
+      "code": null
+    },
+    {
+      "section": "nextVisit",
+      "ko": "14일 후 내과 외래에 오세요.",
+      "lines": [6],
+      "code": null
+    }
+  ]
+}

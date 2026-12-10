@@ -1,0 +1,40 @@
+{
+  "sentences": [
+    {
+      "section": "myCondition",
+      "ko": "제왕절개 수술 후 퇴원합니다.",
+      "lines": [0],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "진통제는 세 끼 식사 후와 자기 전, 하루 4번 드세요.",
+      "lines": [1],
+      "code": null
+    },
+    {
+      "section": "myMeds",
+      "ko": "모유 수유 중에도 먹어도 되는 약입니다.",
+      "lines": [2],
+      "code": null
+    },
+    {
+      "section": "dont",
+      "ko": "6주간 탕 목욕과 성관계는 피하세요.",
+      "lines": [3],
+      "code": null
+    },
+    {
+      "section": "callIf",
+      "ko": "출혈이 생리량보다 많아지거나 덩어리가 나오면 바로 오세요.",
+      "lines": [4],
+      "code": null
+    },
+    {
+      "section": "nextVisit",
+      "ko": "1주 후 산부인과 외래에 오세요.",
+      "lines": [5],
+      "code": null
+    }
+  ]
+}
