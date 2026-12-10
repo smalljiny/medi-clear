@@ -134,6 +134,28 @@ export const strings = {
     build: '책자 만들기',
     blockedTitle: '책자를 만들려면',
   },
+  confirmTable: {
+    caption: '문장 확인 표',
+    columns: {
+      evidence: '메모 원문',
+      ko: '정리된 한국어',
+      back: '역번역',
+      status: '상태',
+    },
+    empty: '확인할 문장이 없습니다',
+    noBack: '-',
+    forwardFailed: '번역하지 못했습니다',
+    backFailed: '역번역하지 못했습니다',
+    edit: '고치기',
+    remove: '빼기',
+    retry: '다시 시도',
+    save: '저장',
+    cancel: '취소',
+    editKo: '문장',
+    editEvidence: '근거 메모 줄',
+    busy: '다시 번역 중',
+    busyRefused: '다시 번역 중에는 확인할 수 없습니다',
+  },
 } as const
 
 // 오류 종류별 문구. Record라 ApiErrorKind에 종류가 늘면 타입 검사가 빠진 문구를 잡는다

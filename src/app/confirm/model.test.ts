@@ -9,7 +9,10 @@ import {
   dataErrorLines,
   evidenceLabel,
   lockMessages,
+  memoEvidenceLines,
+  sentenceRows,
   summarize,
+  translateFailed,
 } from './model.ts'
 
 // 확인 전 free 문장(메모 0번 줄 근거). 틀을 쓰지 않아 DATA 사유가 생기지 않는다
@@ -376,5 +379,67 @@ describe('dataErrorLines', () => {
       missingTemplates: [],
     }
     expect(dataErrorLines(check, 'en')).toEqual([])
+  })
+})
+
+describe('sentenceRows', () => {
+  it('뺀 문장을 빼고 SectionSchema 순서로 늘어놓는다(같은 칸은 원래 순서)', () => {
+    const state = stateWith({
+      sentences: [
+        sentence('a', { section: 'callIf' }),
+        sentence('b', { section: 'myMeds' }),
+        sentence('c', { section: 'todo' }),
+        sentence('d', { section: 'myMeds' }),
+        sentence('e', { section: 'todo' }),
+      ],
+      removed: [{ id: 'e' }],
+    })
+    expect(sentenceRows(state).map((row) => row.sentence.id)).toEqual(['b', 'd', 'c', 'a'])
+  })
+
+  it('상태는 자체 상태와 결과 중 높은 것이고 같은 사유는 한 번만 보인다', () => {
+    const reason = { rule: 'Y1' as const, message: '부정 의심' }
+    const state = stateWith({
+      sentences: [sentence('s1', { status: 'yellow', reasons: [reason] })],
+      results: [
+        {
+          target: { kind: 'sentence', id: 's1' },
+          status: 'red',
+          reasons: [reason, { rule: 'R1', message: '숫자 다름' }],
+        },
+      ],
+    })
+    const [row] = sentenceRows(state)
+    expect(row?.status).toBe('red')
+    expect(row?.reasons.map((entry) => entry.message)).toEqual(['부정 의심', '숫자 다름'])
+  })
+
+  it('빈 상태는 빈 목록이다', () => {
+    expect(sentenceRows(unlockedCheckState())).toEqual([])
+  })
+})
+
+describe('memoEvidenceLines', () => {
+  it('메모 근거 줄을 중복 없이 숫자 순서로 돌려준다', () => {
+    expect(
+      memoEvidenceLines(sentence('s1', { evidence: { type: 'memo', lines: [10, 2, 2, 1] } })),
+    ).toEqual([1, 2, 10])
+  })
+
+  it('메모 근거가 아니면 빈 목록이다', () => {
+    expect(memoEvidenceLines(sentence('s1', { evidence: { type: 'checked', code: 'X' } }))).toEqual(
+      [],
+    )
+  })
+})
+
+describe('translateFailed', () => {
+  it.each([
+    ['forwardFailed', true],
+    ['backFailed', true],
+    ['ok', false],
+    ['notNeeded', false],
+  ] as const)('%s → %s', (translateState, expected) => {
+    expect(translateFailed(sentence('s1', { translateState }))).toBe(expected)
   })
 })
