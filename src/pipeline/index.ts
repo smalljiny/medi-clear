@@ -18,6 +18,12 @@ export {
   OrganizeSentenceSchema,
 } from './organizeContract.ts'
 export {
+  type RetryError,
+  type RetrySentenceOptions,
+  type RetrySentenceResult,
+  retrySentence,
+} from './retry.ts'
+export {
   type PipelineProgress,
   type RunPipelineOptions,
   type RunPipelineResult,
