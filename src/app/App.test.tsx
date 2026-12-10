@@ -85,7 +85,8 @@ describe('App', () => {
 
   it('입력 화면에서 [책자 만들기]를 누르면 처리 화면으로 넘어간다', async () => {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ lang: 'en' }))
-    render(<App />)
+    // 실제 API를 부르지 않도록 끝나지 않는 처리 실행 함수를 끼운다
+    render(<App runPipeline={() => new Promise(() => {})} />)
 
     await userEvent.type(screen.getByRole('textbox', { name: '교육 메모' }), '메모')
     await userEvent.click(screen.getByRole('button', { name: '책자 만들기' }))

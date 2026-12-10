@@ -260,3 +260,33 @@ a:focus-visible {
 .booklet-info__error {
   color: var(--color-red-text);
 }
+
+/* 처리 실패 안내(입력 화면 위) */
+.input-screen__error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  color: var(--color-red-text);
+  background: var(--color-red-bg);
+  border: 1px solid var(--color-red-border);
+}
+
+.input-screen__error p {
+  margin: 0;
+}
+
+/* 처리 화면 단계 */
+.processing-screen__stages {
+  display: flex;
+  gap: 24px;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink-muted);
+}
+
+.processing-screen__stages [aria-current="step"] {
+  font-weight: 600;
+  color: var(--color-ink);
+}
