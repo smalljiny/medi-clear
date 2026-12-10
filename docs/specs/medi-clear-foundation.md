@@ -20,7 +20,7 @@
 
 | 경로 | 내용 |
 |------|------|
-| `api/` | 서버리스 함수 자리. `tsconfig.json`만 있고 엔드포인트는 첫 API 토픽이 만든다 |
+| `api/` | 서버리스 함수(`parse-text.ts`, `docs/specs/medi-clear-prescription.md`). 루트 `tsconfig.json`이 `api/tsconfig.json`을 참조한다 |
 | `src/domain/` | Zod 스키마와 `z.infer` 타입 (`common`·`sentence`·`medication`·`booklet`·`check`, `index.ts`가 모두 재수출) |
 | `src/data/ingredients.json` | 성분명 사전 (ATC 5단계 키, 17개 항목) |
 | `src/data/i18n/{ko,en,zh,vi,th}.json` | 언어별 고정 문구·교육 문장·단위·시간 칸·식사 조건·진료과·복용 틀 |
@@ -29,7 +29,7 @@
 | `src/app/` | 토큰·글꼴 적용 확인용 빈 앱 (`App`, `SampleText`) |
 | `src/main.tsx` | 글꼴 CSS 10개와 `tokens.css`를 불러와 `:root`에 주입하고 앱을 렌더링한다 |
 | `src/test/` | `setup.ts`(jest-dom 매처 등록), `entryImports.ts`(진입점 side-effect import 파서) |
-| `scripts/` | `gen-tokens-css.ts`, `check-dist.ts`(+`checkDistLib.ts`), `tree-snapshot.ts`(+`treeSnapshotLib.ts`) |
+| `scripts/` | `gen-tokens-css.ts`, `check-dist.ts`(+`checkDistLib.ts`), `tree-snapshot.ts`(+`treeSnapshotLib.ts`), `pdfjsAssets.ts`(pdfjs cMap·표준 글꼴 Vite 플러그인), `make-prescription-fixtures.ts`(예시 처방전 PDF 생성) |
 | `fixtures/examples/ex01`–`ex10` | 예시 세트. 폴더마다 `memo.txt`(퇴원 교육 메모), `meds.json`(`Medication[]`, `source: "text"`) |
 | `fixtures/examples/index.json` | 예시별 `{ id, dept, summary }` 10건 (진료과 `dept`는 `IM`·`GS`·`OS`·`OG`·`PED`·`NS`·`URO`·`CS`) |
 | `fixtures/phrases/unknown-product.json` | 사전에 없는 성분이 든 `Medication[]` 2건 (미등재 제품명, 사전에 없는 `ingredientCode` `Z99ZZ99`) |
@@ -44,7 +44,7 @@ Node `^22.22.2 || ^24.15.0 || >=26.0.0`이 필요하다(`engines`, `.nvmrc`). �
 |----------|------|
 | `dev` | `vite` |
 | `build` | `tsc -b && vite build` |
-| `typecheck` | `tsc -b` (루트 `tsconfig.json`이 `tsconfig.app.json`(`src`, `fixtures`)과 `tsconfig.node.json`(`vite.config.ts`, `vitest.config.ts`, `scripts`)을 참조) |
+| `typecheck` | `tsc -b` (루트 `tsconfig.json`이 `tsconfig.app.json`(`src`, `fixtures`)과 `tsconfig.node.json`(`vite.config.ts`, `vitest.config.ts`, `scripts`), `api/tsconfig.json`(`api`)을 참조) |
 | `lint` | `biome check .` (작은따옴표, 세미콜론 최소, 줄 너비 100, `docs`·`tokens.css` 제외) |
 | `test` | `vitest run --coverage` |
 | `tokens:css` | `src/styles/tokens.css` 생성 |
@@ -314,10 +314,10 @@ node scripts/tree-snapshot.ts diff <start.json> <end.json> --allow <regex>
 | 프로젝트 | 환경 | 대상 |
 |----------|------|------|
 | `dom` | jsdom | `src/**/*.test.{ts,tsx}`, `fixtures/**/*.test.ts` |
-| `node` | node | `scripts/**/*.test.ts` |
+| `node` | node | `scripts/**/*.test.ts`, `api/**/*.test.ts` |
 
 - 모든 테스트가 `src/test/setup.ts`로 jest-dom 매처를 등록한다.
-- 커버리지는 v8, 대상은 `src/**/*.{ts,tsx}`(`src/main.tsx`, `src/test/**`, 테스트 파일 제외)다. lines·functions·branches·statements 모두 80% 미만이면 실패한다. `scripts/`는 커버리지 대상이 아니다.
+- 커버리지는 v8, 대상은 `src/**/*.{ts,tsx}`와 `api/**/*.ts`(`src/main.tsx`, `src/test/**`, 테스트 파일 제외)다. lines·functions·branches·statements 모두 80% 미만이면 실패한다. `scripts/`는 커버리지 대상이 아니다.
 - 데이터 검증 테스트: 5개 언어 키 집합이 계약과 일치, 틀별 자리 표시자 집합 일치, 빈 값 0, 원본 JSON 중복 키 0, `education` 코드 집합 = 15개.
 - 예시 세트 테스트(`fixtures/examples/examples.test.ts`): 10개 폴더 구성, `meds.json`의 `MedicationSchema` 통과, 정기 복용 약의 필드 완비와 칸 수 = `frequency`, 필요시 약의 `irregular`, 처방 유형 다양성(횟수 1·2·3·4, 칸마다 다른 식사 조건, 식사 조건 없는 약, 필요시 약), 개인정보 부재, `index.json`과 폴더 집합 일치.
 - 5개 언어 × 예시 세트의 정기 복용 약을 `fillDose`로 채웠을 때 남은 `{자리}`가 0개인지, `irregular` 약이 `{ ok: false, reason: "irregular" }`인지, `unknown-product.json`이 `ingredientUnknown: true`인지 확인한다.
@@ -338,7 +338,8 @@ node scripts/tree-snapshot.ts diff <start.json> <end.json> --allow <regex>
 - 예시 세트는 가명이며 이름·등록번호를 넣지 않는다. 오류를 넣은 판은 검사 엔진 토픽이 이 세트를 바탕으로 만든다.
 
 **프로젝트 설정**
-- `api/`에는 `tsconfig.json`만 있고 루트 `tsconfig.json`의 `references`에 들어 있지 않다. 첫 API 토픽이 엔드포인트와 함께 reference를 추가한다.
+- `api/tsconfig.json`은 루트 `tsconfig.json`의 `references`에 들어 있다(`tsBuildInfoFile`은 `node_modules/.tmp/`). 새 API 토픽은 같은 폴더에 함수를 더한다.
+- `vite.config.ts`는 `react()`와 `pdfjsAssetsPlugin()`을 쓴다. 플러그인은 빌드 때 `pdfjs-dist`의 `cmaps`·`standard_fonts`를 `dist/pdfjs/`에 복사하고 개발 서버에서 같은 경로로 내준다(`check:dist`는 `dist/assets`만 검사).
 - `tokens.ts`·`cssText.ts`는 다른 모듈을 import하지 않는다(생성 스크립트가 Node 타입 제거로 직접 불러온다).
 
 **알려진 한계**
