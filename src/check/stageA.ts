@@ -23,6 +23,7 @@ import {
   type NumberCategory,
   sameByCategory,
 } from './numbers.ts'
+import { isStageBReason } from './stageB.ts'
 import {
   type CheckState,
   dedupeReasons as dedupe,
@@ -70,7 +71,8 @@ interface Comparison {
  * 결과는 같은 대상끼리 교체한다(G4): `state.results`는 남은 모든 문장(`removed` 포함)과 모든 약 표 행의
  * 전체 목록이고, 합쳐져 빠진 문장처럼 사라진 대상의 이전 결과는 남지 않는다.
  * 반환 `results`는 `removed` 문장을 뺀 목록이다.
- * 문장의 `status`·`reasons`를 단계 A 사유로 덮어쓰므로 단계 B보다 먼저 부른다.
+ * 문장의 단계 A 사유는 이번 판정으로 바꾸고, free 문장의 기존 단계 B 사유(field translated·backTranslated)는
+ * 번역문이 그대로이므로 단계 A 사유 뒤에 남겨 등급을 다시 매긴다(G5, recheck와 같은 방식).
  */
 export function checkStageA(
   state: CheckState,
@@ -79,7 +81,11 @@ export function checkStageA(
   const removedIds = new Set(state.removed.map((entry) => entry.id))
   const sentences = mergeCheckedSentences(state.sentences, removedIds)
   const sentenceResults = sentences.map((sentence) =>
-    checkSentenceA(sentence, state.input.memo, options),
+    sentenceResult(
+      sentence,
+      checkSentenceA(sentence, state.input.memo, options).reasons,
+      keptStageBReasons(sentence),
+    ),
   )
   const medResults = state.input.meds.map((med, index) => checkMedA(med, index, options))
   const visibleSentenceResults = sentenceResults.filter(
@@ -92,6 +98,25 @@ export function checkStageA(
       results: [...sentenceResults, ...medResults],
     },
     results: [...visibleSentenceResults, ...medResults],
+  }
+}
+
+/** free 문장의 기존 단계 B 사유(검수 문장은 번역 검사를 하지 않으므로 없음) */
+export function keptStageBReasons(sentence: Sentence): Reason[] {
+  return sentence.kind === 'free' ? sentence.reasons.filter(isStageBReason) : []
+}
+
+/** 단계 A 사유 뒤에 단계 B 사유를 붙여 문장 결과를 만들고 등급을 매긴다(G5) */
+export function sentenceResult(
+  sentence: Sentence,
+  stageA: readonly Reason[],
+  stageB: readonly Reason[],
+): CheckResult {
+  const reasons = [...stageA, ...stageB]
+  return {
+    target: { kind: 'sentence', id: sentence.id },
+    status: statusOf(reasons, sentence.kind),
+    reasons,
   }
 }
 

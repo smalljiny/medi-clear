@@ -6,14 +6,20 @@
 // AI·네트워크·시간에 의존하지 않는 순수 함수이며 입력을 바꾸지 않는다.
 import type { CheckResult, Medication, Sentence } from '../domain/index.ts'
 import { fillDose } from '../phrases/index.ts'
-import { checkMedA, checkSentenceA, phraseKoLookup, type StageAOptions } from './stageA.ts'
-import { isStageBReason, Y5_FORWARD } from './stageB.ts'
+import {
+  checkMedA,
+  checkSentenceA,
+  keptStageBReasons,
+  phraseKoLookup,
+  type StageAOptions,
+  sentenceResult,
+} from './stageA.ts'
+import { Y5_FORWARD } from './stageB.ts'
 import {
   type Change,
   type CheckState,
   isBlank,
   MedFieldsSchema,
-  statusOf,
   syncSentence,
   upsertResults,
 } from './state.ts'
@@ -71,14 +77,8 @@ function rejudge(
   retranslate: boolean,
 ): { sentence: Sentence; result: CheckResult } {
   const base = retranslate && sentence.kind === 'free' ? clearTranslation(sentence) : sentence
-  const stageB =
-    base.kind !== 'free' ? [] : retranslate ? [Y5_FORWARD] : base.reasons.filter(isStageBReason)
-  const reasons = [...checkSentenceA(base, memo, options).reasons, ...stageB]
-  const result: CheckResult = {
-    target: { kind: 'sentence', id: base.id },
-    status: statusOf(reasons, base.kind),
-    reasons,
-  }
+  const stageB = base.kind === 'free' && retranslate ? [Y5_FORWARD] : keptStageBReasons(base)
+  const result = sentenceResult(base, checkSentenceA(base, memo, options).reasons, stageB)
   return { sentence: { ...syncSentence(base, result), confirmed: false }, result }
 }
 

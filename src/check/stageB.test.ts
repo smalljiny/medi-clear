@@ -340,6 +340,33 @@ describe('checkStageB — R3b 역번역 금지 표현(구절별)', () => {
   })
 })
 
+describe('checkStageB — R3b 리뷰 재현 사례(HIGH 1·2)', () => {
+  it('최종 «샤워하세요» ↔ 역번역 «샤워하면 안 돼요»는 R3b 빨강이다', () => {
+    expectRed(check(free('샤워하세요', 'Take a shower', '샤워하면 안 돼요')), 'R3b')
+  })
+
+  it('최종 «음주, 흡연은 하지 마세요» ↔ 역번역 «음주는 해도 됩니다. 흡연은 하지 마세요.»는 R3b 빨강이다', () => {
+    expectRed(
+      check(
+        free(
+          '음주, 흡연은 하지 마세요',
+          'No drinking or smoking',
+          '음주는 해도 됩니다. 흡연은 하지 마세요.',
+        ),
+      ),
+      'R3b',
+    )
+  })
+
+  it('나열을 그대로 옮긴 역번역은 통과한다', () => {
+    expectPass(
+      check(
+        free('음주, 흡연은 하지 마세요', 'No drinking or smoking', '음주, 흡연은 하지 마세요.'),
+      ),
+    )
+  })
+})
+
 describe('checkStageB — 검사 중 예외', () => {
   it('판정 함수가 던지면 R2b·R3b가 field를 단 EXC가 되고, 다시 불러도 겹치지 않는다', () => {
     const judge = (): never => {

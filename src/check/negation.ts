@@ -37,14 +37,17 @@ function stripWhitespace(text: string): string {
 // 지운 예외 구간 자리에 넣는 구분자. 표지에 나올 수 없는 문자라 앞뒤 글자가 이어져 표지가 생기지 않는다
 const EXCEPTION_SEPARATOR = '\u0000'
 
-// 단독 기호 «X»: 공백을 지우면 «XL»·«1정 X 3회» 같은 문맥을 잃으므로 원문에서 따로 판정한다.
+// 단독 기호 «X»·«x»·«×»: 공백을 지우면 «XL»·«1정 X 3회» 같은 문맥을 잃으므로 원문에서 따로 판정한다.
 // - 앞뒤가 영문자(하이픈으로 이어진 경우 포함)면 영문 낱말의 일부(«XL»·«box»·«X-ray»)
 // - 바로 뒤가 «선»이면 «X선»(엑스선)
-// - 뒤에 (공백을 건너) 숫자가 오면 곱셈 기호(«1정 X 3회»·«2 X 3일»)
-// 한글과 붙은 경우(«술X»)는 메모 약식 표기로 보고 표지로 센다
-const STANDALONE_X = /(?<![A-Za-z]-?)X(?!-?[A-Za-z])(?!선)(?!\s*\d)/
-
-const SYMBOL_X = 'X'
+// - 뒤에 (공백을 건너) 숫자가 오면 곱셈 기호(«1정 X 3회»·«2 × 3일»)
+// - 소문자 «x»·«×»는 바로 앞이 숫자여도 곱셈 기호로 본다(«하루 3x»). 대문자 «X»는 기존 판정을 유지한다
+// 한글과 붙은 경우(«술X»·«술x»)는 메모 약식 표기로 보고 표지로 센다
+const STANDALONE_SYMBOLS: ReadonlyMap<string, RegExp> = new Map([
+  ['X', /(?<![A-Za-z]-?)X(?!-?[A-Za-z])(?!선)(?!\s*\d)/],
+  ['x', /(?<![A-Za-z]-?)(?<!\d)x(?!-?[A-Za-z])(?!선)(?!\s*\d)/],
+  ['×', /(?<![A-Za-z]-?)(?<!\d)×(?!-?[A-Za-z])(?!선)(?!\s*\d)/],
+])
 
 /** 검증된 데이터를 비교용(공백 제거)으로 바꾼 형태. 원래 표지는 결과에 돌려주려고 함께 둔다 */
 interface PreparedMarker {
@@ -62,7 +65,8 @@ function removeExceptions(text: string, exceptions: readonly string[]): string {
 }
 
 function matchesMarker(clause: string, compactText: string, marker: PreparedMarker): boolean {
-  if (marker.original === SYMBOL_X) return STANDALONE_X.test(clause)
+  const symbol = STANDALONE_SYMBOLS.get(marker.original)
+  if (symbol !== undefined) return symbol.test(clause)
   return compactText.includes(marker.compact)
 }
 

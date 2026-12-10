@@ -147,6 +147,65 @@ describe('isProhibition', () => {
   })
 })
 
+describe('isProhibition — 빠져 있던 금지 표지(리뷰 HIGH 1)', () => {
+  it.each([
+    '상처를 긁지 말 것',
+    '술 마시지 말 것',
+    '샤워하면 안 돼요',
+    '샤워 안 돼',
+    '샤워 안돼',
+    '상처가 젖지 않도록 하세요',
+    '상처가 젖지 않게 하세요',
+    '음주는 금물',
+    '음주를 금하세요',
+    '흡연은 금합니다',
+    '샤워 ×',
+    '샤워×',
+    '샤워 x',
+    '술x',
+    '술 먹지 마',
+    '하시면 안 되고',
+    // 낱말 예외(«조금»·«소금»)를 지워도 남은 표지는 금지다
+    '조금이라도 마시지 마세요',
+    '소금은 금하세요',
+  ])('«%s»는 금지다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('prohibited')
+  })
+
+  it.each([
+    // 예외는 새 표지(«지 말»·«지 마»·«않도록»·«않게»)와 겹쳐도 금지가 아니다
+    '약을 빼먹지 않도록 하세요',
+    '약을 빼먹지 않게 하세요',
+    '약 먹는 것을 잊지 않도록 하세요',
+    '약 먹는 것을 잊지 않게 하세요',
+    '잊지 말고 드세요',
+    '걱정하지 마세요',
+    '놀라지 말고 병원에 연락하세요',
+    // «금하»·«금물»이 낱말 일부인 경우
+    '운동은 조금 하세요',
+    '지금 하세요',
+    '소금 하루 5그램 이하로 드세요',
+    '소금물로 입을 헹구세요',
+    '운동은 조금 합니다',
+    '조금 지나면 괜찮아집니다',
+    // 소문자 x·×가 영문 낱말 일부이거나 곱셈 기호인 경우
+    'x-ray 확인',
+    'box에 보관',
+    '1정 x 3회',
+    '1정×3회',
+    '2 × 3일',
+    '하루 3x',
+    '하루 3×',
+  ])('«%s»는 금지가 아니다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('allowed')
+  })
+
+  it('×·x 표지를 찾으면 데이터의 표지를 돌려준다', () => {
+    expect(isProhibition('샤워 ×')).toEqual({ kind: 'prohibited', marker: '×' })
+    expect(isProhibition('샤워 x')).toEqual({ kind: 'prohibited', marker: 'x' })
+  })
+})
+
 describe('createProhibitionJudge', () => {
   it('주입한 정상 데이터로 판정한다', () => {
     const judge = createProhibitionJudge({ markers: ['안돼'], exceptions: [] })

@@ -40,15 +40,105 @@ export interface ClausePairing {
 // 문장 끝(spec §3.3 개정, G19): «.»·«?»·«!»(연달아 쓴 것 포함)는 뒤에 공백이나 글 끝이 올 때만 나눈다
 // («38.5»·«Dr.Kim»은 나누지 않는다). 중국어 «。»는 보통 뒤에 공백을 두지 않으므로 항상 나눈다.
 // 문장 끝 부호는 구절에 남기지 않는다(토큰·금지 판정은 부호와 무관하다)
-const SEPARATOR = /[.?!]+(?=\s|$)|。|;|(?<!\d)[,/]|[,/](?!\d)/
+const SENTENCE_END = /[.?!]+(?=\s|$)|。/
+const SEPARATOR = /;|(?<!\d)[,/]|[,/](?!\d)/
 const CONNECTIVE = '그리고'
 
 /**
  * 문장을 구절로 나눈다. 빈 구절은 버린다.
+ * 술어를 함께 쓰는 나열(«음주, 흡연 금지»)은 맨 명사구를 같은 문장의 뒤 구절에 «, »로 이어 붙여 한 구절로 둔다
+ * (isBareNounPhrase). 문장 끝을 넘어서는 붙이지 않는다.
  * 알려진 한계: 어절 끝 «고»는 연결 어미인지 따지지 않고 나눈다(«최고 »·«참고 » 뒤에서도 나뉜다).
  */
 export function splitClauses(sentence: string): string[] {
-  return sentence.split(SEPARATOR).flatMap(splitByWords)
+  return sentence
+    .split(SENTENCE_END)
+    .flatMap((part) => mergeBareNouns(part.split(SEPARATOR).flatMap(splitByWords)))
+}
+
+// 맨 명사구를 뒤 구절 앞에 붙인다. 마지막 구절이 맨 명사구면 붙일 곳이 없으므로 그대로 둔다
+function mergeBareNouns(clauses: readonly string[]): string[] {
+  const result: string[] = []
+  let pending: string[] = []
+  clauses.forEach((clause, index) => {
+    const hasNext = index < clauses.length - 1
+    if (hasNext && isBareNounPhrase(clause)) {
+      pending = [...pending, clause]
+      return
+    }
+    result.push([...pending, clause].join(', '))
+    pending = []
+  })
+  return result
+}
+
+// 맨 명사구의 최대 어절 수
+const BARE_MAX_WORDS = 3
+// 서술어·어미로 보는 어절 끝 글자(«드세요»·«됩니다»·«괜찮음»·«말기»·«할 것»·«하고» 등)
+const PREDICATE_ENDINGS = new Set([...'다요음함됨임것기고지면서라오게며니나데까죠자야해돼줘'])
+// 그 자체가 서술어 구실을 하는 낱말(메모 약식 표기 «샤워 가능»·«약 복용»). 어절에 들어 있으면 맨 명사구가 아니다
+const PREDICATE_NOUNS = [
+  '금지',
+  '금물',
+  '금함',
+  '허용',
+  '가능',
+  '불가',
+  '괜찮',
+  '필요',
+  '권장',
+  '권고',
+  '추천',
+  '주의',
+  '조심',
+  '자제',
+  '제한',
+  '삼가',
+  '피하',
+  '피함',
+  '중지',
+  '중단',
+  '유지',
+  '지속',
+  '계속',
+  '시작',
+  '복용',
+  '투약',
+  '투여',
+  '사용',
+  '섭취',
+  '교체',
+  '확인',
+  '소독',
+  '연락',
+  '방문',
+  '내원',
+  '퇴원',
+  '측정',
+  '시행',
+  '실시',
+  '보관',
+]
+// 부정 부사(«샤워 안»·«음주 못»)
+const NEGATIVE_ADVERBS = new Set(['안', '못'])
+
+/**
+ * 술어 없이 명사만 나열한 구절(맨 명사구)인가. 아래를 모두 만족할 때만 그렇다고 본다(보수적으로 좁게):
+ * - 어절 1~3개, 모든 어절이 한글 음절로만 이루어짐(숫자·영문·기호 «X»·«×» 없음)
+ * - 어느 어절도 서술어·어미 끝 글자(PREDICATE_ENDINGS)로 끝나지 않음
+ * - 어느 어절에도 서술성 낱말(PREDICATE_NOUNS)이 없고, 부정 부사(«안»·«못») 어절이 없음
+ * 예: «음주»·«짠 음식»·«흡연은». 아님: «샤워 가능»·«1회 2정»·«샤워하지 말고»·«샤워 괜찮음»
+ */
+export function isBareNounPhrase(clause: string): boolean {
+  const words = clause.split(/\s+/).filter((word) => word.length > 0)
+  if (words.length === 0 || words.length > BARE_MAX_WORDS) return false
+  return words.every(isBareNounWord)
+}
+
+function isBareNounWord(word: string): boolean {
+  if (!/^[가-힣]+$/.test(word) || NEGATIVE_ADVERBS.has(word)) return false
+  if (PREDICATE_ENDINGS.has(word.slice(-1))) return false
+  return !PREDICATE_NOUNS.some((noun) => word.includes(noun))
 }
 
 // 어절 단위로 «그리고»와 어절 끝 연결 어미 «고»(뒤에 어절이 이어질 때)에서 나눈다

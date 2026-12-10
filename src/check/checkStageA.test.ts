@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Medication, Sentence } from '../domain/index.ts'
-import { type CheckState, checkStageA, type StageAOptions } from './index.ts'
+import {
+  type CheckState,
+  checkStageA,
+  checkStageB,
+  computeLock,
+  type StageAOptions,
+} from './index.ts'
 
 // 테스트용 문장. 기본은 메모 0번 줄을 근거로 둔 free 문장
 function sentence(id: string, ko: string, overrides: Partial<Sentence> = {}): Sentence {
@@ -272,6 +278,63 @@ describe('checkStageA — 전체 판정', () => {
     const { state: next, results } = checkStageA(state(), options)
     expect(results).toEqual([])
     expect(next.sentences).toEqual([])
+  })
+})
+
+describe('checkStageA — 단계 B 사유 유지(G5, 리뷰 HIGH 3)', () => {
+  // 메모와 최종 한국어는 같고, 번역문·역번역만 숫자가 틀린 free 문장
+  const translatedWrong = (): CheckState =>
+    state(
+      {
+        sentences: [
+          sentence('f1', '1회 2정 드세요', {
+            aiTranslated: true,
+            translated: 'Take 3 tablets 1 time',
+            backTranslated: '1회 3정 드세요',
+          }),
+        ],
+      },
+      { memo: '1회 2정 드세요' },
+    )
+
+  const confirmAll = (s: CheckState): CheckState => ({
+    ...s,
+    sentences: s.sentences.map((x) => ({ ...x, confirmed: true })),
+  })
+
+  it('A → B → A로 다시 불러도 free 문장의 단계 B 빨강 사유가 남아 잠금이 풀리지 않는다', () => {
+    const afterA = checkStageA(translatedWrong()).state
+    const afterB = checkStageB(afterA, 'f1').state
+    const afterA2 = checkStageA(afterB)
+    const [again] = afterA2.state.sentences
+    expect(again?.reasons.map((r) => r.rule)).toEqual(expect.arrayContaining(['R2t', 'R2b']))
+    expect(again?.status).toBe('red')
+    expect(afterA2.results[0]?.status).toBe('red')
+    expect(computeLock(confirmAll(afterA2.state)).lockReasons).toContain('red')
+  })
+
+  it('단계 B 사유는 단계 A 사유 뒤에 두고, 단계 A 사유는 이번 판정으로 바꾼다', () => {
+    const stageB = { rule: 'R2t', message: 'B', field: 'translated' } as const
+    const stale = { rule: 'R3m', message: '이전 A 사유' } as const
+    const input = state(
+      { sentences: [sentence('f1', '샤워하세요', { reasons: [stale, stageB], status: 'red' })] },
+      { memo: '샤워 금지' },
+    )
+    const [result] = checkStageA(input).results
+    const rules = result?.reasons.map((r) => r.rule)
+    expect(rules?.at(-1)).toBe('R2t')
+    expect(result?.reasons).not.toContainEqual(stale)
+    expect(rules).toContain('R3m')
+  })
+
+  it('검수 문장(phrase)에는 단계 B 사유를 붙이지 않는다', () => {
+    const stageB = { rule: 'R2t', message: 'B', field: 'translated' } as const
+    const input = state({
+      sentences: [{ ...memoPhrase('m1', 'NO_ALCOHOL'), reasons: [stageB], status: 'red' }],
+    })
+    const [result] = checkStageA(input, options).results
+    expect(result?.reasons).toEqual([])
+    expect(result?.status).toBe('phrase')
   })
 })
 

@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { type CheckState, CheckStateSchema } from '../../src/check/index.ts'
+import { type CheckState, CheckStateSchema, computeLock } from '../../src/check/index.ts'
 import { statusOf } from '../../src/check/state.ts'
 import { type CheckTarget, CheckTargetSchema } from '../../src/domain/check.ts'
 import { RuleIdSchema } from '../../src/domain/common.ts'
@@ -107,8 +107,23 @@ describe('오류 주입 판: 파일별', () => {
       (result) => result.status === 'red' && !expectedKeys.has(targetKey(result.target)),
     )
     expect(unexpected, JSON.stringify(unexpected, null, 2)).toEqual([])
+
+    // 모든 문장·약 표 행을 확인해도 빨강 때문에 출력이 잠긴다(빨강이 잠금까지 이어진다)
+    expect(computeLock(confirmAll(after)).lockReasons).toContain('red')
   })
 })
+
+/** 빼지 않은 모든 문장과 약 표 행을 확인한 새 상태(입력을 바꾸지 않는다) */
+function confirmAll(state: CheckState): CheckState {
+  const removedIds = new Set(state.removed.map((entry) => entry.id))
+  return {
+    ...state,
+    input: { ...state.input, meds: state.input.meds.map((med) => ({ ...med, confirmed: true })) },
+    sentences: state.sentences.map((sentence) =>
+      removedIds.has(sentence.id) ? sentence : { ...sentence, confirmed: true },
+    ),
+  }
+}
 
 describe('오류 주입 판: 범주 구성', () => {
   it('r1 범주가 10개 이상이고 5개 이상 예시에 걸쳐 있다', () => {
