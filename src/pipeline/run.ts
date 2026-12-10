@@ -1,7 +1,6 @@
 // 처리 흐름(스펙 §3.3 run.ts, 계획 S10·D9·D11): 정리 → 문장 만들기 → 단계 A → 번역 → 역번역 → 단계 B.
 // 같은 입력·같은 API 응답이면 묶음 완료 순서와 관계없이 같은 state를 돌려준다. 입력은 바꾸지 않는다
 import { type CheckState, checkStageA, checkStageB } from '../check/index.ts'
-import { isBlank } from '../check/state.ts'
 import type { BookletInput, Lang, Sentence } from '../domain/index.ts'
 import type { ApiErrorKind, CallApiResult } from './aiClient.ts'
 import { defaultPipelineApi, type PipelineApi } from './api.ts'
@@ -12,11 +11,8 @@ import {
   type TranslateOutcome,
   translateBatches,
 } from './translateBatch.ts'
-import {
-  TRANSLATE_BACK_TEXT_MAX_LENGTH,
-  TRANSLATE_TEXT_MAX_LENGTH,
-  type TranslateDirection,
-} from './translateContract.ts'
+import type { TranslateDirection } from './translateContract.ts'
+import { isBackText, isForwardText, needsTranslation, translatedText } from './translateRules.ts'
 
 /**
  * 진행률 알림. 순서는 organize → check → translate… → back… → done.
@@ -40,16 +36,6 @@ export type RunPipelineResult =
   | { ok: false; error: { kind: ApiErrorKind } }
 
 type Outcomes = ReadonlyMap<string, TranslateOutcome>
-
-/** 코드 포인트 수(translateContract의 길이 검사와 같은 기준) */
-function codePointLength(text: string): number {
-  return Array.from(text).length
-}
-
-function withinLength(text: string, max: number): boolean {
-  const length = codePointLength(text)
-  return length >= 1 && length <= max
-}
 
 /** 진행률 콜백을 부르되 예외는 삼킨다 */
 function notifier(onProgress: RunPipelineOptions['onProgress']) {
@@ -91,33 +77,19 @@ async function translateStage(
   })
 }
 
-/** forward 대상: 번역이 필요한 free 문장 중 ko가 공백뿐이 아니고 1~300자 */
+/** forward 대상: 번역이 필요한 free 문장 중 ko가 forward 기준을 통과하는 문장 */
 function forwardItems(sentences: readonly Sentence[]): TranslateBatchItem[] {
   return sentences
-    .filter(
-      (s) => needsTranslation(s) && !isBlank(s.ko) && withinLength(s.ko, TRANSLATE_TEXT_MAX_LENGTH),
-    )
+    .filter((s) => needsTranslation(s) && isForwardText(s.ko))
     .map((s) => ({ id: s.id, text: s.ko }))
 }
 
-/** back 대상: forward 성공 중 번역문이 1~1,200자(D11). 넘는 번역문은 보내지 않고 backFailed가 된다 */
+/** back 대상: forward 성공 중 번역문이 back 기준을 통과하는 문장. 넘는 번역문은 보내지 않고 backFailed가 된다 */
 function backItems(forward: Outcomes): TranslateBatchItem[] {
   return [...forward].flatMap(([id, outcome]) => {
     const text = translatedText(outcome)
-    return text !== undefined && withinLength(text, TRANSLATE_BACK_TEXT_MAX_LENGTH)
-      ? [{ id, text }]
-      : []
+    return text !== undefined && isBackText(text) ? [{ id, text }] : []
   })
-}
-
-/** 쓸 수 있는 번역문. 실패이거나 빈 번역문이면 undefined(번역 없음으로 본다) */
-function translatedText(outcome: TranslateOutcome | undefined): string | undefined {
-  if (outcome === undefined || !outcome.ok || isBlank(outcome.text)) return undefined
-  return outcome.text
-}
-
-function needsTranslation(s: Sentence): boolean {
-  return s.kind === 'free' && s.translateState !== 'notNeeded'
 }
 
 /** 번역 결과를 문장 하나에 반영한다. 실패 단계에 따라 forwardFailed·backFailed·ok */
