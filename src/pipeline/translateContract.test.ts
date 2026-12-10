@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  TRANSLATE_BACK_TEXT_MAX_LENGTH,
   TRANSLATE_ID_MAX_LENGTH,
   TRANSLATE_MAX_ITEMS,
   TRANSLATE_TEXT_MAX_LENGTH,
@@ -20,6 +21,7 @@ describe('TranslateRequestSchema', () => {
   it('상한은 항목 60개, 문장 300자, id 64자다', () => {
     expect(TRANSLATE_MAX_ITEMS).toBe(60)
     expect(TRANSLATE_TEXT_MAX_LENGTH).toBe(300)
+    expect(TRANSLATE_BACK_TEXT_MAX_LENGTH).toBe(1_200)
     expect(TRANSLATE_ID_MAX_LENGTH).toBe(64)
   })
 
@@ -35,6 +37,14 @@ describe('TranslateRequestSchema', () => {
       request({ items: [{ id: 'm:0', text: '💊'.repeat(300) }] }),
     ],
     ['1자 문장', request({ items: [{ id: 'm:0', text: 'a' }] })],
+    [
+      'back 1,200자 문장',
+      request({ direction: 'back', items: [{ id: 'm:0', text: 'a'.repeat(1_200) }] }),
+    ],
+    [
+      'back 이모지 1,200개',
+      request({ direction: 'back', items: [{ id: 'm:0', text: '💊'.repeat(1_200) }] }),
+    ],
     ['64자 id', request({ items: [{ id: 'x'.repeat(64), text: 'a' }] })],
     ['코드 id', request({ items: [{ id: 'c:AWAY_CHILDREN', text: 'a' }] })],
   ])('%s는 통과한다', (_label, value) => {
@@ -47,6 +57,22 @@ describe('TranslateRequestSchema', () => {
     ['빈 목록', request({ items: [] })],
     ['61개', request({ items: items(61) })],
     ['301자 문장', request({ items: [{ id: 'm:0', text: '가'.repeat(301) }] })],
+    [
+      'back 1,201자 문장',
+      request({ direction: 'back', items: [{ id: 'm:0', text: 'a'.repeat(1_201) }] }),
+    ],
+    ['back 빈 문장', request({ direction: 'back', items: [{ id: 'm:0', text: '' }] })],
+    ['back 61개', request({ direction: 'back', items: items(61) })],
+    [
+      'back 중복 id',
+      request({
+        direction: 'back',
+        items: [
+          { id: 'm:0', text: 'a' },
+          { id: 'm:0', text: 'b' },
+        ],
+      }),
+    ],
     ['이모지 301개', request({ items: [{ id: 'm:0', text: '💊'.repeat(301) }] })],
     ['빈 문장', request({ items: [{ id: 'm:0', text: '' }] })],
     ['빈 id', request({ items: [{ id: '', text: 'a' }] })],

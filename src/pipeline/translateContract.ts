@@ -7,8 +7,14 @@ import { LangSchema } from '../domain/common.ts'
 /** 요청 한 번에 담는 문장 수 상한 */
 export const TRANSLATE_MAX_ITEMS = 60
 
-/** 문장 하나의 길이 상한(코드 포인트 기준) */
+/** forward(한국어 원문) 문장 하나의 길이 상한(코드 포인트 기준) */
 export const TRANSLATE_TEXT_MAX_LENGTH = 300
+
+/**
+ * back(번역문) 문장 하나의 길이 상한(코드 포인트 기준). 번역문은 원문보다 길어진다
+ * (예시 세트 실측 최대 4.35배). 300자 원문의 번역문이 들어가도록 300 × 4 = 1,200으로 둔다
+ */
+export const TRANSLATE_BACK_TEXT_MAX_LENGTH = 1_200
 
 /** 문장 id 길이 상한(코드 포인트 기준) */
 export const TRANSLATE_ID_MAX_LENGTH = 64
@@ -36,14 +42,20 @@ function boundedString(max: number) {
 export const TranslateDirectionSchema = z.enum(['forward', 'back'])
 export type TranslateDirection = z.infer<typeof TranslateDirectionSchema>
 
-/** 번역 문장 하나 `{ id, text }` */
-export const TranslateItemSchema = z.object({
-  // id는 처리 흐름이 만드는 `m:0`·`d:1`·`c:<code>` 같은 값이라 공백 없는 출력 가능 ASCII만 받는다.
-  // 1바이트 글자로 묶여 본문 바이트 상한(D4)의 항목당 여유 200바이트 안에 들어가고, 한국어 원문을 id에 실을 수 없다
-  // ASCII라 코드 포인트 수와 .length가 같아 기본 길이 검사로 충분하다
-  id: z.string().min(1).max(TRANSLATE_ID_MAX_LENGTH).regex(PRINTABLE_ASCII),
-  text: boundedString(TRANSLATE_TEXT_MAX_LENGTH),
-})
+/**
+ * 처리 흐름이 만드는 `m:0`·`d:1`·`c:<code>` 같은 id. 공백 없는 출력 가능 ASCII만 받는다.
+ * 1바이트 글자로 묶여 본문 바이트 상한(D4)의 항목당 여유 200바이트 안에 들어가고, 한국어 원문을 id에 실을 수 없다.
+ * ASCII라 코드 포인트 수와 .length가 같아 기본 길이 검사로 충분하다
+ */
+const TranslateIdSchema = z.string().min(1).max(TRANSLATE_ID_MAX_LENGTH).regex(PRINTABLE_ASCII)
+
+/** 번역 문장 하나 `{ id, text }`. text 상한은 방향마다 다르다 */
+function translateItemSchema(textMaxLength: number) {
+  return z.object({ id: TranslateIdSchema, text: boundedString(textMaxLength) })
+}
+
+/** 번역 문장 하나 `{ id, text }`(forward 기준. back은 text 상한만 다르다) */
+export const TranslateItemSchema = translateItemSchema(TRANSLATE_TEXT_MAX_LENGTH)
 export type TranslateItem = z.infer<typeof TranslateItemSchema>
 
 /** 목록 안 id가 모두 다른지 */
@@ -51,16 +63,27 @@ function hasUniqueIds(items: readonly TranslateItem[]): boolean {
   return new Set(items.map((item) => item.id)).size === items.length
 }
 
-/** 요청 본문 `{ direction, lang, items }`: 문장 1~60개, id 중복 없음 */
-export const TranslateRequestSchema = z.object({
-  direction: TranslateDirectionSchema,
-  lang: LangSchema,
-  items: z
-    .array(TranslateItemSchema)
-    .min(1)
-    .max(TRANSLATE_MAX_ITEMS)
-    .refine(hasUniqueIds, { message: 'duplicateId' }),
-})
+/** 한 방향의 요청 본문: 문장 1~60개, id 중복 없음, text는 그 방향의 상한 */
+function requestSchemaFor<D extends TranslateDirection>(direction: D, textMaxLength: number) {
+  return z.object({
+    direction: z.literal(direction),
+    lang: LangSchema,
+    items: z
+      .array(translateItemSchema(textMaxLength))
+      .min(1)
+      .max(TRANSLATE_MAX_ITEMS)
+      .refine(hasUniqueIds, { message: 'duplicateId' }),
+  })
+}
+
+/**
+ * 요청 본문 `{ direction, lang, items }`. direction으로 갈라 text 상한을 정한다:
+ * forward는 한국어 원문 300자, back은 번역문 1,200자
+ */
+export const TranslateRequestSchema = z.discriminatedUnion('direction', [
+  requestSchemaFor('forward', TRANSLATE_TEXT_MAX_LENGTH),
+  requestSchemaFor('back', TRANSLATE_BACK_TEXT_MAX_LENGTH),
+])
 export type TranslateRequest = z.infer<typeof TranslateRequestSchema>
 
 /** 번역 결과 문장 하나 `{ id, text }`. 응답 계약과 서버의 모델 출력 스키마가 함께 쓴다 */

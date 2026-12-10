@@ -324,15 +324,22 @@ describe('translate handler', () => {
       const body = sentBody(fetchImpl)
       expect(body.model).toBe(FAKE_MODEL)
       expect(body.store).toBe(false)
-      expect(body.max_output_tokens).toBe(MAX_OUTPUT_TOKENS)
+      expect(body.max_output_tokens).toBe(MAX_OUTPUT_TOKENS.forward)
       expect(body.text.format.type).toBe('json_schema')
       expect(body.text.format.strict).toBe(true)
       expect(body.text.format.name).toBe('translate_items')
       expect(JSON.parse(sentMessage(fetchImpl, 'user'))).toEqual(SIMPLE_ITEMS)
     })
 
-    it('출력 토큰 상한은 60개 × (300자 × 2토큰 + 40) + 추론 여유 9,600 = 48,000이다', () => {
-      expect(MAX_OUTPUT_TOKENS).toBe(48_000)
+    it('출력 토큰 상한은 forward 60 × (300 × 2 + 40) + 9,600 = 48,000, back 60 × (1,200 × 1 + 40) + 9,600 = 84,000이다', () => {
+      expect(MAX_OUTPUT_TOKENS).toEqual({ forward: 48_000, back: 84_000 })
+    })
+
+    it('back 요청은 back 출력 토큰 상한을 보낸다', async () => {
+      const fetchImpl = fetchReturning(outputCompletion(SIMPLE_ITEMS))
+      const handler = createTranslateHandler({ fetchImpl, env: ENV })
+      await handler(jsonRequest(simpleRequest({ direction: 'back', items: SIMPLE_ITEMS })))
+      expect(sentBody(fetchImpl).max_output_tokens).toBe(MAX_OUTPUT_TOKENS.back)
     })
 
     it('모델 출력 스키마는 items의 id·text가 모두 required다', async () => {
@@ -478,7 +485,11 @@ describe('translate handler', () => {
       Array.from({ length: count }, (_, index) => ({ id: `m:${index}`, text: '드세요.' }))
 
     it.each([
-      ['301자 문장', simpleRequest({ items: [{ id: 'm:0', text: '가'.repeat(301) }] })],
+      ['forward 301자 문장', simpleRequest({ items: [{ id: 'm:0', text: '가'.repeat(301) }] })],
+      [
+        'back 1,201자 문장',
+        simpleRequest({ direction: 'back', items: [{ id: 'm:0', text: 'a'.repeat(1_201) }] }),
+      ],
       ['61개', simpleRequest({ items: items(61) })],
       ['빈 목록', simpleRequest({ items: [] })],
       ['잘못된 lang', simpleRequest({ lang: 'ko' })],
@@ -563,9 +574,44 @@ describe('translate handler', () => {
     })
   })
 
+  describe('back text limit', () => {
+    it('back 1,200자 문장은 받는다', async () => {
+      const fetchImpl = fetchReturning(outputCompletion([{ id: 'm:0', text: '드세요.' }]))
+      const handler = createTranslateHandler({ fetchImpl, env: ENV })
+      const response = await handler(
+        jsonRequest(
+          simpleRequest({ direction: 'back', items: [{ id: 'm:0', text: 'a'.repeat(1_200) }] }),
+        ),
+      )
+      expect(response.status).toBe(200)
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('body size guard', () => {
-    it('본문 상한은 60 × (300 × 4 + 200) + 1,000 = 85,000바이트다', () => {
-      expect(MAX_BODY_BYTES).toBe(85_000)
+    it('본문 상한은 back 기준 60 × (1,200 × 4 + 200) + 1,000 = 301,000바이트다', () => {
+      expect(MAX_BODY_BYTES).toBe(301_000)
+    })
+
+    it('back 이모지 1,200자 문장 60개(4바이트 글자)는 상한 안이다', async () => {
+      const full = Array.from({ length: 60 }, (_, index) => ({
+        id: `m:${index}`,
+        text: '💊'.repeat(1_200),
+      }))
+      const body = JSON.stringify(simpleRequest({ direction: 'back', items: full }))
+      expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(MAX_BODY_BYTES)
+      const fetchImpl = fetchReturning(outputCompletion([]))
+      const handler = createTranslateHandler({ fetchImpl, env: ENV })
+      const response = await handler(makeRequest(body))
+      expect(response.status).toBe(200)
+    })
+
+    it('본문이 상한보다 1바이트 크면 413(OpenAI 호출 0회)', async () => {
+      const fetchImpl = fetchReturning()
+      const handler = createTranslateHandler({ fetchImpl, env: ENV })
+      const response = await handler(makeRequest('a'.repeat(MAX_BODY_BYTES + 1)))
+      await expectGenericError(response, 413)
+      expect(fetchImpl).not.toHaveBeenCalled()
     })
 
     it('이모지 300자 문장 60개(4바이트 글자)는 상한 안이다', async () => {

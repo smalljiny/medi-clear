@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { Lang } from '../src/domain/common.ts'
 import {
+  TRANSLATE_BACK_TEXT_MAX_LENGTH,
   TRANSLATE_MAX_ITEMS,
   TRANSLATE_TEXT_MAX_LENGTH,
   type TranslateDirection,
@@ -25,17 +26,26 @@ const ITEM_JSON_OVERHEAD_BYTES = 200
 /** `{"direction": ..., "lang": ..., "items": [...]}` 바깥 감싸기 여유 */
 const BODY_JSON_OVERHEAD_BYTES = 1_000
 
-/** 요청 본문 바이트 상한(D4): 60개 × (300 코드 포인트 × 4바이트 + 200) + 1,000 = 85,000 */
+/**
+ * 요청 본문 바이트 상한(D4). 크기 검사는 본문을 읽기 전이라 방향을 모르므로 더 긴 back 상한으로 잡는다:
+ * 60개 × (1,200 코드 포인트 × 4바이트 + 200) + 1,000 = 301,000. forward 300자 상한은 스키마가 지킨다
+ */
 export const MAX_BODY_BYTES =
   TRANSLATE_MAX_ITEMS *
-    (TRANSLATE_TEXT_MAX_LENGTH * MAX_UTF8_BYTES_PER_CODE_POINT + ITEM_JSON_OVERHEAD_BYTES) +
+    (TRANSLATE_BACK_TEXT_MAX_LENGTH * MAX_UTF8_BYTES_PER_CODE_POINT + ITEM_JSON_OVERHEAD_BYTES) +
   BODY_JSON_OVERHEAD_BYTES
 
 /**
- * 원문 한 글자당 번역문 출력 토큰의 최악값. 한국어 1자는 영어로 몇 글자가 되지만 토큰은 적고,
+ * forward: 원문 한 글자당 번역문 출력 토큰의 최악값. 한국어 1자는 영어로 몇 글자가 되지만 토큰은 적고,
  * 태국어·베트남어 번역은 글자당 토큰이 많아 원문 1자당 2토큰까지 잡는다
  */
-const OUTPUT_TOKENS_PER_SOURCE_CHAR = 2
+const FORWARD_OUTPUT_TOKENS_PER_SOURCE_CHAR = 2
+
+/**
+ * back: 번역문 한 글자당 한국어 출력 토큰의 최악값. 한국어 출력은 1자 1토큰으로 보고(parse-text와 같은 가정),
+ * 역번역은 번역문보다 길어지지 않는다(입력이 한국어여도 같은 길이)
+ */
+const BACK_OUTPUT_TOKENS_PER_SOURCE_CHAR = 1
 
 /** 문장마다 붙는 `{"id":"<최대 64자>","text":""},` 키·JSON 문법 토큰 */
 const ITEM_OUTPUT_OVERHEAD_TOKENS = 40
@@ -43,15 +53,25 @@ const ITEM_OUTPUT_OVERHEAD_TOKENS = 40
 /** 추론 모델의 추론 토큰 여유(추론 토큰도 max_output_tokens 안에 든다) */
 const REASONING_HEADROOM_TOKENS = 9_600
 
+/** 계약을 꽉 채운 요청(최대 길이 문장 60개)의 최악 출력 + 추론 여유 */
+function maxOutputTokensFor(textMaxLength: number, tokensPerSourceChar: number): number {
+  return (
+    TRANSLATE_MAX_ITEMS * (textMaxLength * tokensPerSourceChar + ITEM_OUTPUT_OVERHEAD_TOKENS) +
+    REASONING_HEADROOM_TOKENS
+  )
+}
+
 /**
- * 모델 출력 토큰 상한. 계약을 꽉 채운 요청(300자 문장 60개)의 번역문은
- * 60 × (300 × 2 + 40) = 38,400토큰이고, 추론 여유 9,600을 더해 48,000으로 정한다.
- * 프롬프트 주입으로 출력이 길어져도 요청 한 번(재요청 포함 두 번)의 과금이 여기서 멈춘다
+ * 방향별 모델 출력 토큰 상한.
+ * - forward: 60 × (300 × 2 + 40) + 9,600 = 48,000
+ * - back: 60 × (1,200 × 1 + 40) + 9,600 = 84,000
+ * 프롬프트 주입으로 출력이 길어져도 요청 한 번(재요청 포함 두 번)의 과금이 여기서 멈춘다.
+ * 실제 묶음(10개, 원문 300자 이하)은 이보다 훨씬 작고, 꽉 찬 요청은 함수 60초 제한에 먼저 걸린다
  */
-export const MAX_OUTPUT_TOKENS =
-  TRANSLATE_MAX_ITEMS *
-    (TRANSLATE_TEXT_MAX_LENGTH * OUTPUT_TOKENS_PER_SOURCE_CHAR + ITEM_OUTPUT_OVERHEAD_TOKENS) +
-  REASONING_HEADROOM_TOKENS
+export const MAX_OUTPUT_TOKENS: Readonly<Record<TranslateDirection, number>> = {
+  forward: maxOutputTokensFor(TRANSLATE_TEXT_MAX_LENGTH, FORWARD_OUTPUT_TOKENS_PER_SOURCE_CHAR),
+  back: maxOutputTokensFor(TRANSLATE_BACK_TEXT_MAX_LENGTH, BACK_OUTPUT_TOKENS_PER_SOURCE_CHAR),
+}
 
 /** Structured Outputs 스키마 이름 */
 const SCHEMA_NAME = 'translate_items'
@@ -167,7 +187,7 @@ export function createTranslateHandler(deps: TranslateDeps): TranslateHandler {
         name: SCHEMA_NAME,
         system: systemPrompt(direction, lang),
         user: userMessage(items),
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        maxOutputTokens: MAX_OUTPUT_TOKENS[direction],
       },
       { fetchImpl: deps.fetchImpl, config },
     )
