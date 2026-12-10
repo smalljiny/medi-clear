@@ -28,7 +28,7 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}', 'api/**/*.ts'],
-        exclude: ['src/main.tsx', 'src/test/**', '**/*.test.*'],
+        exclude: ['src/main.tsx', 'src/patient/main.tsx', 'src/test/**', '**/*.test.*'],
         thresholds: {
           lines: 80,
           functions: 80,
