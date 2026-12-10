@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "m:0",
+      "text": "You are being discharged after coronary artery bypass surgery."
+    },
+    {
+      "id": "m:1",
+      "text": "Take the diuretic in the morning. If you take it in the evening, you will need to urinate often at night."
+    },
+    {
+      "id": "m:2",
+      "text": "Take aspirin after breakfast and the cholesterol medicine after dinner."
+    },
+    {
+      "id": "m:3",
+      "text": "Do not drive or lift heavy objects for 6 weeks, until your chest wound heals."
+    },
+    {
+      "id": "m:4",
+      "text": "Weigh yourself every morning. If your weight goes up by more than 2 kg in two days, contact the hospital."
+    },
+    {
+      "id": "m:5",
+      "text": "Visit the thoracic surgery clinic in 2 weeks."
+    }
+  ]
+}
