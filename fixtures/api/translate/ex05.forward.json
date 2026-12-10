@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "m:0",
+      "text": "You are being discharged after a cesarean section."
+    },
+    {
+      "id": "m:1",
+      "text": "Take the painkiller after each of your three meals and at bedtime, 4 times a day."
+    },
+    {
+      "id": "m:2",
+      "text": "This medicine is safe to take while breastfeeding."
+    },
+    {
+      "id": "m:3",
+      "text": "Avoid tub baths and sexual intercourse for 6 weeks."
+    },
+    {
+      "id": "m:4",
+      "text": "If bleeding becomes heavier than a normal period or clots come out, come to the hospital right away."
+    },
+    {
+      "id": "m:5",
+      "text": "Visit the obstetrics and gynecology clinic in 1 week."
+    }
+  ]
+}

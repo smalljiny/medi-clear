@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "id": "m:0",
+      "text": "Bạn được xuất viện sau phẫu thuật cắt ruột thừa nội soi."
+    },
+    {
+      "id": "m:1",
+      "text": "Sau 3 ngày có thể tắm vòi sen. Không tắm bồn trong 2 tuần."
+    },
+    {
+      "id": "m:2",
+      "text": "Không mang vật nặng và không vận động mạnh trong 2 tuần."
+    },
+    {
+      "id": "m:3",
+      "text": "Uống Tylenol và thuốc dạ dày ngày 3 lần sau ăn trong 5 ngày."
+    },
+    {
+      "id": "m:4",
+      "text": "Chỉ uống Tramadol khi vẫn còn đau nhiều. Cách nhau 6 giờ, tối đa 4 lần một ngày."
+    },
+    {
+      "id": "m:5",
+      "text": "Nếu sốt từ 38 độ trở lên hoặc vết mổ sưng và chảy mủ, hãy liên lạc ngay."
+    },
+    {
+      "id": "m:6",
+      "text": "Sau 7 ngày, tái khám ngoại khoa để kiểm tra vết mổ."
+    },
+    {
+      "id": "d:2",
+      "text": "Khi đau nhiều, uống 1 viên nang, tối đa 4 lần một ngày, cách nhau 6 giờ."
+    }
+  ]
+}
