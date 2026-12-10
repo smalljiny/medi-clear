@@ -21,13 +21,13 @@ export default mergeConfig(
           test: {
             name: 'node',
             environment: 'node',
-            include: ['scripts/**/*.test.ts'],
+            include: ['scripts/**/*.test.ts', 'api/**/*.test.ts'],
           },
         },
       ],
       coverage: {
         provider: 'v8',
-        include: ['src/**/*.{ts,tsx}'],
+        include: ['src/**/*.{ts,tsx}', 'api/**/*.ts'],
         exclude: ['src/main.tsx', 'src/test/**', '**/*.test.*'],
         thresholds: {
           lines: 80,

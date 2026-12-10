@@ -1,0 +1,36 @@
+{
+  "meds": [
+    {
+      "productName": "리리카캡슐75밀리그램",
+      "ingredientCode": "N03AX16",
+      "dose": 1,
+      "unitCode": "CAP",
+      "frequency": 2,
+      "slots": [
+        { "slot": "morning", "mealCode": "BEFORE_MEAL" },
+        { "slot": "evening", "mealCode": "AFTER_MEAL" }
+      ],
+      "days": 14,
+      "irregular": false,
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    },
+    {
+      "productName": "넥시움정20밀리그램",
+      "ingredientCode": "A02BC05",
+      "dose": 1,
+      "unitCode": "TAB",
+      "frequency": 1,
+      "slots": [{ "slot": "bedtime" }],
+      "days": 28,
+      "irregular": false,
+      "slotsDefaulted": false,
+      "confirmed": false,
+      "manualFields": [],
+      "source": "krcore"
+    }
+  ],
+  "errors": []
+}
