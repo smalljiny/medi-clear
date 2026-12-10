@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PREFS_KEY, parsePrefs, usePrefs } from './usePrefs.ts'
+import { PREFS_KEY, parsePrefs, readPrefs, savePrefs, usePrefs } from './usePrefs.ts'
 
 afterEach(() => {
   cleanup()
@@ -90,5 +90,14 @@ describe('usePrefs', () => {
 
     expect(result.current[0]).toEqual({})
     expect(() => act(() => result.current[1]({ wardPhone: '02-1' }))).not.toThrow()
+  })
+})
+
+describe('savePrefs', () => {
+  it('훅 없이도 기존 값에 합쳐 저장한다', () => {
+    savePrefs({ wardPhone: '02-123-4567' })
+    savePrefs({ lang: 'zh' })
+
+    expect(readPrefs()).toEqual({ wardPhone: '02-123-4567', lang: 'zh' })
   })
 })

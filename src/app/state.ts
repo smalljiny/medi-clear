@@ -3,6 +3,7 @@ import type { CheckState } from '../check/index.ts'
 import type { Lang, Medication, MedSource } from '../domain/index.ts'
 import type { ApiErrorKind } from '../pipeline/index.ts'
 import type { KrCoreItemError } from '../prescription/krcore.ts'
+import { todayLocal } from './date.ts'
 
 export type View = 'input' | 'processing' | 'confirm' | 'output'
 
@@ -57,14 +58,15 @@ export interface Prefs {
   readonly lang?: Lang
 }
 
-export function createInitialState(prefs: Prefs): AppState {
+/** 처음 상태. 퇴원일 기본값은 오늘(테스트에서 바꿔 넣는다) */
+export function createInitialState(prefs: Prefs, today: string = todayLocal()): AppState {
   return {
     view: 'input',
     draft: {
       memo: '',
       lang: prefs.lang ?? '',
       checkedCodes: [],
-      dischargeDate: '',
+      dischargeDate: today,
       patientName: '',
       nextVisitDate: '',
       nextVisitTime: '',

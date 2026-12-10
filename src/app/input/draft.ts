@@ -17,37 +17,85 @@ export type BookletInputResult =
   | { readonly ok: true; readonly input: BookletInput }
   | { readonly ok: false; readonly blockers: readonly string[] }
 
+/** 막는 이유가 붙는 입력 칸 */
+export type DraftField =
+  | 'memo'
+  | 'lang'
+  | 'dischargeDate'
+  | 'nextVisitDate'
+  | 'nextVisitTime'
+  | 'wardPhone'
+
+interface DraftIssue {
+  readonly field: DraftField
+  readonly message: string
+}
+
+function issue(field: DraftField, message: string): DraftIssue[] {
+  return [{ field, message }]
+}
+
 /** 다음 진료 칸의 막는 이유(날짜 없이 시간·과만 있으면 잠근다) */
-function nextVisitBlockers(draft: DraftForm): string[] {
+function nextVisitIssues(draft: DraftForm): DraftIssue[] {
   const date = draft.nextVisitDate.trim()
   const time = draft.nextVisitTime.trim()
   const dept = draft.nextVisitDept.trim()
-  const timeReason =
-    time !== '' && !TimeSchema.safeParse(time).success ? [strings.draft.nextVisitTimeInvalid] : []
+  const timeIssue =
+    time !== '' && !TimeSchema.safeParse(time).success
+      ? issue('nextVisitTime', strings.draft.nextVisitTimeInvalid)
+      : []
   if (date === '') {
-    const dateReason = time !== '' || dept !== '' ? [strings.draft.nextVisitDateRequired] : []
-    return [...dateReason, ...timeReason]
+    const dateIssue =
+      time !== '' || dept !== '' ? issue('nextVisitDate', strings.draft.nextVisitDateRequired) : []
+    return [...dateIssue, ...timeIssue]
   }
-  const dateReason = DateSchema.safeParse(date).success ? [] : [strings.draft.nextVisitDateInvalid]
-  return [...dateReason, ...timeReason]
+  const dateIssue = DateSchema.safeParse(date).success
+    ? []
+    : issue('nextVisitDate', strings.draft.nextVisitDateInvalid)
+  return [...dateIssue, ...timeIssue]
+}
+
+// 막는 이유의 단일 출처. validateDraft·fieldErrors가 모두 이 목록에서 나온다
+function draftIssues(draft: DraftForm): DraftIssue[] {
+  const wardPhone = draft.wardPhone.trim()
+  return [
+    ...(draft.memo.trim() === '' ? issue('memo', strings.draft.memoEmpty) : []),
+    ...(LangSchema.safeParse(draft.lang).success ? [] : issue('lang', strings.draft.langMissing)),
+    ...(DateSchema.safeParse(draft.dischargeDate.trim()).success
+      ? []
+      : issue('dischargeDate', strings.draft.dischargeDateInvalid)),
+    ...nextVisitIssues(draft),
+    ...(wardPhone !== '' && !WARD_PHONE_PATTERN.test(wardPhone)
+      ? issue('wardPhone', strings.draft.wardPhoneInvalid)
+      : []),
+  ]
+}
+
+function messagesOf(issues: readonly DraftIssue[]): string[] {
+  return issues.map((item) => item.message)
+}
+
+function warningsOf(draft: DraftForm): string[] {
+  return draft.wardPhone.trim() === '' ? [strings.draft.wardPhoneMissing] : []
+}
+
+// 칸마다 첫 이유만 남긴다(이유 순서는 validateDraft와 같다)
+function firstPerField(issues: readonly DraftIssue[]): Partial<Record<DraftField, string>> {
+  const errors: Partial<Record<DraftField, string>> = {}
+  for (const item of issues) {
+    if (errors[item.field] === undefined) errors[item.field] = item.message
+  }
+  return errors
 }
 
 /** 폼 값으로 [책자 만들기]를 막는 이유와 경고를 계산한다 */
 export function validateDraft(draft: DraftForm): DraftValidation {
-  const wardPhone = draft.wardPhone.trim()
-  const blockers = [
-    ...(draft.memo.trim() === '' ? [strings.draft.memoEmpty] : []),
-    ...(LangSchema.safeParse(draft.lang).success ? [] : [strings.draft.langMissing]),
-    ...(DateSchema.safeParse(draft.dischargeDate.trim()).success
-      ? []
-      : [strings.draft.dischargeDateInvalid]),
-    ...nextVisitBlockers(draft),
-    ...(wardPhone !== '' && !WARD_PHONE_PATTERN.test(wardPhone)
-      ? [strings.draft.wardPhoneInvalid]
-      : []),
-  ]
-  const warnings = wardPhone === '' ? [strings.draft.wardPhoneMissing] : []
-  return { blockers, warnings }
+  return { blockers: messagesOf(draftIssues(draft)), warnings: warningsOf(draft) }
+}
+
+/** 칸별 막는 이유(칸마다 첫 이유). 입력 칸의 aria-invalid·aria-describedby에 쓴다 */
+export function fieldErrors(draft: DraftForm): Partial<Record<DraftField, string>> {
+  return firstPerField(draftIssues(draft))
 }
 
 /** 앞뒤 공백을 지운 값이 비어 있지 않을 때만 { [key]: 값 }을 돌려준다(빈 선택 칸은 키를 넣지 않는다) */
@@ -71,7 +119,14 @@ function buildNextVisit(draft: DraftForm): Pick<BookletInput, 'nextVisit'> {
 
 /** 폼 값과 처방으로 스키마를 통과하는 BookletInput을 만든다 */
 export function toBookletInput(draft: DraftForm, rx: RxState | null): BookletInputResult {
-  const { blockers } = validateDraft(draft)
+  return buildInput(draft, rx, messagesOf(draftIssues(draft)))
+}
+
+function buildInput(
+  draft: DraftForm,
+  rx: RxState | null,
+  blockers: readonly string[],
+): BookletInputResult {
   if (blockers.length > 0) return { ok: false, blockers }
   const candidate = {
     lang: draft.lang,
@@ -90,10 +145,18 @@ export function toBookletInput(draft: DraftForm, rx: RxState | null): BookletInp
   return { ok: true, input: parsed.data }
 }
 
-/** 현지 시각 기준 오늘 날짜(YYYY-MM-DD). toISOString은 UTC라 쓰지 않는다 */
-export function todayLocal(now: Date = new Date()): string {
-  const yyyy = String(now.getFullYear()).padStart(4, '0')
-  const mm = String(now.getMonth() + 1).padStart(2, '0')
-  const dd = String(now.getDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd}`
+export interface DraftAnalysis {
+  readonly result: BookletInputResult
+  readonly warnings: readonly string[]
+  readonly fieldErrors: Partial<Record<DraftField, string>>
+}
+
+/** 입력 화면 한 번 렌더에 필요한 판정을 막는 이유 계산 한 번으로 모두 만든다 */
+export function analyzeDraft(draft: DraftForm, rx: RxState | null): DraftAnalysis {
+  const issues = draftIssues(draft)
+  return {
+    result: buildInput(draft, rx, messagesOf(issues)),
+    warnings: warningsOf(draft),
+    fieldErrors: firstPerField(issues),
+  }
 }

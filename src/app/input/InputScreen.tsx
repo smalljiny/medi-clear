@@ -1,6 +1,115 @@
+// 입력 화면 A: 왼쪽 60% 교육 메모, 오른쪽 40% 언어·교육 체크·처방·책자 정보, 아래 고정 [책자 만들기](스펙 §3.2)
+import { type Dispatch, useCallback, useId, useMemo } from 'react'
+import { type Lang, LangSchema, type Medication } from '../../domain/index.ts'
+import type { AppAction, AppState, DraftForm, RxState } from '../state.ts'
 import { strings } from '../strings.ko.ts'
+import { savePrefs } from '../usePrefs.ts'
+import { BookletInfoFields } from './BookletInfoFields.tsx'
+import { analyzeDraft } from './draft.ts'
+import { EducationChecklist } from './EducationChecklist.tsx'
+import { LanguageRadio } from './LanguageRadio.tsx'
+import { MemoEditor } from './MemoEditor.tsx'
+import { PrescriptionTabs } from './PrescriptionTabs.tsx'
 
-// 입력 화면 A 자리. 이후 Story가 채운다
-export function InputScreen() {
-  return <h1>{strings.screens.input}</h1>
+interface InputScreenProps {
+  readonly state: AppState
+  readonly dispatch: Dispatch<AppAction>
+}
+
+// 처방이 없을 때 EducationChecklist에 넘길 고정 참조(매 렌더 새 배열이면 추천이 다시 계산된다)
+const NO_MEDS: readonly Medication[] = []
+
+function selectedLang(value: string): Lang | null {
+  const parsed = LangSchema.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
+
+export function InputScreen({ state, dispatch }: InputScreenProps) {
+  const { draft, rx, dismissedCodes } = state
+  const reasonsId = useId()
+
+  // 병동 전화는 바뀔 때마다 이 PC에 기억한다
+  const edit = useCallback(
+    (patch: Partial<DraftForm>) => {
+      dispatch({ type: 'editDraft', patch })
+      if (patch.wardPhone !== undefined) savePrefs({ wardPhone: patch.wardPhone })
+    },
+    [dispatch],
+  )
+  // 언어는 라디오가 허용한 값(Lang)만 주므로 그대로 기억한다
+  const onLang = useCallback(
+    (lang: Lang) => {
+      dispatch({ type: 'editDraft', patch: { lang } })
+      savePrefs({ lang })
+    },
+    [dispatch],
+  )
+  const onCodes = useCallback(
+    (codes: readonly string[]) => dispatch({ type: 'editDraft', patch: { checkedCodes: codes } }),
+    [dispatch],
+  )
+  const onDismiss = useCallback(
+    (code: string) => dispatch({ type: 'dismissCode', code }),
+    [dispatch],
+  )
+  const onRx = useCallback((next: RxState) => dispatch({ type: 'setRx', rx: next }), [dispatch])
+
+  // 처방 약 행의 스키마 오류까지 잡도록 실제 변환 결과로 잠근다
+  const analysis = useMemo(() => analyzeDraft(draft, rx), [draft, rx])
+  const { result, warnings } = analysis
+  const blockers = result.ok ? [] : result.blockers
+  const locked = blockers.length > 0
+
+  return (
+    <div className="input-screen">
+      <h1 className="input-screen__title">{strings.screens.input}</h1>
+      <div className="input-screen__columns">
+        <div className="input-screen__memo">
+          <MemoEditor value={draft.memo} onChange={(memo) => edit({ memo })} />
+        </div>
+        <div className="input-screen__side">
+          <LanguageRadio value={selectedLang(draft.lang)} onChange={onLang} />
+          <EducationChecklist
+            memo={draft.memo}
+            meds={rx?.meds ?? NO_MEDS}
+            checkedCodes={draft.checkedCodes}
+            dismissedCodes={dismissedCodes}
+            onChange={onCodes}
+            onDismiss={onDismiss}
+          />
+          <PrescriptionTabs rx={rx} patientName={draft.patientName} onRx={onRx} />
+          <BookletInfoFields draft={draft} errors={analysis.fieldErrors} onChange={edit} />
+        </div>
+      </div>
+      <div className="input-screen__build">
+        <button
+          type="button"
+          className="input-screen__build-button"
+          disabled={locked}
+          aria-describedby={locked ? reasonsId : undefined}
+          onClick={() => dispatch({ type: 'startProcessing' })}
+        >
+          {strings.inputScreen.build}
+        </button>
+        {/* 이유·경고가 바뀌면 읽히도록 영역은 늘 두고 내용만 바꾼다 */}
+        <div className="input-screen__status" aria-live="polite">
+          {warnings.map((warning) => (
+            <p key={warning} className="input-screen__warning">
+              {warning}
+            </p>
+          ))}
+          {locked && (
+            <div id={reasonsId} className="input-screen__reasons">
+              <span className="visually-hidden">{strings.inputScreen.blockedTitle}</span>
+              <ul>
+                {blockers.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
 }

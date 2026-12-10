@@ -117,6 +117,23 @@ export const strings = {
       ingredients: '성분 사전',
     },
   },
+  bookletInfo: {
+    legend: '책자 정보',
+    dischargeDate: '퇴원일',
+    patientName: '환자 이름 (선택)',
+    patientNameHint: '인쇄 표지에만 씁니다',
+    nextVisitDate: '다음 진료 날짜',
+    nextVisitTime: '다음 진료 시간',
+    nextVisitDept: '다음 진료 과',
+    deptNone: '선택 안 함',
+    allergies: '알레르기',
+    procedures: '수술·시술',
+    wardPhone: '병동 전화',
+  },
+  inputScreen: {
+    build: '책자 만들기',
+    blockedTitle: '책자를 만들려면',
+  },
 } as const
 
 // 오류 종류별 문구. Record라 ApiErrorKind에 종류가 늘면 타입 검사가 빠진 문구를 잡는다

@@ -79,7 +79,20 @@ describe('App', () => {
 
     render(<App />)
 
-    // 입력 칸은 이후 Story가 채우므로 여기서는 화면이 정상으로 뜨는 것만 본다
-    expect(screen.getByRole('heading', { level: 1, name: '교육 메모 입력' })).toBeInTheDocument()
+    expect(screen.getByLabelText('병동 전화')).toHaveValue('02-123-4567')
+    expect(screen.getByRole('radio', { name: '베트남어 (vi)' })).toBeChecked()
+  })
+
+  it('입력 화면에서 [책자 만들기]를 누르면 처리 화면으로 넘어간다', async () => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ lang: 'en' }))
+    render(<App />)
+
+    await userEvent.type(screen.getByRole('textbox', { name: '교육 메모' }), '메모')
+    await userEvent.click(screen.getByRole('button', { name: '책자 만들기' }))
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: '안내책자 만드는 중' }),
+    ).toBeInTheDocument()
+    expect(currentStep()).toBe('입력')
   })
 })

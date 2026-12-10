@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { BookletInputSchema, type Medication } from '../../domain/index.ts'
 import type { DraftForm, RxState } from '../state.ts'
 import { strings } from '../strings.ko.ts'
-import { toBookletInput, todayLocal, validateDraft } from './draft.ts'
+import { analyzeDraft, fieldErrors, toBookletInput, validateDraft } from './draft.ts'
 
 // 모든 칸이 올바른 기본 폼. 테스트마다 필요한 칸만 바꾼다
 function makeDraft(patch: Partial<DraftForm> = {}): DraftForm {
@@ -248,24 +248,67 @@ describe('toBookletInput', () => {
   })
 })
 
-describe('todayLocal', () => {
-  afterEach(() => {
-    vi.useRealTimers()
+describe('fieldErrors', () => {
+  it('올바른 폼이면 칸 오류가 없다', () => {
+    expect(fieldErrors(makeDraft())).toEqual({})
   })
 
-  it('vi.setSystemTime으로 고정한 현지 날짜를 돌려준다', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 0, 5, 23, 59))
-    expect(todayLocal()).toBe('2026-01-05')
+  it('막는 이유를 그 이유가 난 칸에 붙인다', () => {
+    const draft = makeDraft({
+      memo: ' ',
+      lang: '',
+      dischargeDate: '2026-02-30',
+      nextVisitTime: '25:00',
+      wardPhone: '12',
+    })
+
+    expect(fieldErrors(draft)).toEqual({
+      memo: strings.draft.memoEmpty,
+      lang: strings.draft.langMissing,
+      dischargeDate: strings.draft.dischargeDateInvalid,
+      nextVisitDate: strings.draft.nextVisitDateRequired,
+      nextVisitTime: strings.draft.nextVisitTimeInvalid,
+      wardPhone: strings.draft.wardPhoneInvalid,
+    })
   })
 
-  it('현지 자정 직후도 현지 날짜다', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 11, 31, 0, 1))
-    expect(todayLocal()).toBe('2026-12-31')
+  it('다음 진료 날짜 형식이 틀리면 날짜 칸에 붙인다', () => {
+    expect(fieldErrors(makeDraft({ nextVisitDate: '2026-13-01' }))).toEqual({
+      nextVisitDate: strings.draft.nextVisitDateInvalid,
+    })
   })
 
-  it('인자로 받은 시각의 현지 날짜를 돌려준다', () => {
-    expect(todayLocal(new Date(2027, 8, 9, 12))).toBe('2027-09-09')
+  it('병동 전화가 빈 것은 경고라 칸 오류가 아니다', () => {
+    expect(fieldErrors(makeDraft({ wardPhone: '' }))).toEqual({})
+  })
+
+  it('칸 오류 문구는 validateDraft의 막는 이유와 같다', () => {
+    const draft = makeDraft({ memo: '', nextVisitDept: 'IM', wardPhone: 'x' })
+
+    expect(Object.values(fieldErrors(draft))).toEqual(validateDraft(draft).blockers)
+  })
+})
+
+describe('analyzeDraft', () => {
+  it('올바른 폼이면 변환 결과·경고·칸 오류를 한 번에 돌려준다', () => {
+    const draft = makeDraft({ wardPhone: '' })
+    const rx = makeRx([med])
+
+    const analysis = analyzeDraft(draft, rx)
+
+    expect(analysis.result).toEqual(toBookletInput(draft, rx))
+    expect(analysis.result.ok).toBe(true)
+    expect(analysis.warnings).toEqual([strings.draft.wardPhoneMissing])
+    expect(analysis.fieldErrors).toEqual({})
+  })
+
+  it('막는 이유가 있으면 개별 함수와 같은 결과를 돌려준다', () => {
+    const draft = makeDraft({ memo: '', nextVisitTime: '10:30', wardPhone: '12' })
+
+    const analysis = analyzeDraft(draft, null)
+
+    expect(analysis.result).toEqual({ ok: false, blockers: validateDraft(draft).blockers })
+    expect(analysis.warnings).toEqual(validateDraft(draft).warnings)
+    expect(analysis.fieldErrors).toEqual(fieldErrors(draft))
   })
 })

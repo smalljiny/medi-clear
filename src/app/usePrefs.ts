@@ -69,7 +69,8 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-function savePrefs(patch: Prefs): void {
+/** 기억한 값에 patch를 합쳐 저장하고 구독자에게 알린다(구독 없이 저장만 할 때 바로 쓴다) */
+export function savePrefs(patch: Prefs): void {
   const next = { ...readPrefs(), ...patch }
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(next))
