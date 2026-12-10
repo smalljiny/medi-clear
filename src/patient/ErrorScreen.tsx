@@ -4,6 +4,7 @@ import { HELP_LINES } from '../booklet/helpLines.ts'
 import { fixedText } from '../booklet/viewLookup.ts'
 import { loadedParts } from '../phrases/load.ts'
 import { LANG5, type Lang5 } from '../phrases/schema.ts'
+import { TelLink } from './screens/TelLink.tsx'
 
 const CALL_IDS = ['119', '1345'] as const
 
@@ -36,9 +37,7 @@ export function ErrorScreen() {
       ))}
       <div className="patient-error__calls">
         {callLines().map((line) => (
-          <a key={line.id} className="patient-card" href={`tel:${line.tel}`}>
-            {line.tel}
-          </a>
+          <TelLink key={line.id} tel={line.tel} />
         ))}
       </div>
     </main>

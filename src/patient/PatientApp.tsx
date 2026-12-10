@@ -69,7 +69,8 @@ export function PatientApp({ loadData = loadPhrases }: PatientAppProps) {
   }, [lang])
 
   if (!boot.ok) return <ErrorScreen />
-  if (nav.screen !== null) return <MenuScreen id={nav.screen} menu={boot.menu} />
+  if (nav.screen !== null)
+    return <MenuScreen key={nav.screen} id={nav.screen} menu={boot.menu} view={boot.view} />
   return (
     <Home
       langName={boot.view.labels.langName}
