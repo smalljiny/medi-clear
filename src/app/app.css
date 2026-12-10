@@ -1,0 +1,102 @@
+/* 의료진 화면 공통 스타일. 색·글꼴은 tokens.css의 CSS 변수만 쓴다(변경표 D-05) */
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-staff-body);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 흰 상단 바 + 1px 구분선 */
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 24px;
+  background: var(--color-canvas);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.top-bar__name {
+  font-weight: var(--font-weight-emphasis);
+}
+
+.step-indicator ol {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-indicator li {
+  padding: 16px 0 14px;
+  color: var(--color-ink-muted);
+  border-bottom: 2px solid transparent;
+}
+
+/* 지금 단계: 2px primary 밑줄 */
+.step-indicator li[aria-current="step"] {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-emphasis);
+  border-bottom-color: var(--color-primary);
+}
+
+.app__main {
+  padding: 24px;
+}
+
+/* 상태 배지: 색 + 글자 */
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-badge--pass {
+  color: var(--color-pass-text);
+  background: var(--color-pass-bg);
+  border-color: var(--color-pass-border);
+}
+
+.status-badge--phrase {
+  color: var(--color-phrase-text);
+  background: var(--color-phrase-bg);
+  border-color: var(--color-phrase-text);
+}
+
+.status-badge--yellow {
+  color: var(--color-yellow-text);
+  background: var(--color-yellow-bg);
+  border-color: var(--color-yellow-border);
+}
+
+.status-badge--red {
+  color: var(--color-red-text);
+  background: var(--color-red-bg);
+  border-color: var(--color-red-border);
+}
