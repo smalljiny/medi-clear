@@ -367,6 +367,47 @@ describe('checkStageB — R3b 리뷰 재현 사례(HIGH 1·2)', () => {
   })
 })
 
+describe('checkStageB — 구절 나누기에도 주입한 금지 판정을 쓴다', () => {
+  it('주입한 판정으로 금지인 뒤 구절에 맨 명사구를 붙인다', () => {
+    const judge = createProhibitionJudge({ markers: ['허용', '마세요'], exceptions: [] })
+    const sentence = free(
+      '음주, 흡연 허용',
+      'Drinking and smoking allowed',
+      '음주는 괜찮습니다. 흡연은 마세요.',
+    )
+    const [result] = checkStageB(state([sentence]), sentence.id, { judge }).results
+    expect(result?.status).toBe('red')
+    expect(rules(result?.reasons ?? [])).toContain('R3b')
+  })
+})
+
+describe('checkStageB — 금지 여부 불명 구절(조사 없는 명사 나열)', () => {
+  it('최종 «짠 음식, 술은 드시지 마세요» ↔ 역번역 «짠 음식은 드셔도 됩니다. …»는 Y7 노랑이다', () => {
+    const result = check(
+      free(
+        '짠 음식, 술은 드시지 마세요',
+        'No salty food or alcohol',
+        '짠 음식은 드셔도 됩니다. 술은 드시지 마세요.',
+      ),
+    )
+    expect(result.status).toBe('yellow')
+    expect(rules(result.reasons)).toContain('Y7')
+    expect(result.reasons.every((reason) => reason.field === 'backTranslated')).toBe(true)
+  })
+
+  it('역번역 쪽 불명 구절은 상대가 금지여도 통과가 아니라 Y7 노랑이다', () => {
+    const result = check(
+      free(
+        '짠 음식은 피하세요. 음주 금지.',
+        'Avoid salty food. No drinking.',
+        '짠 음식, 음주 금지',
+      ),
+    )
+    expect(result.status).toBe('yellow')
+    expect(rules(result.reasons)).toContain('Y7')
+  })
+})
+
 describe('checkStageB — 검사 중 예외', () => {
   it('판정 함수가 던지면 R2b·R3b가 field를 단 EXC가 되고, 다시 불러도 겹치지 않는다', () => {
     const judge = (): never => {

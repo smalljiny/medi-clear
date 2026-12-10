@@ -4,7 +4,14 @@
 // 단계 B 사유는 field "translated" | "backTranslated"를 달아 단계 A 사유와 구분한다(G5).
 // AI·네트워크·시간에 의존하지 않는 순수 함수이며 입력을 바꾸지 않는다.
 import type { CheckResult, Lang, Reason, Sentence } from '../domain/index.ts'
-import { type ClausePairing, pairClauses, splitClauses } from './clauses.ts'
+import {
+  type ClausePairing,
+  comparePairProhibition,
+  pairClauses,
+  splitClauseUnits,
+  type UncertainClauses,
+  uncertainTexts,
+} from './clauses.ts'
 import { cachedJudge, isProhibition, type ProhibitionJudge } from './negation.ts'
 import {
   extractForeignValues,
@@ -60,6 +67,12 @@ const Y7_AMBIGUOUS: Reason = {
 const Y7_UNPAIRED: Reason = {
   rule: 'Y7',
   message: '지시 누락·추가 의심 — 확인 필요',
+  field: 'backTranslated',
+}
+// 금지 여부 불명 구절(조사 없는 명사 나열)과 허용 구절의 짝
+const Y7_UNCERTAIN: Reason = {
+  rule: 'Y7',
+  message: '나열의 금지 여부 불명 — 확인 필요',
   field: 'backTranslated',
 }
 const EXC_R2T: Reason = { rule: 'EXC', message: '숫자 비교 불가 (R2t)', field: 'translated' }
@@ -118,13 +131,25 @@ function stageBReasons(sentence: Sentence, lang: Lang, options: StageBOptions): 
   const judge = cachedJudge(options.judge ?? isProhibition)
   const prohibited = (clause: string): boolean => judge(clause).kind === 'prohibited'
   // 짝은 한 번만 만든다. 만들다 던지면 R2b·R3b 모두 EXC가 된다
-  const pair = memoize(() =>
-    pairClauses(splitClauses(ko), splitClauses(backTranslated), prohibited),
-  )
+  const split = memoize(() => {
+    const koUnits = splitClauseUnits(ko, prohibited)
+    const backUnits = splitClauseUnits(backTranslated, prohibited)
+    const uncertain: UncertainClauses = {
+      left: uncertainTexts(koUnits),
+      right: uncertainTexts(backUnits),
+    }
+    const texts = (units: typeof koUnits): string[] => units.map((unit) => unit.text)
+    return { pairing: pairClauses(texts(koUnits), texts(backUnits), prohibited), uncertain }
+  })
+  const pair = (): ClausePairing => split().pairing
   return dedupe([
     ...r2t,
     ...guardRule('R2b', () => r2bReasons(pair()), 'backTranslated'),
-    ...guardRule('R3b', () => r3bReasons(pair(), judge, prohibited), 'backTranslated'),
+    ...guardRule(
+      'R3b',
+      () => r3bReasons(pair(), judge, prohibited, split().uncertain),
+      'backTranslated',
+    ),
   ])
 }
 
@@ -244,19 +269,26 @@ function unparsableR2b(...extractions: readonly KoExtraction[]): Reason[] {
 // ── R3b·Y7 ────────────────────────────────────────────────
 
 // R3b: 짝의 금지 여부가 다르면 빨강, 금지 구절이 한쪽에만 남으면 빨강.
+// 한쪽이라도 금지 여부 불명 구절이면 상대와 관계없이 Y7(comparePairProhibition).
 // Y7: 짝을 정하지 못한 구절, 금지 표지·숫자가 없는 짝 없는 구절(양쪽 모두).
 // 판정할 수 없는 구절이 하나라도 있으면 조용히 통과시키지 않고 EXC로 바꾼다
 function r3bReasons(
   pairing: ClausePairing,
   judge: ProhibitionJudge,
   prohibited: (clause: string) => boolean,
+  uncertain: UncertainClauses,
 ): Reason[] {
   const unpaired = [...pairing.unpairedLeft, ...pairing.unpairedRight]
   const clauses = [...pairing.pairs.flatMap((pair) => [pair.left, pair.right]), ...unpaired]
   if (clauses.some((clause) => judge(clause).kind === 'undeterminable')) return [EXC_R3B]
-  const reversed = pairing.pairs
-    .filter((pair) => prohibited(pair.left) !== prohibited(pair.right))
-    .map(({ left, right }) => r3b(`금지 표현 반전 — «${left}» ↔ 역번역 «${right}»`))
+  const verdicts = pairing.pairs.map((pair) => ({
+    pair,
+    verdict: comparePairProhibition(pair, prohibited, uncertain),
+  }))
+  const reversed = verdicts
+    .filter(({ verdict }) => verdict === 'reversed')
+    .map(({ pair: { left, right } }) => r3b(`금지 표현 반전 — «${left}» ↔ 역번역 «${right}»`))
+  const unclear = verdicts.some(({ verdict }) => verdict === 'uncertain') ? [Y7_UNCERTAIN] : []
   const lost = pairing.unpairedLeft
     .filter(prohibited)
     .map((clause) => r3b(`역번역에서 사라진 금지 지시 — «${clause}»`))
@@ -270,6 +302,7 @@ function r3bReasons(
     ...added,
     ...(pairing.ambiguous.length > 0 ? [Y7_AMBIGUOUS] : []),
     ...(plain ? [Y7_UNPAIRED] : []),
+    ...unclear,
   ]
 }
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { pairClauses, splitClauses, tokens } from './clauses'
+import {
+  comparePairProhibition,
+  pairClauses,
+  splitClauses,
+  splitClauseUnits,
+  tokens,
+} from './clauses'
 import { isProhibition } from './negation'
 
 // 테스트용 금지 여부 판정. 실제 판정(negation.ts)은 따로 만들어지므로 여기서는 단순 문자열 포함으로 흉내 낸다
@@ -88,13 +94,13 @@ describe('splitClauses — 술어를 함께 쓰는 나열(리뷰 HIGH 2)', () =>
     ['명사 둘 + 기간', '샤워, 목욕 3일간 금지', ['샤워, 목욕 3일간 금지']],
     ['명사 셋', '음주, 흡연, 사우나 금지', ['음주, 흡연, 사우나 금지']],
     ['조사 붙은 명사', '음주, 흡연은 하지 마세요', ['음주, 흡연은 하지 마세요']],
-    ['꾸밈말 + 명사', '짠 음식, 술 금지', ['짠 음식, 술 금지']],
+    ['꾸밈말 + 명사 + 조사', '짠 음식과, 술 금지', ['짠 음식과, 술 금지']],
+    ['여러 어절 + 조사 «는»', '뜨거운 사우나는, 수영 금지', ['뜨거운 사우나는, 수영 금지']],
     ['빗금 나열', '음주/흡연 금지', ['음주, 흡연 금지']],
     ['그리고 나열', '음주 그리고 흡연 금지', ['음주, 흡연 금지']],
     ['기호 표지', '샤워, 목욕 X', ['샤워, 목욕 X']],
     ['«기»로 끝나는 명사형', '달리기, 등산 금지', ['달리기, 등산 금지']],
     ['«넘기»', '줄넘기, 수영 금지', ['줄넘기, 수영 금지']],
-    ['어절 넷', '뜨거운 물 목욕 사우나, 수영 금지', ['뜨거운 물 목욕 사우나, 수영 금지']],
   ])('맨 명사구(%s)는 뒤 구절에 붙인다', (_label, sentence, expected) => {
     expect(splitClauses(sentence)).toEqual(expected)
   })
@@ -112,9 +118,86 @@ describe('splitClauses — 술어를 함께 쓰는 나열(리뷰 HIGH 2)', () =>
       ['아침에는 식사와 함께 바로', '저녁에는 드세요'],
     ],
     ['문장 끝을 넘지 않음', '음주. 흡연 금지', ['음주', '흡연 금지']],
+    // 여러 어절은 마지막 어절이 조사로 끝날 때만 붙인다(허용 서술어를 삼키지 않도록)
+    ['«오케이»', '샤워 오케이, 목욕 금지', ['샤워 오케이', '목욕 금지']],
+    ['«자유»', '산책 자유, 수영 금지', ['산책 자유', '수영 금지']],
+    ['«무방»', '샤워 무방, 목욕 금지', ['샤워 무방', '목욕 금지']],
+    ['«적당히»', '음주 적당히, 흡연 금지', ['음주 적당히', '흡연 금지']],
+    ['조사 없는 여러 어절', '짠 음식, 술 금지', ['짠 음식', '술 금지']],
+    [
+      '조사 없는 어절 넷',
+      '뜨거운 물 목욕 사우나, 수영 금지',
+      ['뜨거운 물 목욕 사우나', '수영 금지'],
+    ],
     ['마지막 구절은 붙일 곳이 없음', '흡연 금지, 음주', ['흡연 금지', '음주']],
   ])('맨 명사구가 아니면(%s) 전처럼 나눈다', (_label, sentence, expected) => {
     expect(splitClauses(sentence)).toEqual(expected)
+  })
+})
+
+describe('splitClauses — 금지 판정 함수 주입', () => {
+  it('주입한 판정 함수로 뒤 구절의 금지 여부를 본다', () => {
+    expect(splitClauses('음주, 흡연 금지', () => false)).toEqual(['음주', '흡연 금지'])
+    expect(splitClauses('음주, 흡연 허용', (clause) => clause.includes('허용'))).toEqual([
+      '음주, 흡연 허용',
+    ])
+  })
+})
+
+describe('splitClauseUnits — 금지 여부 불명 표시', () => {
+  it.each([
+    ['조사 없는 여러 어절 + 뒤 금지', '짠 음식, 술 금지', [true, false]],
+    ['어절 넷 + 뒤 금지', '뜨거운 물 목욕 사우나, 수영 금지', [true, false]],
+    ['«오케이»도 명사 어절로 본다', '샤워 오케이, 목욕 금지', [true, false]],
+    ['뒤 구절이 허용', '짠 음식, 술 허용', [false, false]],
+    ['합쳐진 나열', '음주, 흡연 금지', [false]],
+    ['서술성 낱말', '샤워 가능, 목욕 금지', [false, false]],
+    ['한 어절은 합쳐진다', '샤워, 목욕 금지', [false]],
+    ['숫자', '1회 2정, 수영 금지', [false, false]],
+    ['마지막 구절', '수영 금지, 짠 음식', [false, false]],
+  ])('%s', (_label, sentence, expected) => {
+    expect(splitClauseUnits(sentence).map((unit) => unit.uncertain)).toEqual(expected)
+  })
+
+  it('텍스트는 splitClauses와 같다', () => {
+    const sentence = '짠 음식, 술 금지. 음주, 흡연 금지'
+    expect(splitClauseUnits(sentence).map((unit) => unit.text)).toEqual(splitClauses(sentence))
+  })
+
+  it('주입한 판정 함수로 뒤 구절의 금지 여부를 본다', () => {
+    expect(splitClauseUnits('짠 음식, 술 금지', () => false).map((u) => u.uncertain)).toEqual([
+      false,
+      false,
+    ])
+  })
+})
+
+describe('comparePairProhibition', () => {
+  const pair = { left: '짠 음식', right: '음식 금지' }
+  const none = new Set<string>()
+  it.each([
+    ['양쪽 불명', { left: new Set(['짠 음식']), right: new Set(['음식 금지']) }, 'uncertain'],
+    ['왼쪽 불명 + 오른쪽 금지', { left: new Set(['짠 음식']), right: none }, 'uncertain'],
+    ['오른쪽 불명 + 왼쪽 허용', { left: none, right: new Set(['음식 금지']) }, 'uncertain'],
+    ['불명 없음 + 금지 여부 다름', { left: none, right: none }, 'reversed'],
+  ] as const)('%s', (_label, uncertain, expected) => {
+    expect(comparePairProhibition(pair, isProhibited, uncertain)).toBe(expected)
+  })
+
+  it('불명이 없고 금지 여부가 같으면 같음이다', () => {
+    const same = { left: '음식 금지', right: '음식은 마세요' }
+    expect(comparePairProhibition(same, isProhibited, { left: none, right: none })).toBe('same')
+  })
+
+  it('한쪽이라도 불명이면 상대의 금지 여부와 관계없이 불명이다', () => {
+    const allowed = { left: '짠 음식', right: '음식 허용' }
+    expect(
+      comparePairProhibition(allowed, isProhibited, { left: new Set(['짠 음식']), right: none }),
+    ).toBe('uncertain')
+    const flipped = { left: '음식 금지', right: '짠 음식' }
+    expect(
+      comparePairProhibition(flipped, isProhibited, { left: none, right: new Set(['짠 음식']) }),
+    ).toBe('uncertain')
   })
 })
 

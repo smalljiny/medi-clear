@@ -6,7 +6,14 @@
 import type { CheckResult, Reason, Sentence } from '../domain/index.ts'
 import type { Medication } from '../domain/medication.ts'
 import { type IngredientLookupResult, lookupIngredient, phraseText } from '../phrases/index.ts'
-import { type ClausePairing, pairClauses, splitClauses } from './clauses.ts'
+import {
+  type ClausePairing,
+  comparePairProhibition,
+  pairClauses,
+  splitClauseUnits,
+  type UncertainClauses,
+  uncertainTexts,
+} from './clauses.ts'
 import {
   cachedJudge,
   isProhibition,
@@ -47,10 +54,13 @@ export interface StageAOptions {
 // 사용자에게 보이는 사유 문구
 const Y7_AMBIGUOUS = '지시 대응 불명확 — 확인 필요'
 const Y7_UNPAIRED = '지시 누락·추가 의심 — 확인 필요'
+const Y7_UNCERTAIN = '나열의 금지 여부 불명 — 확인 필요'
 const EXC_NUMBERS = '숫자 비교 불가 (R2m)'
 const EXC_NEGATION = '금지 표현 비교 불가 (R3m)'
 const Y7_AMBIGUOUS_REASON: Reason = { rule: 'Y7', message: Y7_AMBIGUOUS }
 const Y7_UNPAIRED_REASON: Reason = { rule: 'Y7', message: Y7_UNPAIRED }
+// 금지 여부 불명 구절(조사 없는 명사 나열)과 허용 구절의 짝
+const Y7_UNCERTAIN_REASON: Reason = { rule: 'Y7', message: Y7_UNCERTAIN }
 const EXC_NUMBERS_REASON: Reason = { rule: 'EXC', message: EXC_NUMBERS }
 const EXC_NO_SOURCE_REASON: Reason = { rule: 'EXC', message: '원문 없음 — R4 검사 못 함' }
 const EXC_R4_NUMBERS_REASON: Reason = { rule: 'EXC', message: '숫자 비교 불가 (R4)' }
@@ -63,6 +73,8 @@ interface Comparison {
   /** 구절별 판정(같은 구절은 한 번만 판정한다) */
   readonly judge: ProhibitionJudge
   readonly prohibited: (clause: string) => boolean
+  /** 금지 여부 불명 구절(왼쪽 = 최종 한국어, 오른쪽 = 메모) */
+  readonly uncertain: UncertainClauses
 }
 
 /**
@@ -173,17 +185,19 @@ function memoReasons(sentence: Sentence, memo: string, options: StageAOptions): 
   const judge = cachedJudge(options.judge ?? isProhibition)
   const prohibited = (clause: string): boolean => judge(clause).kind === 'prohibited'
   // 비교 재료는 한 번만 만들고, 규칙마다 guardRule 안에서 꺼낸다(만들다 던지면 규칙마다 EXC)
-  const compare = memoize(
-    (): Comparison => ({
-      pairing: pairClauses(
-        splitClauses(finalKo(sentence, options)),
-        evidence.lines.flatMap((line) => splitClauses(memoLines[line] ?? '')),
-        prohibited,
-      ),
+  const compare = memoize((): Comparison => {
+    const finalUnits = splitClauseUnits(finalKo(sentence, options), prohibited)
+    const memoUnits = evidence.lines.flatMap((line) =>
+      splitClauseUnits(memoLines[line] ?? '', prohibited),
+    )
+    const texts = (units: typeof finalUnits): string[] => units.map((unit) => unit.text)
+    return {
+      pairing: pairClauses(texts(finalUnits), texts(memoUnits), prohibited),
       judge,
       prohibited,
-    }),
-  )
+      uncertain: { left: uncertainTexts(finalUnits), right: uncertainTexts(memoUnits) },
+    }
+  })
   return dedupe([
     ...guardRule('R2m', () => r2mReasons(compare())),
     ...guardRule('R3m', () => r3mReasons(compare())),
@@ -261,8 +275,9 @@ function compareNumbers(
 }
 
 // R3m: 짝의 금지 여부가 다르면 빨강, 짝 없는 최종 구절에 금지 표지가 있으면 빨강.
+// 한쪽이라도 금지 여부 불명 구절이면 상대와 관계없이 Y7(comparePairProhibition).
 // 판정할 수 없는 구절(데이터 오류)이 하나라도 있으면 조용히 통과시키지 않고 EXC로 바꾼다
-function r3mReasons({ pairing, judge, prohibited }: Comparison): Reason[] {
+function r3mReasons({ pairing, judge, prohibited, uncertain }: Comparison): Reason[] {
   const clauses = [
     ...pairing.pairs.flatMap((pair) => [pair.left, pair.right]),
     ...pairing.unpairedLeft,
@@ -270,18 +285,23 @@ function r3mReasons({ pairing, judge, prohibited }: Comparison): Reason[] {
   if (clauses.some((clause) => judge(clause).kind === 'undeterminable')) {
     return [{ rule: 'EXC', message: EXC_NEGATION }]
   }
+  const verdict = (pair: (typeof pairing.pairs)[number]) =>
+    comparePairProhibition(pair, prohibited, uncertain)
   const reversed = pairing.pairs
-    .filter((pair) => prohibited(pair.left) !== prohibited(pair.right))
+    .filter((pair) => verdict(pair) === 'reversed')
     .map(
       (pair): Reason => ({
         rule: 'R3m',
         message: `금지 표현 반전 — 메모 «${pair.right}» ↔ «${pair.left}»`,
       }),
     )
+  const unclear = pairing.pairs.some((pair) => verdict(pair) === 'uncertain')
+    ? [Y7_UNCERTAIN_REASON]
+    : []
   const added = pairing.unpairedLeft
     .filter(prohibited)
     .map((clause): Reason => ({ rule: 'R3m', message: `메모에 없는 금지 지시 — «${clause}»` }))
-  return [...reversed, ...added]
+  return [...reversed, ...added, ...unclear]
 }
 
 // Y7: 짝을 정하지 못한 최종 구절, 금지 표지·숫자가 없는 짝 없는 최종 구절

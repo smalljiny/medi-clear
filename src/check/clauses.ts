@@ -45,40 +45,98 @@ const SENTENCE_END = /[.?!]+(?=\s|$)|。/
 const SEPARATOR = /;|(?<!\d)[,/]|[,/](?!\d)/
 const CONNECTIVE = '그리고'
 
+/** 번들 금지 표지 목록으로 판정한 금지 여부(splitClauses의 기본 판정) */
+const bundledIsProhibited: IsProhibited = (clause) => isProhibition(clause).kind === 'prohibited'
+
+/**
+ * 구절 하나와 그 구절의 금지 여부 불명 표시.
+ * `uncertain`: 조사 없는 여러 어절 명사 구절(«짠 음식»·«샤워 오케이»)이 금지인 뒤 구절 앞에 있는데 합치지 않은 경우.
+ * 술어를 함께 쓰는 나열인지(금지) 허용 서술어를 쓴 구절인지(허용) 구조로 가릴 수 없으므로 금지 여부를 단정하지 않는다
+ */
+export interface ClauseUnit {
+  readonly text: string
+  readonly uncertain: boolean
+}
+
 /**
  * 문장을 구절로 나눈다. 빈 구절은 버린다.
  * 술어를 함께 쓰는 나열(«음주, 흡연 금지»)은 맨 명사구를 같은 문장의 뒤 구절에 «, »로 이어 붙여 한 구절로 둔다
- * (isBareNounPhrase). 문장 끝을 넘어서는 붙이지 않는다.
+ * (isBareNounPhrase). 뒤 구절의 금지 여부는 `isProhibited`로 판정한다(기본은 번들 금지 표지 목록).
+ * 문장 끝을 넘어서는 붙이지 않는다.
  * 알려진 한계: 어절 끝 «고»는 연결 어미인지 따지지 않고 나눈다(«최고 »·«참고 » 뒤에서도 나뉜다).
  */
-export function splitClauses(sentence: string): string[] {
-  return sentence
-    .split(SENTENCE_END)
-    .flatMap((part) => mergeBareNouns(part.split(SEPARATOR).flatMap(splitByWords)))
+export function splitClauses(
+  sentence: string,
+  isProhibited: IsProhibited = bundledIsProhibited,
+): string[] {
+  return splitClauseUnits(sentence, isProhibited).map((unit) => unit.text)
 }
 
-// 맨 명사구를 뒤 구절 앞에 붙인다. 뒤 구절(이미 붙인 것 포함)에 금지 표지가 있을 때만 붙인다:
+/** splitClauses와 같이 나누고 구절마다 금지 여부 불명 표시(ClauseUnit.uncertain)를 단다 */
+export function splitClauseUnits(
+  sentence: string,
+  isProhibited: IsProhibited = bundledIsProhibited,
+): ClauseUnit[] {
+  return sentence
+    .split(SENTENCE_END)
+    .flatMap((part) => mergeBareNouns(part.split(SEPARATOR).flatMap(splitByWords), isProhibited))
+}
+
+// 맨 명사구를 뒤 구절 앞에 붙인다. 뒤 구절(이미 붙인 것 포함)이 금지일 때만 붙인다:
 // 허용을 함께 쓰는 나열(«샤워, 목욕 가능»)은 나눠도 맨 명사구가 허용으로 판정되므로 반전이 숨지 않는다.
-// 마지막 구절은 붙일 곳이 없으므로 그대로 둔다. 금지 판정은 번들 금지 표지 목록을 쓴다
-function mergeBareNouns(clauses: readonly string[]): string[] {
+// 합치지 않은 조사 없는 명사 구절이 금지인 뒤 구절 앞에 있으면 금지 여부 불명으로 표시한다(isUncertainNounClause).
+// 마지막 구절은 붙일 곳이 없으므로 그대로 둔다
+function mergeBareNouns(clauses: readonly string[], isProhibited: IsProhibited): ClauseUnit[] {
   // 뒤에서부터 본다. reversed[last]가 지금 구절 바로 뒤의 구절(이미 붙인 것 포함)이다
-  const reversed: string[] = []
+  const reversed: ClauseUnit[] = []
   for (const clause of [...clauses].reverse()) {
     const next = reversed.at(-1)
-    if (next !== undefined && isBareNounPhrase(clause) && isProhibitedClause(next)) {
-      reversed[reversed.length - 1] = `${clause}, ${next}`
+    const nextProhibited = next !== undefined && isProhibited(next.text)
+    if (next !== undefined && nextProhibited && isBareNounPhrase(clause)) {
+      reversed[reversed.length - 1] = { text: `${clause}, ${next.text}`, uncertain: false }
     } else {
-      reversed.push(clause)
+      const uncertain = nextProhibited && isUncertainNounClause(clause, isProhibited)
+      reversed.push({ text: clause, uncertain })
     }
   }
   return reversed.reverse()
 }
 
-function isProhibitedClause(clause: string): boolean {
-  return isProhibition(clause).kind === 'prohibited'
+/** 짝 하나의 금지 여부 비교 결과: 같음·반전·불명(한쪽이라도 금지 여부 불명 구절) */
+export type PairProhibitionVerdict = 'same' | 'reversed' | 'uncertain'
+
+/** 금지 여부 불명 구절의 텍스트 집합(왼쪽·오른쪽 따로) */
+export interface UncertainClauses {
+  readonly left: ReadonlySet<string>
+  readonly right: ReadonlySet<string>
 }
 
-// 서술어·어미로 보는 어절 끝 글자(«드세요»·«됩니다»·«괜찮음»·«말기»·«할 것»·«하고» 등)
+/** 불명 표시가 붙은 구절 텍스트 집합 */
+export function uncertainTexts(units: readonly ClauseUnit[]): ReadonlySet<string> {
+  return new Set(units.filter((unit) => unit.uncertain).map((unit) => unit.text))
+}
+
+/**
+ * 짝의 금지 여부를 비교한다. 한쪽이라도 금지 여부 불명 구절이면 상대의 금지 여부와 관계없이 불명이다
+ * (불명 구절은 술어를 함께 쓰는 나열이면 금지, 허용 서술어 «오케이»·«자유»를 쓴 구절이면 허용이라 단정할 수 없다).
+ * 그 밖에는 금지 여부가 다르면 반전이다
+ */
+export function comparePairProhibition(
+  pair: ClausePair,
+  prohibited: IsProhibited,
+  uncertain: UncertainClauses,
+): PairProhibitionVerdict {
+  if (uncertain.left.has(pair.left) || uncertain.right.has(pair.right)) return 'uncertain'
+  return prohibited(pair.left) === prohibited(pair.right) ? 'same' : 'reversed'
+}
+
+// 조사 없는 여러 어절 명사 구절인가: 어절이 둘 이상이고 모든 어절이 맨 명사 어절이며 금지 표지가 없다
+// (맨 명사구가 아니어서 합치지 않은 구절에만 부른다)
+function isUncertainNounClause(clause: string, isProhibited: IsProhibited): boolean {
+  const words = clause.split(/\s+/).filter((word) => word.length > 0)
+  return words.length >= 2 && words.every(isBareNounWord) && !isProhibited(clause)
+}
+
 // «기»·«나»로 끝나는 어절(«달리기»·«사우나»)은 명사로 보되, 금지 표지 «말기»와 연결 어미 «거나»·«으나»는 서술어로 본다
 const PREDICATE_ENDINGS = new Set([...'다요음함됨임것고지면서라오게며니데까죠자야해돼줘'])
 const PREDICATE_WORD_ENDINGS = ['말기', '거나', '으나']
@@ -128,18 +186,53 @@ const PREDICATE_NOUNS = [
 // 부정 부사(«샤워 안»·«음주 못»)
 const NEGATIVE_ADVERBS = new Set(['안', '못'])
 
+// 나열 끝 어절에 붙는 조사. 받침 조건: true = 받침 뒤, false = 받침 없는 글자 뒤, undefined = 어느 쪽이든
+const LIST_PARTICLES: readonly (readonly [string, boolean | undefined])[] = [
+  ['하고', undefined],
+  ['이랑', true],
+  ['랑', false],
+  ['은', true],
+  ['는', false],
+  ['이', true],
+  ['가', false],
+  ['과', true],
+  ['와', false],
+  ['도', undefined],
+]
+
+// 한글 음절에 받침이 있는가
+function hasFinalConsonant(syllable: string): boolean {
+  return ((syllable.codePointAt(0) ?? 0) - 0xac00) % 28 !== 0
+}
+
+// 어절 끝의 나열 조사를 뗀 줄기. 조사로 끝나지 않으면(받침 조건이 틀린 경우 포함, «오케이») undefined
+function stripListParticle(word: string): string | undefined {
+  for (const [particle, afterConsonant] of LIST_PARTICLES) {
+    const stem = word.slice(0, -particle.length)
+    if (!word.endsWith(particle) || stem.length === 0) continue
+    if (afterConsonant === undefined || hasFinalConsonant(stem.slice(-1)) === afterConsonant) {
+      return stem
+    }
+  }
+  return undefined
+}
+
 /**
- * 술어 없이 명사만 나열한 구절(맨 명사구)인가. 아래를 모두 만족할 때만 그렇다고 본다:
- * - 어절 1개 이상, 모든 어절이 한글 음절로만 이루어짐(숫자·영문·기호 «X»·«×» 없음)
- * - 어느 어절도 서술어·어미 끝 글자(PREDICATE_ENDINGS)나 «말기»·«거나»·«으나»로 끝나지 않음(«달리기»·«사우나»는 허용)
- * - 어느 어절에도 서술성 낱말(PREDICATE_NOUNS)이 없고, 부정 부사(«안»·«못») 어절이 없음
- * 어절 수는 제한하지 않는다(뒤 구절이 금지일 때만 붙이므로, mergeBareNouns).
- * 예: «음주»·«짠 음식»·«흡연은»·«달리기». 아님: «샤워 가능»·«1회 2정»·«샤워하지 말고»·«샤워 괜찮음»
+ * 술어 없이 명사만 나열한 구절(맨 명사구)인가. 구조로 좁힌다(허용 서술어 «오케이»·«자유»·«무방»을 삼키지 않도록):
+ * (a) 어절 하나이고 그 어절이 맨 명사 어절이다(«음주»·«달리기»·«흡연은»), 또는
+ * (b) 어절이 둘 이상이면 마지막 어절이 나열 조사(«은·는·이·가·과·와·도·랑·하고», 받침 조건 포함)로 끝나고
+ *     조사를 뗀 줄기와 나머지 어절이 모두 맨 명사 어절이다(«짠 음식과»·«뜨거운 사우나는»).
+ * 맨 명사 어절(isBareNounWord): 한글 음절로만 이루어지고(숫자·영문·기호 없음), 서술어·어미 끝 글자(PREDICATE_ENDINGS)나
+ * «말기»·«거나»·«으나»로 끝나지 않으며(«달리기»·«사우나»는 허용), 서술성 낱말(PREDICATE_NOUNS)이 없고 «안»·«못»이 아니다.
+ * 아님: «샤워 오케이»·«짠 음식»(조사 없는 여러 어절)·«샤워 가능»·«1회 2정»·«샤워하지 말고»
  */
 export function isBareNounPhrase(clause: string): boolean {
   const words = clause.split(/\s+/).filter((word) => word.length > 0)
-  if (words.length === 0) return false
-  return words.every(isBareNounWord)
+  const last = words.at(-1)
+  if (last === undefined) return false
+  if (words.length === 1) return isBareNounWord(last)
+  const stem = stripListParticle(last)
+  return stem !== undefined && [...words.slice(0, -1), stem].every(isBareNounWord)
 }
 
 function isBareNounWord(word: string): boolean {
