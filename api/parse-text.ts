@@ -23,6 +23,14 @@ const BODY_JSON_OVERHEAD_BYTES = 1_000
 export const MAX_BODY_BYTES =
   PARSE_TEXT_MAX_LENGTH * MAX_UTF8_BYTES_PER_CODE_POINT + BODY_JSON_OVERHEAD_BYTES
 
+/**
+ * 모델 출력 토큰 상한. 출력은 입력 글자를 옮겨 적은 것이라 길이가 입력(최대 10,000자, 한글 약 1만 토큰)에
+ * 묶이고, 행마다 붙는 키·JSON 문법(행당 약 35토큰 × 200행 = 7,000토큰)을 더하면 약 17,000토큰이다.
+ * 추론 모델의 추론 토큰도 이 상한에 들어가므로 여유를 두어 20,000으로 정한다.
+ * 프롬프트 주입으로 출력이 길어져도 요청 한 번(재요청 포함 두 번)의 과금이 여기서 멈춘다
+ */
+export const MAX_OUTPUT_TOKENS = 20_000
+
 /** Structured Outputs 스키마 이름 */
 const SCHEMA_NAME = 'parse_text_rows'
 
@@ -115,6 +123,7 @@ export function createParseTextHandler(deps: ParseTextDeps): ParseTextHandler {
         name: SCHEMA_NAME,
         system: SYSTEM_PROMPT,
         user: numberLines(read.data.text),
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
       },
       { fetchImpl: deps.fetchImpl, config },
     )

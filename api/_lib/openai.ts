@@ -49,6 +49,8 @@ export interface CallStructuredParams<T> {
   name: string
   system: string
   user: string
+  /** 출력 토큰 상한(Responses API max_output_tokens). 넘으면 incomplete가 되어 형식 오류로 1번 다시 요청한다 */
+  maxOutputTokens?: number
 }
 
 export interface CallStructuredDeps {
@@ -197,6 +199,8 @@ export async function callStructured<T>(
     model: deps.config.model,
     // Responses API는 기본으로 응답을 보관한다. 의료 메모가 OpenAI 쪽에 남지 않게 끈다
     store: false,
+    // 값이 없으면 필드를 보내지 않는다(JSON.stringify가 undefined 속성을 뺀다)
+    max_output_tokens: params.maxOutputTokens,
     input: [
       { role: 'system', content: params.system },
       { role: 'user', content: params.user },
