@@ -267,6 +267,16 @@ describe('toPayload: 입력 정보', () => {
     expect(payload.emergency).toEqual({})
   })
 
+  it.each(['', '   '])('수술·알레르기가 비었거나 공백뿐(%j)이면 키를 두지 않는다', (blank) => {
+    const state = baseState()
+    const payload = toPayload({
+      ...state,
+      input: { ...state.input, procedures: blank, allergies: blank },
+    })
+    expect(payload.emergency).toEqual({})
+    expect(BookletPayloadSchema.safeParse(payload).success).toBe(true)
+  })
+
   it('patientName을 넣은 상태에서도 페이로드에 이름이 없다', () => {
     const payload = toPayload(baseState())
     expect(JSON.stringify(payload)).not.toContain('김환자')
@@ -309,6 +319,21 @@ describe('BookletPayloadSchema', () => {
     const meds = [{ id: { name: 'x' }, irregular: true, text, ai: true }]
     expect(BookletPayloadSchema.safeParse({ ...valid(), sections }).success).toBe(false)
     expect(BookletPayloadSchema.safeParse({ ...valid(), meds }).success).toBe(false)
+  })
+
+  it('nextVisit에 모르는 키가 있으면 거부한다', () => {
+    const payload = valid()
+    const nextVisit = { date: '2026-12-15', patientName: '김환자' }
+    expect(BookletPayloadSchema.safeParse({ ...payload, nextVisit }).success).toBe(false)
+  })
+
+  it('정상 약의 복용 칸(slots[])에 모르는 키가 있으면 거부한다', () => {
+    const payload = valid()
+    const [first, ...rest] = payload.meds
+    if (first === undefined || first.irregular) throw new Error('첫 약은 정상 약이다')
+    const slots = [{ slot: 'morning', mealCode: 'afterMeal', extra: 1 }]
+    const meds = [{ ...first, slots }, ...rest]
+    expect(BookletPayloadSchema.safeParse({ ...payload, meds }).success).toBe(false)
   })
 
   it('정상 약에 필수 값이 빠지면 거부한다', () => {

@@ -180,7 +180,10 @@ function EmergencyBody({ chapter }: { readonly chapter: EmergencyChapter }) {
     <dl>
       {emergencyRows(chapter).map((row) => (
         <div key={row.key}>
-          <dt>{row.label.text}</dt>
+          {/* 항목 이름은 응급 카드 화면처럼 책자 언어와 한국어를 함께 보인다 */}
+          <dt>
+            <span>{row.label.text}</span> <span lang="ko">{row.label.ko}</span>
+          </dt>
           <dd lang="ko">{row.values.join(', ')}</dd>
         </div>
       ))}

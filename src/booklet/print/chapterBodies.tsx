@@ -188,10 +188,11 @@ function Questions({ chapter }: { readonly chapter: QuestionsChapter }) {
 // 응급 카드: 항목 이름은 책자 언어 + 한국어, 값은 한국어 원문
 function Emergency({ chapter }: { readonly chapter: EmergencyChapter }) {
   const { labels } = chapter
+  // 항목 순서는 환자 화면 응급 카드(emergencyRows)와 같다: 수술·시술 → 약 → 알레르기 → 병동 전화
   const rows: readonly (readonly [BilingualText, string | undefined])[] = [
     [labels.procedures, chapter.procedures],
-    [labels.allergies, chapter.allergies],
     [labels.meds, chapter.meds.length === 0 ? undefined : chapter.meds.join(', ')],
+    [labels.allergies, chapter.allergies],
     [labels.wardPhone, chapter.wardPhone],
   ]
   return (

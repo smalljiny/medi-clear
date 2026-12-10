@@ -272,3 +272,22 @@ describe('BookletPrint: 장 미리보기(currentChapter)', () => {
     expect(container.querySelectorAll('[data-screen-hidden]')).toHaveLength(0)
   })
 })
+
+describe('BookletPrint: 응급 카드', () => {
+  it('항목을 수술·시술 → 약 → 알레르기 → 병동 전화 순서로 보인다(환자 화면과 같은 순서)', () => {
+    const view = viewOf({
+      ...HAND_PAYLOAD,
+      emergency: { procedures: '충수 절제술', allergies: '페니실린' },
+    })
+    const { container } = render(<BookletPrint view={view} />)
+    const { labels } = chapterOf(view, 'emergency')
+    const dts = [...sectionOf(container, 'emergency').querySelectorAll('dt')]
+    const order = dts.map((dt) => dt.querySelector('[lang="ko"]')?.textContent)
+    expect(order).toEqual([
+      labels.procedures.ko,
+      labels.meds.ko,
+      labels.allergies.ko,
+      labels.wardPhone.ko,
+    ])
+  })
+})

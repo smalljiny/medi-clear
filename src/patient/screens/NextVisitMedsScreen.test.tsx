@@ -105,6 +105,21 @@ describe('다음 진료 블록', () => {
     expect(ics).toContain('SUMMARY:Hospital visit\r\n')
   })
 
+  it('날짜와 시간을 " · "로 이어 보인다', () => {
+    const nextVisit = { date: '2026-12-15', time: '09:30' }
+    const { container } = renderScreen(viewOf(payload('ex01', { nextVisit })))
+    const when = container.querySelector('.patient-next-visit__when')
+    expect(when?.textContent).toBe('2026-12-15 · 09:30')
+  })
+
+  it('시간이 없으면 날짜만 보인다', () => {
+    const { container } = renderScreen(
+      viewOf(payload('ex01', { nextVisit: { date: '2026-12-15' } })),
+    )
+    const when = container.querySelector('.patient-next-visit__when')
+    expect(when?.textContent).toBe('2026-12-15')
+  })
+
   it('책자 언어(vi)의 버튼 문구를 쓴다', () => {
     renderScreen(viewOf(payload('ex03', { nextVisit: { date: '2026-12-15' } })))
     const label = fixedText(PHRASES.languages.vi, 'patient.addCalendar')
@@ -193,6 +208,19 @@ describe('약 시간표', () => {
     expect(item).toHaveTextContent(tramadol.text ?? '')
     expect(screen.queryByRole('table', { name: tramadol.name })).toBeNull()
     expect(screen.queryByRole('button', { name: new RegExp(tramadol.name) })).toBeNull()
+  })
+})
+
+describe('AI 번역 표시', () => {
+  it('AI 번역 용법 문장에는 공용 patient-ai-badge 배지가 붙는다', () => {
+    const source = payload('ex03')
+    const meds = source.meds.map((med) =>
+      med.irregular ? { ...med, text: 'Take as needed.', ai: true } : med,
+    )
+    const { container } = renderScreen(viewOf({ ...source, meds }))
+    const badges = container.querySelectorAll('.patient-meds__item .patient-ai-badge')
+    expect(badges.length).toBeGreaterThan(0)
+    expect(container.querySelector('.patient-meds__ai')).toBeNull()
   })
 })
 

@@ -190,8 +190,14 @@ function NextVisitBlock({ title, nextVisit, buttonLabel, calendarTitle }: NextVi
     <section className="patient-next-visit" aria-labelledby="patient-next-visit-title">
       <h2 id="patient-next-visit-title">{title}</h2>
       <p className="patient-next-visit__when">
+        {/* 날짜와 시간은 인쇄 책자·확인 화면처럼 " · "로 잇는다 */}
         <span>{date}</span>
-        {time !== undefined && <span>{time}</span>}
+        {time !== undefined && (
+          <>
+            {' · '}
+            <span>{time}</span>
+          </>
+        )}
       </p>
       {deptName !== undefined && <p>{deptName}</p>}
       {buttonLabel !== undefined && (
@@ -251,7 +257,7 @@ function IrregularMed({
       {med.text !== undefined && (
         <p>
           {med.text}
-          {med.ai === true && <span className="patient-meds__ai"> {aiBadge}</span>}
+          {med.ai === true && <span className="patient-ai-badge">{aiBadge}</span>}
         </p>
       )}
     </>

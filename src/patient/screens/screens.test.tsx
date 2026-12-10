@@ -191,6 +191,20 @@ describe('CallIfScreen', () => {
   })
 })
 
+describe('ReviewScreen 응급 카드', () => {
+  it('항목 이름을 책자 언어와 한국어로 함께 보인다(응급 카드 화면과 같다)', () => {
+    render(<ReviewScreen title={TITLE} view={VIEW} />)
+    const emergency = chapter('emergency')
+    const section = screen.getByRole('region', { name: emergency.title })
+    const dts = within(section).getAllByRole('term')
+    expect(dts.length).toBeGreaterThan(0)
+    for (const label of Object.values(emergency.labels)) {
+      expect(within(section).getByText(label.text)).toBeInTheDocument()
+      expect(within(section).getByText(label.ko)).toHaveAttribute('lang', 'ko')
+    }
+  })
+})
+
 describe('EmergencyScreen', () => {
   it('항목 이름을 책자 언어와 한국어로 함께 보이고 값은 한국어 그대로 보인다', () => {
     render(<EmergencyScreen title={TITLE} view={VIEW} />)

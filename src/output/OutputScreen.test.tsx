@@ -445,6 +445,31 @@ describe('인쇄·돌아가기·Tab 순서', () => {
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
   })
 
+  it('QR을 만드는 동안 [인쇄]는 비활성이고 눌러도 인쇄하지 않으며, QR이 만들어지면 활성이 된다', async () => {
+    const resolvers = deferQr()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    render(<OutputScreen state={CONFIRMED} onBack={vi.fn()} />)
+    const button = screen.getByRole('button', { name: '인쇄' })
+    expect(button).toBeDisabled()
+    fireEvent.click(button)
+    await act(async () => {})
+    expect(print).not.toHaveBeenCalled()
+    await act(async () => {
+      resolvers[0]?.({ ok: true, url: 'http://x/p/#a', svg: '<svg></svg>' })
+    })
+    expect(screen.getByRole('button', { name: '인쇄' })).toBeEnabled()
+  })
+
+  it('QR을 만들지 못해도 결과가 정해지면 [인쇄]가 활성이 된다(QR 없이 인쇄)', async () => {
+    const resolvers = deferQr()
+    render(<OutputScreen state={CONFIRMED} onBack={vi.fn()} />)
+    expect(screen.getByRole('button', { name: '인쇄' })).toBeDisabled()
+    await act(async () => {
+      resolvers[0]?.({ ok: false, reason: 'tooLong' })
+    })
+    expect(screen.getByRole('button', { name: '인쇄' })).toBeEnabled()
+  })
+
   it('[확인으로 돌아가기]는 onBack을 1번 부른다', async () => {
     const { onBack } = await renderUnlocked()
     await userEvent.click(screen.getByRole('button', { name: '확인으로 돌아가기' }))

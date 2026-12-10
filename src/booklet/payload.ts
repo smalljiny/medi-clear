@@ -11,6 +11,7 @@ import {
   type Section,
   SectionSchema,
   type Sentence,
+  SlotSchema,
 } from '../domain/index.ts'
 import { lookupIngredient } from '../phrases/index.ts'
 
@@ -47,7 +48,12 @@ const RegularMedSchema = MedicationSchema.pick({
   days: true,
 })
   .required()
-  .extend({ id: MedIdSchema, irregular: z.literal(false) })
+  // 복용 칸도 모르는 키를 지우지 않고 거부한다(도메인 SlotSchema는 그대로 둔다)
+  .extend({
+    id: MedIdSchema,
+    irregular: z.literal(false),
+    slots: z.array(z.strictObject(SlotSchema.shape)),
+  })
   .strict()
 
 // 자유 용법 약(또는 값이 빠진 정상 약): 이름과 선택적 자유 용법 번역문
@@ -66,7 +72,8 @@ export const BookletPayloadSchema = z.strictObject({
   lang: LangSchema,
   dischargeDate: input.dischargeDate,
   wardPhone: input.wardPhone,
-  nextVisit: input.nextVisit,
+  // 다음 진료도 모르는 키를 거부한다(도메인 입력 스키마는 그대로 둔다)
+  nextVisit: z.strictObject(input.nextVisit.unwrap().shape).optional(),
   sections: z.array(PayloadSectionSchema),
   meds: z.array(PayloadMedSchema),
   // 응급 카드용 한국어 원문(번역하지 않는다)
@@ -91,8 +98,9 @@ export function toPayload(state: CheckState): BookletPayload {
     sections: toSections(kept),
     meds: bookletInput.meds.map((med, medIndex) => toMed(med, freeMedSentence(kept, medIndex))),
     emergency: {
-      ...(bookletInput.procedures === undefined ? {} : { procedures: bookletInput.procedures }),
-      ...(bookletInput.allergies === undefined ? {} : { allergies: bookletInput.allergies }),
+      // 비었거나 공백뿐인 값은 응급 카드에 빈 줄이 되지 않게 넣지 않는다
+      ...(isBlank(bookletInput.procedures) ? {} : { procedures: bookletInput.procedures }),
+      ...(isBlank(bookletInput.allergies) ? {} : { allergies: bookletInput.allergies }),
     },
   }
 }

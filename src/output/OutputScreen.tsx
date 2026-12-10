@@ -166,7 +166,14 @@ function UnlockedView({
         >
           다음 장
         </button>
-        <button type="button" className="output-button output-print" onClick={onPrint}>
+        {/* QR이 정해지기 전(만드는 중)에는 표지 QR 자리가 빈 채로 인쇄되지 않게 막는다.
+            QR을 만들지 못한 경우는 QR 없이 인쇄하는 것이 의도이므로 다시 활성으로 둔다 */}
+        <button
+          type="button"
+          className="output-button output-print"
+          onClick={onPrint}
+          disabled={qr === undefined}
+        >
           인쇄
         </button>
       </fieldset>
