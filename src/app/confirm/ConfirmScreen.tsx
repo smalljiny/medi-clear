@@ -1,10 +1,11 @@
 // 확인 화면 B: 상단 고정 요약, 데이터 오류 안내, 왼쪽 메모 칸, 가운데 문장 표·약 표·뺀 문장,
 // 아래 병동 전화와 [인쇄 · QR 만들기]. 잠금 판정은 렌더마다 한 번 계산해 모든 부분에 넘기고,
 // 다시 번역 상태도 하나를 만들어 함께 써서 도는 동안 모든 편집을 막는다(P-5)
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { type CheckState, computeLock } from '../../check/index.ts'
 import type { LoadPhrasesResult } from '../../phrases/index.ts'
 import { strings } from '../strings.ko.ts'
+import { useHeadingFocus } from '../useHeadingFocus.ts'
 import { savePrefs } from '../usePrefs.ts'
 import { ConfirmTable } from './ConfirmTable.tsx'
 import { MedTable } from './MedTable.tsx'
@@ -29,15 +30,6 @@ export interface ConfirmScreenProps {
   readonly retrySentence?: RetrySentenceFn
   /** 문장 데이터 로드 결과(테스트 주입용, 기본 loadPhrases()) */
   readonly phrases?: LoadPhrasesResult
-}
-
-/** 들어오면 키보드·읽기 프로그램 사용자가 화면 처음부터 시작하도록 제목으로 포커스를 옮긴다 */
-function useHeadingFocus() {
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    headingRef.current?.focus()
-  }, [])
-  return headingRef
 }
 
 export function ConfirmScreen({

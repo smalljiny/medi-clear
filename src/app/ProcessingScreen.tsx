@@ -1,7 +1,7 @@
 // 처리 화면: 정리 → 검사 → 번역 → 역번역 단계와 번역·역번역의 완료 문장 수를 보인다(스펙 §3.3)
-import { useEffect, useRef } from 'react'
 import type { PipelineProgress } from '../pipeline/index.ts'
 import { strings } from './strings.ko.ts'
+import { useHeadingFocus } from './useHeadingFocus.ts'
 
 type StageKey = keyof typeof strings.processing.stages
 
@@ -28,12 +28,7 @@ export function ProcessingScreen({ progress }: ProcessingScreenProps) {
   const current = stageOf(progress)
   const count = countOf(progress)
   const t = strings.processing
-  const headingRef = useRef<HTMLHeadingElement>(null)
-
-  // 누른 버튼이 사라져 포커스가 body로 가지 않도록 처리 화면 제목으로 옮긴다
-  useEffect(() => {
-    headingRef.current?.focus()
-  }, [])
+  const headingRef = useHeadingFocus()
 
   return (
     <div className="processing-screen">

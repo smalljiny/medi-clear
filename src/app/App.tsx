@@ -1,8 +1,8 @@
 import { useReducer } from 'react'
-import { OutputScreen } from '../output/OutputScreen.tsx'
 import { ConfirmScreen } from './confirm/ConfirmScreen.tsx'
 import type { RetrySentenceFn } from './confirm/useRetranslate.ts'
 import { InputScreen } from './input/InputScreen.tsx'
+import { OutputView } from './OutputView.tsx'
 import { ProcessingScreen } from './ProcessingScreen.tsx'
 import {
   type AppAction,
@@ -80,7 +80,7 @@ function renderScreen(view: View, ctx: ScreenContext) {
       )
     case 'output':
       return state.run === null ? null : (
-        <OutputScreen state={state.run.state} onBack={() => dispatch({ type: 'backToConfirm' })} />
+        <OutputView state={state.run.state} onBack={() => dispatch({ type: 'backToConfirm' })} />
       )
   }
 }
