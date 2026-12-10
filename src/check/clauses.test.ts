@@ -233,6 +233,24 @@ describe('splitClauseUnits — PR 2차 리뷰 HIGH 1·2(명사형 «하기»·�
   })
 })
 
+describe('splitClauseUnits — PR 3차 리뷰 HIGH 1·LOW 3(«거나»·조건 «~면»)', () => {
+  it.each([
+    ['선택 나열 «긁거나»', '상처를 긁거나, 문지르지 마세요', [true, false]],
+    ['«들거나»', '무거운 것을 들거나, 격렬한 운동 금지', [true, false]],
+    ['«마시거나»', '술을 마시거나, 흡연 금지', [true, false]],
+    ['«샤워하거나»', '뜨거운 물로 샤워하거나, 목욕 금지', [true, false]],
+    ['«가거나»', '사우나에 가거나, 탕 목욕 금지', [true, false]],
+    ['조건 «생기면»', '출혈이 생기면, 샤워 금지', [false, false]],
+    ['조건 «심해지면»', '통증이 심해지면, 운동 금지', [false, false]],
+    ['조건 «쓰리면»', '속이 쓰리면, 복용 금지', [false, false]],
+    ['조건 «나오면»', '피가 나오면, 샤워 금지', [false, false]],
+    ['명사 «냉면»', '냉면, 라면 금지', [true, false]],
+    ['명사 «수면»은 조건 어미가 아니다', '짧은 수면, 음주 금지', [true, false]],
+  ])('%s', (_label, sentence, expected) => {
+    expect(splitClauseUnits(sentence).map((unit) => unit.uncertain)).toEqual(expected)
+  })
+})
+
 describe('comparePairProhibition', () => {
   const pair = { left: '짠 음식', right: '음식 금지' }
   const none = new Set<string>()

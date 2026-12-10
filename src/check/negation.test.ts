@@ -380,3 +380,36 @@ describe('isProhibition — PR 2차 리뷰 MEDIUM 3·LOW 4(«안 되»·«불가
     expect(isProhibition('샤워 불가')).toEqual({ kind: 'prohibited', marker: '불가' })
   })
 })
+
+describe('isProhibition — PR 3차 리뷰 MEDIUM 2·LOW 4(«안 되» 활용형·인용형 이중 부정)', () => {
+  it.each([
+    '목욕은 안 되지만, 샤워는 됩니다',
+    '목욕은 안 되지만',
+    '샤워는 안 되세요',
+    '목욕은 안 되십니다',
+    '샤워는 안 되십시오',
+    '술은 안 되지',
+    '술은 안 되잖아요',
+    '술은 안 되네요',
+  ])('«%s»는 금지다', (clause) => {
+    expect(isProhibition(clause)).toEqual({ kind: 'prohibited', marker: '안 되' })
+  })
+
+  it.each([
+    // 증상 조건절은 계속 금지가 아니다
+    '지혈이 안 되면 병원에 연락하세요',
+    '배뇨가 안 되거나 열이 나면 내원하세요',
+    '조절이 안 되는 경우 연락하세요',
+    '식사가 안 되어 힘들면 연락하세요',
+    '소화가 안 되실 때 드세요',
+    // 인용형 이중 부정
+    '샤워가 안 된다는 것은 아닙니다',
+    '샤워가 안 된다는 건 아니에요',
+    '운동이 안 된다는 게 아닙니다',
+    // «아닙니다»의 «닙»도 예외로 지운다(«면 안 되» 앞에 붙은 이중 부정 포함)
+    '샤워하면 안 되는 것은 아닙니다',
+    '샤워하면 안 되는 게 아닙니다',
+  ])('«%s»는 금지가 아니다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('allowed')
+  })
+})

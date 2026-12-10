@@ -280,3 +280,42 @@ describe('checkMedA — PR 2차 리뷰 LOW 6: «1일 N~M회»와 역경계', () 
     expect(r4Fields(checkMedA(textMed('1정 11일 3회', { days: 11 }), 0))).toEqual([])
   })
 })
+
+describe('checkSentenceA — PR 3차 리뷰', () => {
+  it.each([
+    ['상처를 긁거나, 문지르지 마세요', '상처를 긁으셔도 됩니다. 문지르지 마세요.'],
+    [
+      '무거운 것을 들거나, 격렬한 운동 금지',
+      '무거운 것을 드셔도 됩니다. 격렬한 운동은 하지 마세요.',
+    ],
+    ['술을 마시거나, 흡연 금지', '술은 마셔도 됩니다. 흡연은 하지 마세요.'],
+    ['뜨거운 물로 샤워하거나, 목욕 금지', '뜨거운 물로 샤워하셔도 됩니다. 목욕은 하지 마세요.'],
+    ['사우나에 가거나, 탕 목욕 금지', '사우나에 가셔도 됩니다. 탕 목욕은 하지 마세요.'],
+  ])('HIGH 1: 메모 «%s» ↔ 정리 «%s»는 통과가 아니다(빨강 또는 Y7)', (memo, ko) => {
+    expectRedOrY7(check(memo, ko))
+  })
+
+  it.each([
+    ['목욕은 안 되지만, 샤워는 됩니다', '목욕은 하셔도 됩니다. 샤워는 됩니다.'],
+    ['샤워는 안 되세요', '샤워는 하셔도 됩니다'],
+    ['목욕은 안 되십니다', '목욕은 하셔도 됩니다'],
+    ['술은 안 되지', '술은 마셔도 됩니다'],
+    ['술은 안 되잖아요', '술은 마셔도 됩니다'],
+    ['샤워 금지', '샤워가 안 된다는 것은 아닙니다'],
+  ])('MEDIUM 2·LOW 4: 메모 «%s» ↔ 정리 «%s»는 R3m 빨강이다', (memo, ko) => {
+    const result = check(memo, ko)
+    expect(rules(result)).toContain('R3m')
+    expect(result.status).toBe('red')
+  })
+
+  it.each([
+    '출혈이 생기면, 샤워 금지',
+    '통증이 심해지면, 운동 금지',
+    '속이 쓰리면, 복용 금지',
+    '피가 나오면, 샤워 금지',
+  ])('LOW 3: 같은 정상 문장 «%s»는 Y7 없이 통과한다', (text) => {
+    const result = check(text, text)
+    expect(result.reasons).toEqual([])
+    expect(result.status).toBe('pass')
+  })
+})

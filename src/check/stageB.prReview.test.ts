@@ -86,3 +86,38 @@ describe('checkStageB — 서술어가 분명한 앞 구절(2차 HIGH 2)', () =>
     expect(result.status).toBe('pass')
   })
 })
+
+describe('checkStageB — PR 2·3차 리뷰 «안 되»·«불가»·«거나»', () => {
+  it.each([
+    ['지혈이 안 되면 병원에 연락하세요', '지혈이 안 되면 병원에 연락하세요'],
+    ['이불 가볍게 덮으세요', '이불 가볍게 덮으세요'],
+    ['출혈이 생기면, 샤워 금지', '출혈이 생기면, 샤워하지 마세요'],
+    ['통증이 심해지면, 운동 금지', '통증이 심해지면, 운동하지 마세요'],
+  ])('«%s» ↔ 역번역 «%s»는 통과한다', (ko, back) => {
+    const result = check(ko, back)
+    expect(result.reasons).toEqual([])
+    expect(result.status).toBe('pass')
+  })
+
+  it.each([
+    ['샤워 금지', '샤워가 안 되는 것은 아닙니다'],
+    ['샤워 금지', '샤워가 안 된다는 것은 아닙니다'],
+    ['목욕은 안 되지만, 샤워는 됩니다', '목욕은 하셔도 됩니다. 샤워는 됩니다.'],
+    ['샤워는 안 되세요', '샤워는 하셔도 됩니다'],
+    ['목욕은 안 되십니다', '목욕은 하셔도 됩니다'],
+  ])('«%s» ↔ 역번역 «%s»는 R3b 빨강이다', (ko, back) => {
+    const result = check(ko, back)
+    expect(rules(result)).toContain('R3b')
+    expect(result.status).toBe('red')
+  })
+
+  it.each([
+    ['상처를 긁거나, 문지르지 마세요', '상처를 긁으셔도 됩니다. 문지르지 마세요.'],
+    ['술을 마시거나, 흡연 금지', '술은 마셔도 됩니다. 흡연은 하지 마세요.'],
+    ['사우나에 가거나, 탕 목욕 금지', '사우나에 가셔도 됩니다. 탕 목욕은 하지 마세요.'],
+  ])('«%s» ↔ 역번역 «%s»는 통과가 아니다(빨강 또는 Y7)', (ko, back) => {
+    const result = check(ko, back)
+    expect(result.status).not.toBe('pass')
+    if (result.status !== 'red') expect(rules(result)).toContain('Y7')
+  })
+})
