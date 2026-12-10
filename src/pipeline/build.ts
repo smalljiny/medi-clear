@@ -27,7 +27,7 @@ const NEEDS_TRANSLATION = { aiTranslated: true, translateState: 'forwardFailed' 
 export function buildState(input: BookletInput, organized: OrganizeResponse): CheckState {
   const sentences: Sentence[] = [
     ...organized.sentences.map(memoSentence),
-    ...input.meds.flatMap((med, medIndex) => medSentence(med, medIndex) ?? []),
+    ...input.meds.map(medSentence),
     // checkedCodes는 스키마가 중복을 막지 않으므로 처음 나온 코드만 쓴다(같은 c:<code> id가 둘 생기지 않게)
     ...[...new Set(input.checkedCodes)].flatMap((code) => checkedSentence(code) ?? []),
   ]
@@ -47,12 +47,14 @@ function memoSentence(organized: OrganizeSentence, index: number): Sentence {
   return { ...base, ko, kind: 'phrase', code: organized.code, ...NO_TRANSLATION }
 }
 
-// 약 표 행 문장. 자유 용법 약의 freeText가 비었으면 문장을 만들지 않는다(약 행 Y1이 막는다)
-function medSentence(med: Medication, medIndex: number): Sentence | undefined {
+// 약 표 행 문장. 자유 용법 약의 freeText가 비었으면 빈 ko의 free 문장을 둔다(recheck가 freeText를 비울 때와
+// 같은 표현). 문장이 있어야 나중에 freeText를 채웠을 때 recheck가 그 문장을 다시 만든다(spec §3.3).
+// 빈 ko는 번역 대상이 아니라 forwardFailed로 남고, 약 행 Y1과 단계 B Y5가 확인을 막는다
+function medSentence(med: Medication, medIndex: number): Sentence {
   const base = start(`d:${medIndex}`, 'myMeds', { type: 'prescription', medIndex })
   if (med.irregular) {
-    if (isBlank(med.freeText)) return undefined
-    return { ...base, ko: med.freeText, kind: 'free', ...NEEDS_TRANSLATION }
+    const ko = isBlank(med.freeText) ? '' : med.freeText
+    return { ...base, ko, kind: 'free', ...NEEDS_TRANSLATION }
   }
   // 채우기 실패도 문장은 만든다(검사 엔진 Y1·DATA가 판정한다)
   const filled = fillDose('ko', med)

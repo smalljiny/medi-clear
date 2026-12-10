@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CLEAN_IDS, loadClean, readJson } from '../../fixtures/examples/checkFixtures.ts'
+import { recheck } from '../check/index.ts'
 import { CheckStateSchema } from '../check/state.ts'
 import type { BookletInput, Medication } from '../domain/index.ts'
 import { fillDose, phraseText } from '../phrases/index.ts'
@@ -209,12 +210,36 @@ describe('buildState — 약 표 행', () => {
     ['없음', undefined],
     ['빈 문자열', ''],
     ['공백뿐', '  \n\t '],
-  ])('freeText가 %s인 자유 용법 약은 문장을 만들지 않는다', (_label, freeText) => {
+  ])(
+    'freeText가 %s인 자유 용법 약은 빈 ko의 free 문장을 만든다(recheck가 freeText를 비울 때와 같은 표현)',
+    (_label, freeText) => {
+      const { freeText: _f, ...rest } = irregularMed
+      const med: Medication = freeText === undefined ? rest : { ...rest, freeText }
+      const state = buildState(baseInput({ meds: [med, regularMed] }), EMPTY)
+      expect(state.sentences.map((s) => s.id)).toEqual(['d:0', 'd:1'])
+      expect(state.sentences[0]).toMatchObject({
+        id: 'd:0',
+        ko: '',
+        kind: 'free',
+        aiTranslated: true,
+        translateState: 'forwardFailed',
+      })
+    },
+  )
+
+  it('빈 freeText 약에 나중에 freeText를 채우면 recheck가 그 약의 문장을 다시 만든다(spec §3.3)', () => {
     const { freeText: _f, ...rest } = irregularMed
-    const med: Medication = freeText === undefined ? rest : { ...rest, freeText }
-    const state = buildState(baseInput({ meds: [med, regularMed] }), EMPTY)
-    // 빠진 약의 번호는 건너뛰고 다음 약은 자기 medIndex를 쓴다
-    expect(state.sentences.map((s) => s.id)).toEqual(['d:1'])
+    const state = buildState(baseInput({ meds: [rest] }), EMPTY)
+    const { state: next } = recheck(state, {
+      kind: 'med',
+      index: 0,
+      fields: { freeText: '아플 때 1알 드세요.' },
+    })
+    expect(next.sentences.find((s) => s.id === 'd:0')).toMatchObject({
+      ko: '아플 때 1알 드세요.',
+      kind: 'free',
+      translateState: 'forwardFailed',
+    })
   })
 })
 

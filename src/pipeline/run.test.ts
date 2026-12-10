@@ -225,6 +225,22 @@ describe('runPipeline — 번역 대상 거르기', () => {
     expect(sentence(state, 'm:0').translateState).toBe('forwardFailed')
   })
 
+  it('freeText가 빈 자유 용법 약 문장은 번역 요청에 없고 forwardFailed + Y5(translated)', async () => {
+    const base = inputOf('ex01')
+    const irregular = {
+      ...base.meds[0],
+      irregular: true,
+      freeText: '',
+    } as BookletInput['meds'][number]
+    const { api, translate } = mockApi(organizedOf(['짧은 문장']))
+    const state = await runOk({ ...base, meds: [irregular], checkedCodes: [] }, api)
+    const sentIds = translate.mock.calls.flatMap(([r]) => r.items.map((i) => i.id))
+    expect(sentIds).not.toContain('d:0')
+    const s = sentence(state, 'd:0')
+    expect(s).toMatchObject({ ko: '', kind: 'free', translateState: 'forwardFailed' })
+    expect(s.reasons).toContainEqual(expect.objectContaining({ rule: 'Y5', field: 'translated' }))
+  })
+
   it('번역 대상이 0개면 번역 호출 0회', async () => {
     const { api, translate } = mockApi(organizedOf(['']))
     const state = await runOk({ ...inputOf('ex01'), meds: [], checkedCodes: [] }, api)
