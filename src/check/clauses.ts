@@ -1,5 +1,6 @@
 // 구절 나누기·조사 제거 토큰·구절 짝짓기 (금지 표현·숫자 비교의 구절 단위)
 // 순수 함수만 둔다: AI·네트워크·시각을 쓰지 않고 입력을 바꾸지 않는다
+import { isProhibition } from './negation.ts'
 
 /**
  * 구절의 금지 여부 판정 함수.
@@ -56,26 +57,31 @@ export function splitClauses(sentence: string): string[] {
     .flatMap((part) => mergeBareNouns(part.split(SEPARATOR).flatMap(splitByWords)))
 }
 
-// 맨 명사구를 뒤 구절 앞에 붙인다. 마지막 구절이 맨 명사구면 붙일 곳이 없으므로 그대로 둔다
+// 맨 명사구를 뒤 구절 앞에 붙인다. 뒤 구절(이미 붙인 것 포함)에 금지 표지가 있을 때만 붙인다:
+// 허용을 함께 쓰는 나열(«샤워, 목욕 가능»)은 나눠도 맨 명사구가 허용으로 판정되므로 반전이 숨지 않는다.
+// 마지막 구절은 붙일 곳이 없으므로 그대로 둔다. 금지 판정은 번들 금지 표지 목록을 쓴다
 function mergeBareNouns(clauses: readonly string[]): string[] {
-  const result: string[] = []
-  let pending: string[] = []
-  clauses.forEach((clause, index) => {
-    const hasNext = index < clauses.length - 1
-    if (hasNext && isBareNounPhrase(clause)) {
-      pending = [...pending, clause]
-      return
+  // 뒤에서부터 본다. reversed[last]가 지금 구절 바로 뒤의 구절(이미 붙인 것 포함)이다
+  const reversed: string[] = []
+  for (const clause of [...clauses].reverse()) {
+    const next = reversed.at(-1)
+    if (next !== undefined && isBareNounPhrase(clause) && isProhibitedClause(next)) {
+      reversed[reversed.length - 1] = `${clause}, ${next}`
+    } else {
+      reversed.push(clause)
     }
-    result.push([...pending, clause].join(', '))
-    pending = []
-  })
-  return result
+  }
+  return reversed.reverse()
 }
 
-// 맨 명사구의 최대 어절 수
-const BARE_MAX_WORDS = 3
+function isProhibitedClause(clause: string): boolean {
+  return isProhibition(clause).kind === 'prohibited'
+}
+
 // 서술어·어미로 보는 어절 끝 글자(«드세요»·«됩니다»·«괜찮음»·«말기»·«할 것»·«하고» 등)
-const PREDICATE_ENDINGS = new Set([...'다요음함됨임것기고지면서라오게며니나데까죠자야해돼줘'])
+// «기»·«나»로 끝나는 어절(«달리기»·«사우나»)은 명사로 보되, 금지 표지 «말기»와 연결 어미 «거나»·«으나»는 서술어로 본다
+const PREDICATE_ENDINGS = new Set([...'다요음함됨임것고지면서라오게며니데까죠자야해돼줘'])
+const PREDICATE_WORD_ENDINGS = ['말기', '거나', '으나']
 // 그 자체가 서술어 구실을 하는 낱말(메모 약식 표기 «샤워 가능»·«약 복용»). 어절에 들어 있으면 맨 명사구가 아니다
 const PREDICATE_NOUNS = [
   '금지',
@@ -123,21 +129,23 @@ const PREDICATE_NOUNS = [
 const NEGATIVE_ADVERBS = new Set(['안', '못'])
 
 /**
- * 술어 없이 명사만 나열한 구절(맨 명사구)인가. 아래를 모두 만족할 때만 그렇다고 본다(보수적으로 좁게):
- * - 어절 1~3개, 모든 어절이 한글 음절로만 이루어짐(숫자·영문·기호 «X»·«×» 없음)
- * - 어느 어절도 서술어·어미 끝 글자(PREDICATE_ENDINGS)로 끝나지 않음
+ * 술어 없이 명사만 나열한 구절(맨 명사구)인가. 아래를 모두 만족할 때만 그렇다고 본다:
+ * - 어절 1개 이상, 모든 어절이 한글 음절로만 이루어짐(숫자·영문·기호 «X»·«×» 없음)
+ * - 어느 어절도 서술어·어미 끝 글자(PREDICATE_ENDINGS)나 «말기»·«거나»·«으나»로 끝나지 않음(«달리기»·«사우나»는 허용)
  * - 어느 어절에도 서술성 낱말(PREDICATE_NOUNS)이 없고, 부정 부사(«안»·«못») 어절이 없음
- * 예: «음주»·«짠 음식»·«흡연은». 아님: «샤워 가능»·«1회 2정»·«샤워하지 말고»·«샤워 괜찮음»
+ * 어절 수는 제한하지 않는다(뒤 구절이 금지일 때만 붙이므로, mergeBareNouns).
+ * 예: «음주»·«짠 음식»·«흡연은»·«달리기». 아님: «샤워 가능»·«1회 2정»·«샤워하지 말고»·«샤워 괜찮음»
  */
 export function isBareNounPhrase(clause: string): boolean {
   const words = clause.split(/\s+/).filter((word) => word.length > 0)
-  if (words.length === 0 || words.length > BARE_MAX_WORDS) return false
+  if (words.length === 0) return false
   return words.every(isBareNounWord)
 }
 
 function isBareNounWord(word: string): boolean {
   if (!/^[가-힣]+$/.test(word) || NEGATIVE_ADVERBS.has(word)) return false
   if (PREDICATE_ENDINGS.has(word.slice(-1))) return false
+  if (PREDICATE_WORD_ENDINGS.some((ending) => word.endsWith(ending))) return false
   return !PREDICATE_NOUNS.some((noun) => word.includes(noun))
 }
 

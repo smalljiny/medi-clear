@@ -206,11 +206,68 @@ describe('isProhibition — 빠져 있던 금지 표지(리뷰 HIGH 1)', () => {
   })
 })
 
+describe('isProhibition — 재리뷰 지적(낱말 경계·좁힌 표지)', () => {
+  // 낱말 예외(«지금»·«조금»·«방금»·«소금»)가 어절 경계를 넘어 표지를 지우지 않는다
+  it.each([
+    '목욕은 2주까지 금지',
+    '실밥 제거 전까지 금지',
+    '완치될 때까지 금물',
+    '욕조 금지',
+    '찜질방 금지',
+    '사우나, 찜질방 금지',
+    '지금부터 샤워 금지',
+    '소금 섭취 금지',
+    // 낱말 표지 «금주»·«금연»·«금식»
+    '금주, 금연',
+    '자정부터 금식',
+    '오늘부터 금연하세요',
+    '수술 전 금식입니다',
+    // «않도록 하»·«않게 하»
+    '샤워하지 않도록 하세요',
+    '상처가 젖지 않게 해 주세요',
+    // «지 마» 뒤에 어미가 오는 경우
+    '드시지 마시고 쉬세요',
+    '술 먹지 마.',
+    '먹지 마라',
+  ])('«%s»는 금지다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('prohibited')
+  })
+
+  it.each([
+    // 목적절의 «않도록»·«않게»는 금지 지시가 아니다
+    '탈수되지 않도록 물을 많이 드세요',
+    '덧나지 않게 상처를 소독하세요',
+    '하루도 빠지지 않게 매일 드세요',
+    '늦지 않게 오세요',
+    // «지마다»는 «지 마»가 아니다
+    '가지마다 약을 바르세요',
+    // 낱말 표지는 어절 중간에서 맞지 않는다(«지금 주사»·«지금 연락»)
+    '지금 주사를 맞으세요',
+    '지금 연락하세요',
+    '방금 식사를 했으면 30분 뒤에 드세요',
+  ])('«%s»는 금지가 아니다', (clause) => {
+    expect(isProhibition(clause).kind).toBe('allowed')
+  })
+})
+
 describe('createProhibitionJudge', () => {
   it('주입한 정상 데이터로 판정한다', () => {
     const judge = createProhibitionJudge({ markers: ['안돼'], exceptions: [] })
     expect(judge('수영 안돼').kind).toBe('prohibited')
     expect(judge('수영 금지').kind).toBe('allowed')
+  })
+
+  it('낱말 표지·낱말 예외는 어절 앞에서만 맞춘다', () => {
+    const judge = createProhibitionJudge({
+      markers: ['금지'],
+      exceptions: [],
+      wordMarkers: ['금주'],
+      wordExceptions: ['조금'],
+    })
+    expect(judge('금주')).toEqual({ kind: 'prohibited', marker: '금주' })
+    expect(judge('지금 주사').kind).toBe('allowed')
+    expect(judge('조금 걸으세요').kind).toBe('allowed')
+    expect(judge('욕조 금지').kind).toBe('prohibited')
   })
 
   it.each([
@@ -224,6 +281,8 @@ describe('createProhibitionJudge', () => {
     ['빈 예외', { markers: ['금지'], exceptions: [''] }],
     ['공백뿐인 표지', { markers: [' '], exceptions: [] }],
     ['공백뿐인 예외', { markers: ['금지'], exceptions: ['\t '] }],
+    ['공백이 든 낱말 표지', { markers: ['금지'], exceptions: [], wordMarkers: ['금 주'] }],
+    ['문자열이 아닌 낱말 예외', { markers: ['금지'], exceptions: [], wordExceptions: [1] }],
   ])('형식이 틀린 데이터(%s)는 예외 없이 판정 불가를 돌려준다', (_label, data) => {
     const judge = createProhibitionJudge(data)
     const result = judge('샤워 금지')
