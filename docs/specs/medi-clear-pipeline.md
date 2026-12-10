@@ -55,8 +55,8 @@ AI는 메모 정리(쉬운 한국어, 항목 나누기, 근거 줄, 교육 코�
 |------|------|------|
 | 요청 `{ direction, lang, items }` | `direction: "forward" \| "back"`, `lang: "en" \| "zh" \| "vi" \| "th"`, `items: { id, text }[]` | `items` 1~60개, `id` 중복 불가 |
 | `id` | 공백 없는 출력 가능 ASCII | 1~64자 |
-| `text` (forward) | 한국어 원문 | 코드 포인트 1~300자 |
-| `text` (back) | 번역문 | 코드 포인트 1~1,200자 |
+| `text` (forward) | 한국어 원문 | 코드 포인트 1~300자, 공백뿐이면 400 |
+| `text` (back) | 번역문 | 코드 포인트 1~1,200자, 공백뿐이면 400 |
 | 요청 본문 바이트 | | 301,000바이트(`60 × (1,200 × 4 + 200) + 1,000`) 초과 시 413 |
 | 응답 `{ items, failedIds }` | `items: { id, text }[]`(요청 순서), `failedIds: string[]` | 응답 `text`에는 길이 상한이 없다 |
 | 출력 토큰 상한 | forward 48,000(`60 × (300 × 2 + 40) + 9,600`), back 84,000(`60 × (1,200 × 1 + 40) + 9,600`) | |
@@ -112,7 +112,7 @@ interface PipelineApi {
 
 - `fetch`로 OpenAI Responses API(`POST /v1/responses`)를 부른다. 요청에 `store: false`, `max_output_tokens`(경로별 상한), `text.format = { type: "json_schema", name, strict: true, schema }`를 넣는다.
 - 응답의 `output_text`를 `JSON.parse`한 뒤 변환 전 Zod 스키마 전체로 다시 검증한다.
-- 거절(`refusal`), 중단(`status: "incomplete"`, 출력 상한 초과 포함), 출력 텍스트 없음, JSON 문법 오류, 검증 실패는 형식 오류다. 형식 오류면 같은 요청을 1번 다시 보내고, 또 오류면 `{ ok: false }`를 돌려준다. 라우트는 이를 502와 일반 문구로 바꾼다.
+- 거절(`refusal`, content 어느 위치든), 완료가 아닌 상태(`status`가 `completed`가 아님: `incomplete`(출력 상한 초과 포함)·`failed` 등), 출력 텍스트 없음, JSON 문법 오류, 검증 실패는 형식 오류다. 형식 오류면 같은 요청을 1번 다시 보내고, 또 오류면 `{ ok: false }`를 돌려준다. 라우트는 이를 502와 일반 문구로 바꾼다.
 - OpenAI 오류(2xx 아님), 연결 실패, 본문 읽기 중 끊김은 업스트림 실패이며 다시 요청하지 않고 바로 `{ ok: false }`(502)다.
 - 시간 제한을 두지 않는다. 함수 수명은 `maxDuration: 60`이 묶는다.
 - 요청 본문·모델 응답·키를 로그에 남기지 않는다.
