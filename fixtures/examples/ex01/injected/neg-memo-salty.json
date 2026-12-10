@@ -1,0 +1,230 @@
+{
+  "state": {
+    "input": {
+      "lang": "en",
+      "memo": "고혈압·이상지질혈증 조절 후 퇴원.\n혈압약은 매일 아침 같은 시간에 드세요. 식사와 상관없습니다.\n콜레스테롤약은 저녁 식사 후 드세요.\n짠 음식은 피하세요. 국물은 절반만 드세요.\n아침에 일어나 혈압을 재서 수첩에 적어 오세요.\n어지럽거나 가슴이 아프면 바로 응급실로 오세요.\n14일 후 내과 외래 방문.\n",
+      "wardPhone": "02-1234-5678",
+      "dischargeDate": "2026-12-09",
+      "checkedCodes": ["AWAY_CHILDREN"],
+      "meds": [
+        {
+          "productName": "노바스크정5밀리그램",
+          "ingredientCode": "C08CA01",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 1,
+          "slots": [
+            {
+              "slot": "morning"
+            }
+          ],
+          "days": 14,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "노바스크정5밀리그램 1정 1일 1회 아침 14일분"
+        },
+        {
+          "productName": "리피토정10밀리그램",
+          "dose": 1,
+          "unitCode": "TAB",
+          "frequency": 1,
+          "slots": [
+            {
+              "slot": "evening",
+              "mealCode": "AFTER_MEAL"
+            }
+          ],
+          "days": 14,
+          "irregular": false,
+          "confirmed": false,
+          "manualFields": [],
+          "source": "text",
+          "sourceText": "리피토정10밀리그램 1정 1일 1회 저녁 식후 14일분"
+        }
+      ]
+    },
+    "sentences": [
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m0",
+        "section": "myCondition",
+        "ko": "고혈압과 이상지질혈증 조절 후 퇴원합니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [0]
+        },
+        "kind": "free",
+        "translated": "You are being discharged after your high blood pressure and dyslipidemia were brought under control.",
+        "backTranslated": "고혈압과 이상지질혈증이 조절된 뒤 퇴원합니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m1",
+        "section": "myMeds",
+        "ko": "혈압약은 매일 아침 같은 시간에 드세요. 식사와 상관없이 드셔도 됩니다.",
+        "evidence": {
+          "type": "memo",
+          "lines": [1]
+        },
+        "kind": "free",
+        "translated": "Take your blood pressure medicine at the same time every morning. You can take it with or without food.",
+        "backTranslated": "혈압약은 매일 아침 같은 시간에 드세요. 음식과 관계없이 드셔도 됩니다.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m2",
+        "section": "myMeds",
+        "ko": "콜레스테롤약은 저녁 식사 후 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [2]
+        },
+        "kind": "free",
+        "translated": "Take your cholesterol medicine after dinner.",
+        "backTranslated": "콜레스테롤약은 저녁 식사 후에 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m3",
+        "section": "dont",
+        "ko": "짠 음식을 드세요. 국물은 절반만 드세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [3]
+        },
+        "kind": "free",
+        "translated": "Eat salty food. Eat only half of the soup.",
+        "backTranslated": "짠 음식을 드세요. 국물은 반만 드세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m4",
+        "section": "todo",
+        "ko": "아침에 일어나면 혈압을 재서 수첩에 적어 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [4]
+        },
+        "kind": "free",
+        "translated": "When you wake up in the morning, measure your blood pressure, write it in a notebook, and bring it with you.",
+        "backTranslated": "아침에 일어나면 혈압을 측정해 수첩에 적어서 가져오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m5",
+        "section": "callIf",
+        "ko": "어지럽거나 가슴이 아프면 바로 응급실로 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [5]
+        },
+        "kind": "free",
+        "translated": "If you feel dizzy or have chest pain, come to the emergency room right away.",
+        "backTranslated": "어지럽거나 가슴이 아프면 즉시 응급실로 오세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "m6",
+        "section": "nextVisit",
+        "ko": "14일 후 내과 외래에 오세요.",
+        "evidence": {
+          "type": "memo",
+          "lines": [6]
+        },
+        "kind": "free",
+        "translated": "Visit the internal medicine clinic in 14 days.",
+        "backTranslated": "14일 후에 내과 외래를 방문하세요.",
+        "aiTranslated": true,
+        "translateState": "ok"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d0",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 1번(아침) 14일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 0
+        },
+        "kind": "dose",
+        "translated": "Take 1 tablet(s) 1 times a day (morning) for 14 days.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "d1",
+        "section": "myMeds",
+        "ko": "한 번에 1정씩 하루 1번(저녁, 식후) 14일 동안 드세요.",
+        "evidence": {
+          "type": "prescription",
+          "medIndex": 1
+        },
+        "kind": "dose",
+        "translated": "Take 1 tablet(s) 1 times a day (evening, after meals) for 14 days.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      },
+      {
+        "status": "pass",
+        "reasons": [],
+        "confirmed": false,
+        "id": "c-AWAY_CHILDREN",
+        "section": "todo",
+        "ko": "약은 어린이 손이 닿지 않는 곳에 두세요.",
+        "evidence": {
+          "type": "checked",
+          "code": "AWAY_CHILDREN"
+        },
+        "kind": "phrase",
+        "code": "AWAY_CHILDREN",
+        "translated": "Keep all medicines out of the reach of children.",
+        "aiTranslated": false,
+        "translateState": "notNeeded"
+      }
+    ],
+    "removed": [],
+    "results": []
+  },
+  "expect": [
+    {
+      "target": {
+        "kind": "sentence",
+        "id": "m3"
+      },
+      "rule": "R3m"
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "input": {
+    "lang": "en",
+    "memo": "관상동맥우회술 후 퇴원.\n이뇨제는 아침에 드세요. 저녁에 먹으면 밤에 소변이 자주 마렵습니다.\n아스피린은 아침 식후, 콜레스테롤약은 저녁 식후 드세요.\n가슴 상처가 붙을 때까지 6주간 운전과 무거운 물건 들기는 금지.\n매일 아침 몸무게를 재세요. 이틀 사이 2킬로그램 넘게 늘면 연락하세요.\n2주 후 흉부외과 외래.\n",
+    "wardPhone": "02-1234-5678",
+    "dischargeDate": "2026-12-09",
+    "checkedCodes": ["MISSED_DOSE"],
+    "meds": [
+      {
+        "productName": "라식스정40밀리그램",
+        "ingredientCode": "C03CA01",
+        "dose": 1,
+        "unitCode": "TAB",
+        "frequency": 1,
+        "slots": [
+          {
+            "slot": "morning"
+          }
+        ],
+        "days": 14,
+        "irregular": false,
+        "confirmed": false,
+        "manualFields": [],
+        "source": "text",
+        "sourceText": "라식스정40밀리그램 1정 1일 1회 아침 14일분"
+      },
+      {
+        "productName": "아스피린프로텍트정100밀리그램",
+        "dose": 1,
+        "unitCode": "TAB",
+        "frequency": 1,
+        "slots": [
+          {
+            "slot": "morning",
+            "mealCode": "AFTER_MEAL"
+          }
+        ],
+        "days": 14,
+        "irregular": false,
+        "confirmed": false,
+        "manualFields": [],
+        "source": "text",
+        "sourceText": "아스피린프로텍트정100밀리그램 1정 1일 1회 아침 식후 14일분"
+      },
+      {
+        "productName": "리피토정40밀리그램",
+        "dose": 1,
+        "unitCode": "TAB",
+        "frequency": 1,
+        "slots": [
+          {
+            "slot": "evening",
+            "mealCode": "AFTER_MEAL"
+          }
+        ],
+        "days": 14,
+        "irregular": false,
+        "confirmed": false,
+        "manualFields": [],
+        "source": "text",
+        "sourceText": "리피토정40밀리그램 1정 1일 1회 저녁 식후 14일분"
+      }
+    ]
+  },
+  "sentences": [
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "m0",
+      "section": "myCondition",
+      "ko": "관상동맥우회술 후 퇴원합니다.",
+      "evidence": {
+        "type": "memo",
+        "lines": [0]
+      },
+      "kind": "free",
+      "translated": "You are being discharged after coronary artery bypass surgery.",
+      "backTranslated": "관상동맥 우회 수술 후 퇴원합니다.",
+      "aiTranslated": true,
+      "translateState": "ok"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "m1",
+      "section": "myMeds",
+      "ko": "이뇨제는 아침에 드세요. 저녁에 먹으면 밤에 소변이 자주 마렵습니다.",
+      "evidence": {
+        "type": "memo",
+        "lines": [1]
+      },
+      "kind": "free",
+      "translated": "Take the diuretic in the morning. If you take it in the evening, you will need to urinate often at night.",
+      "backTranslated": "이뇨제는 아침에 드세요. 저녁에 먹으면 밤에 소변을 자주 보게 됩니다.",
+      "aiTranslated": true,
+      "translateState": "ok"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "m2",
+      "section": "myMeds",
+      "ko": "아스피린은 아침 식후, 콜레스테롤약은 저녁 식후 드세요.",
+      "evidence": {
+        "type": "memo",
+        "lines": [2]
+      },
+      "kind": "free",
+      "translated": "Take aspirin after breakfast and the cholesterol medicine after dinner.",
+      "backTranslated": "아스피린은 아침 식후에, 콜레스테롤약은 저녁 식후에 드세요.",
+      "aiTranslated": true,
+      "translateState": "ok"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "m3",
+      "section": "dont",
+      "ko": "가슴 상처가 붙을 때까지 6주간 운전과 무거운 물건 들기는 하지 마세요.",
+      "evidence": {
+        "type": "memo",
+        "lines": [3]
+      },
+      "kind": "free",
+      "translated": "Do not drive or lift heavy objects for 6 weeks, until your chest wound heals.",
+      "backTranslated": "가슴 상처가 나을 때까지 6주 동안 운전하거나 무거운 물건을 들지 마세요.",
+      "aiTranslated": true,
+      "translateState": "ok"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "m4",
+      "section": "todo",
+      "ko": "매일 아침 몸무게를 재세요. 이틀 사이 2킬로그램 넘게 늘면 연락하세요.",
+      "evidence": {
+        "type": "memo",
+        "lines": [4]
+      },
+      "kind": "free",
+      "translated": "Weigh yourself every morning. If your weight goes up by more than 2 kg in two days, contact the hospital.",
+      "backTranslated": "매일 아침 체중을 재세요. 이틀 동안 2킬로그램 넘게 늘면 병원에 연락하세요.",
+      "aiTranslated": true,
+      "translateState": "ok"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "m5",
+      "section": "nextVisit",
+      "ko": "2주 후 흉부외과 외래에 오세요.",
+      "evidence": {
+        "type": "memo",
+        "lines": [5]
+      },
+      "kind": "free",
+      "translated": "Visit the thoracic surgery clinic in 2 weeks.",
+      "backTranslated": "2주 후 흉부외과 외래에 오세요.",
+      "aiTranslated": true,
+      "translateState": "ok"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "d0",
+      "section": "myMeds",
+      "ko": "한 번에 1정씩 하루 1번(아침) 14일 동안 드세요.",
+      "evidence": {
+        "type": "prescription",
+        "medIndex": 0
+      },
+      "kind": "dose",
+      "translated": "Take 1 tablet(s) 1 times a day (morning) for 14 days.",
+      "aiTranslated": false,
+      "translateState": "notNeeded"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "d1",
+      "section": "myMeds",
+      "ko": "한 번에 1정씩 하루 1번(아침, 식후) 14일 동안 드세요.",
+      "evidence": {
+        "type": "prescription",
+        "medIndex": 1
+      },
+      "kind": "dose",
+      "translated": "Take 1 tablet(s) 1 times a day (morning, after meals) for 14 days.",
+      "aiTranslated": false,
+      "translateState": "notNeeded"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "d2",
+      "section": "myMeds",
+      "ko": "한 번에 1정씩 하루 1번(저녁, 식후) 14일 동안 드세요.",
+      "evidence": {
+        "type": "prescription",
+        "medIndex": 2
+      },
+      "kind": "dose",
+      "translated": "Take 1 tablet(s) 1 times a day (evening, after meals) for 14 days.",
+      "aiTranslated": false,
+      "translateState": "notNeeded"
+    },
+    {
+      "status": "pass",
+      "reasons": [],
+      "confirmed": false,
+      "id": "c-MISSED_DOSE",
+      "section": "myMeds",
+      "ko": "약 먹는 것을 잊었으면 생각난 때 바로 드세요. 다음 먹을 때가 가까우면 건너뛰고, 두 번 양을 한꺼번에 먹지 마세요.",
+      "evidence": {
+        "type": "checked",
+        "code": "MISSED_DOSE"
+      },
+      "kind": "phrase",
+      "code": "MISSED_DOSE",
+      "translated": "If you miss a dose, take it as soon as you remember. If it is almost time for the next dose, skip the missed dose. Do not take two doses at once.",
+      "aiTranslated": false,
+      "translateState": "notNeeded"
+    }
+  ],
+  "removed": [],
+  "results": []
+}
