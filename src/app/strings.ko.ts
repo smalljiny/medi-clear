@@ -167,6 +167,35 @@ export const strings = {
     sentenceCount: (done: number, total: number) => `${done}/${total} 문장`,
     retry: '다시 시도',
   },
+  memoPanel: {
+    title: '교육 메모',
+    line: (n: number) => `메모 ${n}줄`,
+    addLine: '줄 추가',
+    save: '메모 저장',
+    reset: '메모 되돌리기',
+  },
+  medConfirm: {
+    caption: '약 표 확인',
+    status: '상태',
+    sourceTitle: '처방 원문',
+    sourceEmpty: '처방 원문이 없습니다',
+    empty: '처방 약이 없습니다',
+    edit: '고치기',
+    save: '저장',
+    cancel: '취소',
+    unit: '단위',
+    meal: (slot: string) => `${slot} 식사`,
+    freeText: '용법 문장',
+    none: '선택 안 함',
+    invalidNumber: (field: string) => `${field}은(는) 0보다 큰 수로 넣어 주세요`,
+    invalidInteger: (field: string) => `${field}은(는) 1 이상 정수로 넣어 주세요`,
+    productEmpty: '약 이름을 넣어 주세요',
+  },
+  removedList: {
+    toggle: (n: number) => `뺀 문장 ${n}개`,
+    empty: '뺀 문장이 없습니다',
+    restore: '되돌리기',
+  },
 } as const
 
 // 오류 종류별 문구. Record라 ApiErrorKind에 종류가 늘면 타입 검사가 빠진 문구를 잡는다

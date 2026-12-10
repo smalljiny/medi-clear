@@ -9,6 +9,10 @@ import {
   dataErrorLines,
   evidenceLabel,
   lockMessages,
+  medErrorMessages,
+  medRetranslateIds,
+  medRows,
+  medSentences,
   memoEvidenceLines,
   sentenceRows,
   summarize,
@@ -441,5 +445,71 @@ describe('translateFailed', () => {
     ['notNeeded', false],
   ] as const)('%s → %s', (translateState, expected) => {
     expect(translateFailed(sentence('s1', { translateState }))).toBe(expected)
+  })
+})
+
+describe('medRows', () => {
+  it('약 표 행을 처방 순서로, 상태는 그 행 결과 기준으로 돌려준다', () => {
+    const red = {
+      ...medResult(1, 'red'),
+      reasons: [...medResult(1, 'red').reasons, ...medResult(1, 'red').reasons],
+    }
+    const state = stateWith({ results: [red] }, { meds: [med(), med({ productName: '소화제' })] })
+
+    const rows = medRows(state)
+
+    expect(rows.map((row) => [row.index, row.med.productName, row.status])).toEqual([
+      [0, '타이레놀', 'pass'],
+      [1, '소화제', 'red'],
+    ])
+    // 같은 사유는 한 번만 담는다
+    expect(rows[1]?.reasons).toEqual([{ rule: 'R3m', message: '용량 다름' }])
+  })
+
+  it('약이 없으면 빈 목록이다', () => {
+    expect(medRows(unlockedCheckState())).toEqual([])
+  })
+})
+
+describe('medRetranslateIds', () => {
+  it('그 행 근거의 free·forwardFailed 문장 id만 고른다(P-6)', () => {
+    const rx = (medIndex: number) => ({ type: 'prescription' as const, medIndex })
+    const state = stateWith({
+      sentences: [
+        sentence('hit', { evidence: rx(0), translateState: 'forwardFailed' }),
+        sentence('ok', { evidence: rx(0), translateState: 'ok' }),
+        sentence('other', { evidence: rx(1), translateState: 'forwardFailed' }),
+        sentence('dose', {
+          evidence: rx(0),
+          kind: 'dose',
+          translateState: 'forwardFailed',
+        }),
+        sentence('memo', { translateState: 'forwardFailed' }),
+      ],
+    })
+
+    expect(medRetranslateIds(state, 0)).toEqual(['hit'])
+  })
+})
+
+describe('medSentences·medErrorMessages', () => {
+  const rx = (medIndex: number) => ({ type: 'prescription' as const, medIndex })
+  const state = stateWith({
+    sentences: [
+      sentence('a', { evidence: rx(0) }),
+      sentence('b', { evidence: rx(0) }),
+      sentence('c', { evidence: rx(1) }),
+      sentence('m'),
+    ],
+  })
+
+  it('그 행을 근거로 쓰는 문장만 고른다', () => {
+    expect(medSentences(state, 0).map((s) => s.id)).toEqual(['a', 'b'])
+  })
+
+  it('그 행 근거 문장의 오류 문구를 같은 문구 한 번씩 돌려준다', () => {
+    const errors = { a: 'timeout', b: 'timeout', c: 'network', m: 'network' } as const
+    expect(medErrorMessages(state, 0, errors)).toEqual(['60초 안에 응답이 없었습니다'])
+    expect(medErrorMessages(state, 2, errors)).toEqual([])
   })
 })

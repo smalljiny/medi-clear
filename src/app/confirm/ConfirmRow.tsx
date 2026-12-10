@@ -39,7 +39,8 @@ function backText(sentence: Sentence): string {
   return sentence.backTranslated ?? text.noBack
 }
 
-function hasReasons(row: SentenceRow): boolean {
+/** 이유 목록을 보일 줄인가(빨강·노랑이고 이유가 있음). 약 표 행도 같은 기준을 쓴다 */
+export function hasReasons(row: Pick<SentenceRow, 'status' | 'reasons'>): boolean {
   return (row.status === 'red' || row.status === 'yellow') && row.reasons.length > 0
 }
 
