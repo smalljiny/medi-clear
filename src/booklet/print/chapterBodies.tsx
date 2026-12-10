@@ -155,9 +155,10 @@ function Help({ chapter }: { readonly chapter: HelpChapter }) {
     <ul className="booklet-help">
       {chapter.lines.map((line) => (
         <li key={line.id} className="booklet-help-line">
-          <span className="booklet-help-name">{line.name}</span>
-          <span className="booklet-help-tel">{line.tel}</span>
-          <span className="booklet-help-hours">{line.hours}</span>
+          {/* 이름 문구에 번호가 이미 들어 있어 한 줄로 이으면 숫자가 붙어 읽힌다 → 칸마다 블록으로 나눈다 */}
+          <div className="booklet-help-name">{line.name}</div>
+          <div className="booklet-help-tel">{line.tel}</div>
+          <div className="booklet-help-hours">{line.hours}</div>
         </li>
       ))}
     </ul>

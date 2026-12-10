@@ -227,6 +227,21 @@ describe('BookletPrint: 바닥글', () => {
   })
 })
 
+describe('BookletPrint: 도움 전화', () => {
+  // 이름 문구에 번호가 이미 들어 있어(예: "Cấp cứu 119") 한 줄로 이어 쓰면 "Cấp cứu 11911924 giờ"처럼 숫자가 붙는다
+  it('줄마다 이름·전화·운영 시간이 각자 블록 요소로 나뉜다', () => {
+    const help = chapterOf(EX01, 'help')
+    const { container } = render(<BookletPrint view={EX01} />)
+    const items = sectionOf(container, 'help').querySelectorAll('li')
+    expect(items).toHaveLength(help.lines.length)
+    help.lines.forEach((line, index) => {
+      const parts = Array.from(items[index]?.children ?? [])
+      expect(parts.map((part) => part.tagName)).toEqual(['DIV', 'DIV', 'DIV'])
+      expect(parts.map((part) => part.textContent)).toEqual([line.name, line.tel, line.hours])
+    })
+  })
+})
+
 describe('BookletPrint: 기록표', () => {
   it.each(CLEAN_IDS)('%s: 머리글은 thead 안에 있고 줄 수가 뷰와 같다', (id) => {
     const view = exampleView(id)

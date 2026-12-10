@@ -50,6 +50,16 @@
   break-inside: avoid;
 }
 
+.booklet-help-line {
+  margin-bottom: 4mm;
+  font-size: 13pt;
+}
+
+.booklet-help-tel {
+  font-size: 16pt;
+  font-weight: 700;
+}
+
 .booklet-sentence {
   display: flex;
   align-items: flex-start;
