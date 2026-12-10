@@ -46,13 +46,17 @@ function answerFrom(texts: (direction: string) => Map<string, string>): Responde
   }
 }
 
+/** 가짜 번역문: 한글을 같은 길이의 h로 바꿔 감싼다(한글이 든 번역문은 실패로 본다, FR-07) */
+const en = (ko: string): string =>
+  `EN(${ko.replace(/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/g, 'h')})`
+
 /** 원문을 감싸 돌려주는 응답(forward: EN(..), back: KO(..)) */
 const echo = (request: TranslateRequest): TranslateResult => ({
   ok: true,
   data: {
     items: request.items.map((item) => ({
       id: item.id,
-      text: request.direction === 'forward' ? `EN(${item.text})` : `KO(${item.text})`,
+      text: request.direction === 'forward' ? en(item.text) : `KO(${item.text})`,
     })),
     failedIds: [],
   },
@@ -237,7 +241,7 @@ describe('runPipeline — 번역 대상 거르기', () => {
             data: {
               items: request.items.map((item) => ({
                 id: item.id,
-                text: item.id === 'm:0' ? huge : `EN(${item.text})`,
+                text: item.id === 'm:0' ? huge : en(item.text),
               })),
               failedIds: [],
             },
@@ -261,6 +265,33 @@ describe('runPipeline — 번역 대상 거르기', () => {
     expect(requestsOf(translate, 'back')).toEqual([])
     expect(sentence(state, 'm:0').translateState).toBe('forwardFailed')
     expect(sentence(state, 'm:0').translated).toBeUndefined()
+  })
+
+  it.each([
+    ['한국어 원문을 그대로', (ko: string) => ko],
+    ['한글이 섞인 번역문', (ko: string) => `Take 1 tablet ${ko}`],
+  ])('forward가 %s 돌려주면 back에 보내지 않고 forwardFailed(FR-07)', async (_label, reply) => {
+    const ko = '하루 두 번 식후에 드세요.'
+    const { api, translate } = mockApi(organizedOf([ko, '짧은 문장']), (request) =>
+      request.direction === 'forward'
+        ? {
+            ok: true,
+            data: {
+              items: request.items.map((item) => ({
+                id: item.id,
+                text: item.id === 'm:0' ? reply(item.text) : en(item.id),
+              })),
+              failedIds: [],
+            },
+          }
+        : echo(request),
+    )
+    const state = await runOk({ ...inputOf('ex01'), meds: [], checkedCodes: [] }, api)
+    const backTexts = requestsOf(translate, 'back').flatMap((r) => r.items.map((i) => i.text))
+    expect(backTexts.some((text) => /[가-힣]/.test(text))).toBe(false)
+    expect(sentence(state, 'm:0').translateState).toBe('forwardFailed')
+    expect(sentence(state, 'm:0').translated).toBeUndefined()
+    expect(sentence(state, 'm:1').translateState).toBe('ok')
   })
 })
 
@@ -299,7 +330,7 @@ describe('runPipeline — 묶음 실패', () => {
     }
     const failedBack = sentence(state, 'm:12')
     expect(failedBack.translateState).toBe('backFailed')
-    expect(failedBack.translated).toBe(`EN(${kos[12]})`)
+    expect(failedBack.translated).toBe(en(kos[12] ?? ''))
     expect(failedBack.backTranslated).toBeUndefined()
     expect(failedBack.reasons).toContainEqual(
       expect.objectContaining({ rule: 'Y5', field: 'backTranslated' }),
@@ -307,8 +338,8 @@ describe('runPipeline — 묶음 실패', () => {
     for (const i of [10, 11, 13, 14]) {
       const s = sentence(state, `m:${i}`)
       expect(s.translateState).toBe('ok')
-      expect(s.translated).toBe(`EN(${kos[i]})`)
-      expect(s.backTranslated).toBe(`KO(EN(${kos[i]}))`)
+      expect(s.translated).toBe(en(kos[i] ?? ''))
+      expect(s.backTranslated).toBe(`KO(${en(kos[i] ?? '')})`)
     }
   })
 

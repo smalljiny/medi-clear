@@ -7,7 +7,14 @@ import type { ApiErrorKind } from './aiClient.ts'
 import { defaultPipelineApi, type PipelineApi } from './api.ts'
 import { type TranslateOutcome, translateBatches } from './translateBatch.ts'
 import type { TranslateDirection } from './translateContract.ts'
-import { isBackText, isForwardText, needsTranslation, translatedText } from './translateRules.ts'
+import {
+  containsHangul,
+  forwardText,
+  isBackText,
+  isForwardText,
+  needsTranslation,
+  translatedText,
+} from './translateRules.ts'
 
 export type RetrySentenceOptions = {
   api?: PipelineApi
@@ -69,7 +76,7 @@ async function retryForward(
   const forwardFailed: Sentence = { ...base, translateState: 'forwardFailed' }
   if (!isForwardText(base.ko)) return { sentence: forwardFailed }
   const outcome = await translateOne(base.id, base.ko, 'forward', lang, api)
-  const translated = translatedText(outcome)
+  const translated = forwardText(outcome)
   if (translated === undefined) return { sentence: forwardFailed, error: errorOf(outcome) }
   return retryBack(base, translated, lang, api)
 }
@@ -77,7 +84,12 @@ async function retryForward(
 /** backFailed이고 쓸 수 있는 번역문이 있으면 back만, 그 밖은 forward → back */
 function retranslate(sentence: Sentence, lang: Lang, api: PipelineApi): Promise<Retranslated> {
   const { translated, backTranslated: _back, ...base } = sentence
-  if (sentence.translateState === 'backFailed' && !isBlank(translated)) {
+  // 한글이 든 옛 번역문은 back에 보내지 않고 forward부터 다시 한다(FR-07)
+  if (
+    sentence.translateState === 'backFailed' &&
+    !isBlank(translated) &&
+    !containsHangul(translated)
+  ) {
     return retryBack(base, translated, lang, api)
   }
   return retryForward(base, lang, api)

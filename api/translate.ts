@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { Lang } from '../src/domain/common.ts'
 import {
+  containsHangul,
   TRANSLATE_BACK_TEXT_MAX_LENGTH,
   TRANSLATE_MAX_ITEMS,
   TRANSLATE_TEXT_MAX_LENGTH,
@@ -131,13 +132,24 @@ type ModelOutput = z.infer<typeof ModelOutputSchema>
  * 모델 출력의 id별 첫 번째 번역문(앞뒤 공백 제거). 공백뿐인 번역문은 받지 못한 것으로 보고 먼저 버리므로,
  * 같은 id가 여러 번 나오면 "공백이 아닌 첫 항목"이 남는다
  */
-function firstTextById(output: ModelOutput): ReadonlyMap<string, string> {
+function firstTextById(
+  output: ModelOutput,
+  direction: TranslateDirection,
+): ReadonlyMap<string, string> {
   const texts = new Map<string, string>()
   for (const item of output.items) {
     const text = item.text.trim()
-    if (text !== '' && !texts.has(item.id)) texts.set(item.id, text)
+    if (text !== '' && !texts.has(item.id) && isUsable(text, direction)) texts.set(item.id, text)
   }
   return texts
+}
+
+/**
+ * forward 번역문에 한글이 있으면 번역되지 않은 것으로 보아 버린다(FR-07: 그대로 두면 한국어 원문이
+ * 역번역 요청에 실린다). back 역번역문은 한국어라 검사하지 않는다
+ */
+function isUsable(text: string, direction: TranslateDirection): boolean {
+  return direction === 'back' || !containsHangul(text)
 }
 
 /**
@@ -147,8 +159,9 @@ function firstTextById(output: ModelOutput): ReadonlyMap<string, string> {
 function toResponse(
   requestItems: readonly TranslateItem[],
   output: ModelOutput,
+  direction: TranslateDirection,
 ): TranslateResponse {
-  const texts = firstTextById(output)
+  const texts = firstTextById(output, direction)
   const items = requestItems.flatMap(({ id }) => {
     const text = texts.get(id)
     return text === undefined ? [] : [{ id, text }]
@@ -193,7 +206,7 @@ export function createTranslateHandler(deps: TranslateDeps): TranslateHandler {
     )
     // 형식 오류 2번·업스트림 실패는 모두 502(재요청 정책은 callStructured가 정한다)
     if (!result.ok) return errorResponse(502, MESSAGE_AI_FAILED)
-    return jsonResponse(200, toResponse(items, result.data))
+    return jsonResponse(200, toResponse(items, result.data, direction))
   }
 }
 

@@ -12,7 +12,13 @@ import {
   translateBatches,
 } from './translateBatch.ts'
 import type { TranslateDirection } from './translateContract.ts'
-import { isBackText, isForwardText, needsTranslation, translatedText } from './translateRules.ts'
+import {
+  forwardText,
+  isBackText,
+  isForwardText,
+  needsTranslation,
+  translatedText,
+} from './translateRules.ts'
 
 /**
  * 진행률 알림. 순서는 organize → check → translate… → back… → done.
@@ -87,7 +93,7 @@ function forwardItems(sentences: readonly Sentence[]): TranslateBatchItem[] {
 /** back 대상: forward 성공 중 번역문이 back 기준을 통과하는 문장. 넘는 번역문은 보내지 않고 backFailed가 된다 */
 function backItems(forward: Outcomes): TranslateBatchItem[] {
   return [...forward].flatMap(([id, outcome]) => {
-    const text = translatedText(outcome)
+    const text = forwardText(outcome)
     return text !== undefined && isBackText(text) ? [{ id, text }] : []
   })
 }
@@ -96,7 +102,7 @@ function backItems(forward: Outcomes): TranslateBatchItem[] {
 function applyOutcome(s: Sentence, forward: Outcomes, back: Outcomes): Sentence {
   if (!needsTranslation(s)) return s
   const { translated: _t, backTranslated: _b, ...base } = s
-  const translated = translatedText(forward.get(s.id))
+  const translated = forwardText(forward.get(s.id))
   if (translated === undefined) return { ...base, translateState: 'forwardFailed' }
   const backTranslated = translatedText(back.get(s.id))
   if (backTranslated === undefined) return { ...base, translated, translateState: 'backFailed' }

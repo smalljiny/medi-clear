@@ -10,6 +10,10 @@ import type { TranslateRequest, TranslateResponse } from './translateContract.ts
 type TranslateResult = CallApiResult<TranslateResponse>
 type Responder = (request: TranslateRequest) => TranslateResult | Promise<TranslateResult>
 
+/** 가짜 번역문: 한글을 같은 길이의 h로 바꿔 감싼다(한글이 든 번역문은 실패로 본다, FR-07) */
+const en = (ko: string): string =>
+  `EN(${ko.replace(/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/g, 'h')})`
+
 /** 원문을 감싸 돌려주는 응답(forward: EN(..), back: 원래 한국어 그대로) */
 function echoBack(ko: string): Responder {
   return (request) => ({
@@ -17,7 +21,7 @@ function echoBack(ko: string): Responder {
     data: {
       items: request.items.map((item) => ({
         id: item.id,
-        text: request.direction === 'forward' ? `EN(${item.text})` : ko,
+        text: request.direction === 'forward' ? en(item.text) : ko,
       })),
       failedIds: [],
     },
@@ -244,7 +248,7 @@ describe('retrySentence — backFailed', () => {
     const result = await retrySentence(state, 'm3', { api })
     expect(translate.mock.calls.map(([r]) => r.direction)).toEqual(['forward', 'back'])
     const s = find(result.state, 'm3')
-    expect(s.translated).toBe(`EN(${M3_KO})`)
+    expect(s.translated).toBe(en(M3_KO))
     expect(s.translateState).toBe('ok')
   })
 })
@@ -257,11 +261,11 @@ describe('retrySentence — forward → back', () => {
 
     expect(translate.mock.calls.map(([r]) => r)).toEqual([
       { direction: 'forward', lang: 'en', items: [{ id: 'm3', text: M3_KO }] },
-      { direction: 'back', lang: 'en', items: [{ id: 'm3', text: `EN(${M3_KO})` }] },
+      { direction: 'back', lang: 'en', items: [{ id: 'm3', text: en(M3_KO) }] },
     ])
     const s = find(result.state, 'm3')
     expect(s.translateState).toBe('ok')
-    expect(s.translated).toBe(`EN(${M3_KO})`)
+    expect(s.translated).toBe(en(M3_KO))
     expect(s.backTranslated).toBe(M3_KO)
     expect(s.confirmed).toBe(false)
     expect(s.reasons).toEqual([STAGE_A_REASON])
@@ -276,10 +280,10 @@ describe('retrySentence — forward → back', () => {
     const result = await retrySentence(state, 'm3', { api })
     expect(translate.mock.calls.map(([r]) => [r.direction, r.items])).toEqual([
       ['forward', [{ id: 'm3', text: newKo }]],
-      ['back', [{ id: 'm3', text: `EN(${newKo})` }]],
+      ['back', [{ id: 'm3', text: en(newKo) }]],
     ])
     const s = find(result.state, 'm3')
-    expect(s.translated).toBe(`EN(${newKo})`)
+    expect(s.translated).toBe(en(newKo))
     expect(s.backTranslated).toBe(newKo)
     expect(s.translateState).toBe('ok')
     expect(s.confirmed).toBe(false)
@@ -290,6 +294,8 @@ describe('retrySentence — forward → back', () => {
     ['호출 실패 network', sequence(fail('network')), 'network'],
     ['failedIds', sequence(ok([], ['m3'])), 'aiFailed'],
     ['빈 번역문', sequence(ok([{ id: 'm3', text: ' ' }])), 'aiFailed'],
+    ['한국어 원문 그대로(FR-07)', sequence(ok([{ id: 'm3', text: M3_KO }])), 'aiFailed'],
+    ['한글이 섞인 번역문(FR-07)', sequence(ok([{ id: 'm3', text: `Avoid ${M3_KO}` }])), 'aiFailed'],
     [
       'api가 던짐',
       () => {
@@ -314,6 +320,21 @@ describe('retrySentence — forward → back', () => {
       expectOthersUnchanged(state, result.state)
     },
   )
+
+  it('backFailed인데 translated에 한글이 있으면 back에 보내지 않고 forward → back(FR-07)', async () => {
+    const state = stateWith((s) => ({
+      ...withoutTranslation(s),
+      translated: M3_KO,
+      translateState: 'backFailed',
+    }))
+    const { api, translate } = mockApi(echoBack(M3_KO))
+    const result = await retrySentence(state, 'm3', { api })
+    expect(translate.mock.calls.map(([r]) => [r.direction, r.items])).toEqual([
+      ['forward', [{ id: 'm3', text: M3_KO }]],
+      ['back', [{ id: 'm3', text: en(M3_KO) }]],
+    ])
+    expect(find(result.state, 'm3').translateState).toBe('ok')
+  })
 
   it('forward 성공 뒤 back 실패 → backFailed(translated 유지) + 마지막 호출의 kind', async () => {
     const state = forwardFailedState()

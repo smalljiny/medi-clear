@@ -439,6 +439,38 @@ describe('translate handler', () => {
       })
     })
 
+    it('forward 번역문에 한글이 있으면 번역되지 않은 것으로 보아 failedIds에 넣는다(FR-07)', async () => {
+      const fetchImpl = fetchReturning(
+        outputCompletion([
+          { id: 'm:0', text: '하루 두 번 드세요.' },
+          { id: 'm:1', text: 'Avoid 짠 음식.' },
+          { id: 'd:2', text: 'Three times a day.' },
+        ]),
+      )
+      const handler = createTranslateHandler({ fetchImpl, env: ENV })
+      const response = await handler(jsonRequest(simpleRequest()))
+      expect(await response.json()).toEqual({
+        items: [{ id: 'd:2', text: 'Three times a day.' }],
+        failedIds: ['m:0', 'm:1'],
+      })
+    })
+
+    it('back 역번역문은 한국어라 한글이 있어도 그대로 돌려준다', async () => {
+      const fetchImpl = fetchReturning(
+        outputCompletion([{ id: 'm:0', text: '하루 두 번 드세요.' }]),
+      )
+      const handler = createTranslateHandler({ fetchImpl, env: ENV })
+      const request = simpleRequest({
+        direction: 'back',
+        items: [{ id: 'm:0', text: 'Take twice a day.' }],
+      })
+      const response = await handler(jsonRequest(request))
+      expect(await response.json()).toEqual({
+        items: [{ id: 'm:0', text: '하루 두 번 드세요.' }],
+        failedIds: [],
+      })
+    })
+
     it('같은 id의 앞 항목이 공백뿐이면 공백이 아닌 첫 항목을 쓴다', async () => {
       const fetchImpl = fetchReturning(
         outputCompletion([
