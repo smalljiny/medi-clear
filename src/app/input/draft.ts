@@ -6,7 +6,8 @@ import { strings } from '../strings.ko.ts'
 // BookletInputSchema의 검사기를 그대로 꺼내 써서 폼 판정과 스키마 판정이 어긋나지 않게 한다
 const DateSchema = BookletInputSchema.shape.dischargeDate
 const TimeSchema = BookletInputSchema.shape.nextVisit.unwrap().shape.time.unwrap()
-const WARD_PHONE_PATTERN = /^[0-9-]{9,13}$/
+/** 병동 전화 형식(숫자와 - 9~13자). 확인 화면 병동 전화 칸도 같은 규칙을 쓴다 */
+export const WARD_PHONE_PATTERN = /^[0-9-]{9,13}$/
 
 export interface DraftValidation {
   readonly blockers: readonly string[]

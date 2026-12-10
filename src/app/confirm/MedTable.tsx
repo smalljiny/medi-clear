@@ -33,6 +33,10 @@ export interface MedTableProps {
   readonly retrySentence?: RetrySentenceFn
   /** 확인 화면이 문장 표와 함께 쓰는 다시 번역 상태(P-5). 없으면 표 안에서 만든다 */
   readonly retranslate?: Retranslate
+  /** 확인 화면이 렌더마다 한 번 계산한 잠금 판정. 없으면 표 안에서 계산한다 */
+  readonly check?: BookletCheck
+  /** "다시 번역 중" 상태 영역을 표 안에 둘지(확인 화면은 화면에 하나만 두므로 끈다). 기본 true */
+  readonly showBusyStatus?: boolean
 }
 
 /** 지금 행(roving tabindex의 Tab 정지점)과 행 포커스 이동 */
@@ -201,11 +205,13 @@ export function MedTable({
   sourceText,
   retrySentence,
   retranslate,
+  check: given,
+  showBusyStatus = true,
 }: MedTableProps) {
   const own = useRetranslate(retrySentence)
   const shared = retranslate ?? own
-  // 렌더마다 한 번만 잠금 판정을 계산해 행 상태와 확인 거절에 함께 쓴다
-  const check = useMemo(() => computeLock(state), [state])
+  // 렌더마다 한 번만 잠금 판정을 계산해 행 상태와 확인 거절에 함께 쓴다(화면이 넘기면 그 값을 쓴다)
+  const check = useMemo(() => given ?? computeLock(state), [given, state])
   const rows = useMemo(() => medRows(state, check), [state, check])
   const roving = useRovingMed(rows.length)
   const isMounted = useIsMounted()
@@ -214,9 +220,11 @@ export function MedTable({
   return (
     <div className="med-table">
       {/* 상태 영역은 늘 두고 내용만 바꿔야 읽기 프로그램이 바뀜을 알린다 */}
-      <p className="med-table__busy" role="status">
-        {shared.busy ? strings.confirmTable.busy : ''}
-      </p>
+      {showBusyStatus && (
+        <p className="med-table__busy" role="status">
+          {shared.busy ? strings.confirmTable.busy : ''}
+        </p>
+      )}
       <div className="med-table__layout">
         <table>
           <caption>{text.caption}</caption>

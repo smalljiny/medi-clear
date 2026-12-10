@@ -196,6 +196,13 @@ export const strings = {
     empty: '뺀 문장이 없습니다',
     restore: '되돌리기',
   },
+  confirmScreen: {
+    summary: (confirmed: number, total: number, red: number, yellow: number) =>
+      `확인 ${confirmed}/${total} · 빨강 ${red} · 노랑 ${yellow}`,
+    sentencesTitle: '문장과 약 확인',
+    output: '인쇄 · QR 만들기',
+    lockTitle: '출력하려면',
+  },
 } as const
 
 // 오류 종류별 문구. Record라 ApiErrorKind에 종류가 늘면 타입 검사가 빠진 문구를 잡는다
