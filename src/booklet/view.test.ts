@@ -6,6 +6,8 @@ import type { Lang, Medication } from '../domain/index.ts'
 import { fillDoseWith } from '../phrases/fillDose.ts'
 import { loadPhrases, type PhraseData } from '../phrases/load.ts'
 import type { LanguageFile } from '../phrases/schema.ts'
+import { type Raw, remove } from '../phrases/testFixtures.ts'
+import type { HelpLine } from './helpLines.ts'
 import { type BookletPayload, type PayloadMed, toPayload } from './payload.ts'
 import { buildView } from './view.ts'
 import type { BookletView, Chapter, ChapterId, MedView } from './viewTypes.ts'
@@ -80,6 +82,13 @@ function firstMed(view: BookletView): MedView {
   const med = chapter(view, 'myMeds').meds[0]
   if (med === undefined) throw new Error('약 없음')
   return med
+}
+
+// 언어 파일의 fixed 점 경로 하나를 뺀 문장 데이터(원본은 그대로)
+function withoutFixed(lang: 'ko' | Lang, path: string): PhraseData {
+  const file = PHRASES.languages[lang]
+  const fixed = remove(file.fixed as Raw, path) as LanguageFile['fixed']
+  return { ...PHRASES, languages: { ...PHRASES.languages, [lang]: { ...file, fixed } } }
 }
 
 // 언어 파일 하나를 바꾼 문장 데이터(원본은 그대로)
@@ -352,6 +361,12 @@ describe('buildView: 사전에 없는 코드', () => {
     expect(buildView(basePayload(), phrases)).toEqual({ ok: false, missing: ['slots.noon'] })
   })
 
+  it('약이 없어도 기록표 머리글의 시점 이름이 없으면 slots.<slot>', () => {
+    const phrases = withFile('en', (file) => ({ ...file, slots: without(file.slots, 'noon') }))
+    const payload = { ...basePayload(), meds: [] }
+    expect(buildView(payload, phrases)).toEqual({ ok: false, missing: ['slots.noon'] })
+  })
+
   it('없는 식사 코드 → meals.<code>', () => {
     const payload = {
       ...basePayload(),
@@ -401,11 +416,6 @@ describe('buildView: 사전에 없는 코드', () => {
       missing: ['fixed.chapters.help', 'fixed.aiNote'],
     })
   })
-
-  it('정상 약이 없으면 시점 이름이 빠져도 통과한다', () => {
-    const phrases = withFile('en', (file) => ({ ...file, slots: without(file.slots, 'noon') }))
-    expect(buildView({ ...basePayload(), meds: [] }, phrases).ok).toBe(true)
-  })
 })
 
 describe('buildView: 예시와 불변성', () => {
@@ -419,5 +429,193 @@ describe('buildView: 예시와 불변성', () => {
     const before = structuredClone(payload)
     buildView(payload, PHRASES)
     expect(payload).toEqual(before)
+  })
+})
+
+// 기록표·도움 전화·질문 쪽·응급 카드(Story 5)
+const fixedOf = (lang: 'ko' | Lang, path: string): string => {
+  const found = path
+    .split('.')
+    .reduce<unknown>(
+      (node, key) =>
+        typeof node === 'object' && node !== null
+          ? (node as Record<string, unknown>)[key]
+          : undefined,
+      PHRASES.languages[lang].fixed,
+    )
+  if (typeof found !== 'string') throw new Error(`fixed 문구 없음: ${lang} ${path}`)
+  return found
+}
+
+const regularWithDays = (days: number): PayloadMed => ({ ...REGULAR_MED, days })
+
+describe('buildView: 기록표', () => {
+  const rowsOf = (meds: PayloadMed[], dischargeDate = '2026-12-01') =>
+    chapter(viewOf({ ...basePayload(), dischargeDate, meds }), 'record').dates
+
+  it.each([
+    [3, 7],
+    [7, 7],
+    [10, 10],
+    [14, 14],
+    [30, 14],
+  ])('정상 약 최대 days %i → %i줄', (days, rows) => {
+    expect(rowsOf([regularWithDays(2), regularWithDays(days)])).toHaveLength(rows)
+  })
+
+  it('약이 없으면 7줄', () => {
+    expect(rowsOf([])).toHaveLength(7)
+  })
+
+  it('자유 용법 약만 있으면 7줄', () => {
+    expect(rowsOf([{ id: { name: '약정' }, irregular: true }])).toHaveLength(7)
+  })
+
+  it('칸이 비어 뷰에서 이름만 보이는 정상 약도 페이로드의 days로 센다', () => {
+    expect(rowsOf([{ ...REGULAR_MED, slots: [], days: 10 }])).toHaveLength(10)
+  })
+
+  it('날짜는 퇴원일부터 하루씩, 월·연도를 넘긴다', () => {
+    expect(rowsOf([regularWithDays(7)], '2026-12-28')).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ])
+  })
+
+  it('윤년 2월 말도 하루씩 넘긴다', () => {
+    expect(rowsOf([], '2028-02-27').slice(0, 4)).toEqual([
+      '2028-02-27',
+      '2028-02-28',
+      '2028-02-29',
+      '2028-03-01',
+    ])
+  })
+
+  it('열 머리글은 fixed.record.*, 복용 칸은 시점 순서의 slots 이름', () => {
+    const file = PHRASES.languages.vi
+    const record = chapter(viewOf(basePayload('vi')), 'record')
+    expect(record.headers).toEqual({
+      date: fixedOf('vi', 'record.date'),
+      temperature: fixedOf('vi', 'record.temperature'),
+      pain: fixedOf('vi', 'record.pain'),
+      dose: fixedOf('vi', 'record.dose'),
+    })
+    expect(record.slots).toEqual([
+      { slot: 'morning', label: file.slots.morning },
+      { slot: 'noon', label: file.slots.noon },
+      { slot: 'evening', label: file.slots.evening },
+      { slot: 'bedtime', label: file.slots.bedtime },
+    ])
+  })
+})
+
+describe('buildView: 도움 전화', () => {
+  it('JSON 순서로 3줄, 이름·운영 시간은 책자 언어 fixed.help.<id>.*, 번호는 JSON', () => {
+    const help = chapter(viewOf(basePayload('th')), 'help')
+    expect(help.lines).toEqual([
+      {
+        id: '1345',
+        tel: '1345',
+        name: fixedOf('th', 'help.1345.name'),
+        hours: fixedOf('th', 'help.1345.hours'),
+      },
+      {
+        id: 'danuri',
+        tel: '1577-1366',
+        name: fixedOf('th', 'help.danuri.name'),
+        hours: fixedOf('th', 'help.danuri.hours'),
+      },
+      {
+        id: '119',
+        tel: '119',
+        name: fixedOf('th', 'help.119.name'),
+        hours: fixedOf('th', 'help.119.hours'),
+      },
+    ])
+  })
+
+  it('주입한 목록의 순서와 번호를 그대로 쓴다', () => {
+    const lines: HelpLine[] = [
+      { id: '119', tel: '119', hoursKey: 'help.119.hours' },
+      { id: '1345', tel: '1345-0', hoursKey: 'help.1345.hours' },
+    ]
+    const result = buildView(basePayload(), PHRASES, lines)
+    if (!result.ok) throw new Error('뷰가 만들어져야 한다')
+    expect(chapter(result.view, 'help').lines.map(({ id, tel }) => ({ id, tel }))).toEqual([
+      { id: '119', tel: '119' },
+      { id: '1345', tel: '1345-0' },
+    ])
+  })
+})
+
+describe('buildView: 질문 쪽', () => {
+  it('추천 질문 3개를 책자 언어와 한국어로, 빈 줄 6개', () => {
+    const questions = chapter(viewOf(basePayload('zh')), 'questions')
+    expect(questions.questions).toEqual(
+      ['q1', 'q2', 'q3'].map((q) => ({
+        text: fixedOf('zh', `questions.${q}`),
+        ko: fixedOf('ko', `questions.${q}`),
+      })),
+    )
+    expect(questions.blankLines).toBe(6)
+  })
+})
+
+describe('buildView: 응급 카드', () => {
+  const bilingual = (path: string) => ({ text: fixedOf('en', path), ko: fixedOf('ko', path) })
+
+  it('항목 이름은 책자 언어 + 한국어', () => {
+    expect(chapter(viewOf(basePayload()), 'emergency').labels).toEqual({
+      procedures: bilingual('emergency.procedures'),
+      meds: bilingual('emergency.meds'),
+      allergies: bilingual('emergency.allergies'),
+      wardPhone: bilingual('emergency.wardPhone'),
+    })
+  })
+
+  it('값은 수술·시술·알레르기 한국어 원문, 약은 사전 names.ko(미등재는 제품명), 병동 전화', () => {
+    const payload = {
+      ...basePayload(),
+      meds: [
+        REGULAR_MED,
+        { id: { name: '사전에없는약정' }, irregular: true as const },
+        { ...REGULAR_MED, slots: [] },
+      ],
+    }
+    expect(chapter(viewOf(payload), 'emergency')).toMatchObject({
+      procedures: '담낭 절제술',
+      allergies: '페니실린',
+      meds: [PHRASES.ingredients.entries.C08CA01?.names.ko, '사전에없는약정', '암로디핀'],
+      wardPhone: '02-1234-5678',
+    })
+  })
+
+  it('수술·시술·알레르기가 없으면 키가 없다', () => {
+    const emergency = chapter(viewOf({ ...basePayload(), emergency: {}, meds: [] }), 'emergency')
+    expect(emergency).not.toHaveProperty('procedures')
+    expect(emergency).not.toHaveProperty('allergies')
+    expect(emergency.meds).toEqual([])
+  })
+})
+
+describe('buildView: Story 5 고정 문구가 없을 때', () => {
+  it.each([
+    ['en', 'record.pain', 'fixed.record.pain'],
+    ['en', 'help.danuri.hours', 'fixed.help.danuri.hours'],
+    ['en', 'help.119.name', 'fixed.help.119.name'],
+    ['en', 'questions.q2', 'fixed.questions.q2'],
+    ['en', 'emergency.meds', 'fixed.emergency.meds'],
+    ['ko', 'questions.q3', 'ko:fixed.questions.q3'],
+    ['ko', 'emergency.wardPhone', 'ko:fixed.emergency.wardPhone'],
+  ] as const)('%s fixed.%s → %s', (lang, path, expected) => {
+    expect(buildView(basePayload(), withoutFixed(lang, path))).toEqual({
+      ok: false,
+      missing: [expected],
+    })
   })
 })

@@ -89,11 +89,67 @@ export interface NextVisitChapter extends ChapterBase<'nextVisit'> {
   readonly sentences: readonly ViewSentence[]
 }
 
-// 기록표·도움 전화·질문 쪽·응급 카드 내용은 다음 Story에서 더한다
-export type RecordChapter = ChapterBase<'record'>
-export type HelpChapter = ChapterBase<'help'>
-export type QuestionsChapter = ChapterBase<'questions'>
-export type EmergencyChapter = ChapterBase<'emergency'>
+/** 기록표 열 머리글(책자 언어 fixed.record.*) */
+export interface RecordHeaders {
+  readonly date: string
+  readonly temperature: string
+  readonly pain: string
+  readonly dose: string
+}
+
+/** 기록표 복용 칸 머리글(시점 순서) */
+export interface RecordSlotHeader {
+  readonly slot: SlotName
+  readonly label: string
+}
+
+/** 기록표: 퇴원일부터 하루씩 7~14줄(YYYY-MM-DD) */
+export interface RecordChapter extends ChapterBase<'record'> {
+  readonly headers: RecordHeaders
+  readonly slots: readonly RecordSlotHeader[]
+  readonly dates: readonly string[]
+}
+
+/** 도움 전화 한 줄: 이름·운영 시간은 책자 언어, 번호는 help-lines.json */
+export interface HelpLineView {
+  readonly id: string
+  readonly name: string
+  readonly hours: string
+  readonly tel: string
+}
+
+export interface HelpChapter extends ChapterBase<'help'> {
+  readonly lines: readonly HelpLineView[]
+}
+
+/** 책자 언어 문구와 같은 키의 한국어 문구(병기) */
+export interface BilingualText {
+  readonly text: string
+  readonly ko: string
+}
+
+/** 질문 쪽: 추천 질문 3개(책자 언어 + 한국어)와 적을 빈 줄 수 */
+export interface QuestionsChapter extends ChapterBase<'questions'> {
+  readonly questions: readonly BilingualText[]
+  readonly blankLines: number
+}
+
+/** 응급 카드 항목 이름(책자 언어 + 한국어) */
+export interface EmergencyLabels {
+  readonly procedures: BilingualText
+  readonly meds: BilingualText
+  readonly allergies: BilingualText
+  readonly wardPhone: BilingualText
+}
+
+/** 응급 카드: 값은 한국어 원문(수술·시술·알레르기는 있을 때만), 약은 한국어 성분명 또는 제품명 */
+export interface EmergencyChapter extends ChapterBase<'emergency'> {
+  readonly labels: EmergencyLabels
+  readonly procedures?: string
+  readonly allergies?: string
+  readonly meds: readonly string[]
+  readonly wardPhone: string
+}
 
 export type Chapter =
   | CoverChapter
