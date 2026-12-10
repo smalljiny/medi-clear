@@ -2,12 +2,14 @@
 // 순수 함수다. 문장 데이터는 인자로 받아(번들 조회 함수를 쓰지 않는다) 테스트에서 주입할 수 있다.
 // 사전에 없는 코드가 하나라도 있으면 뷰를 만들지 않고 빠진 코드 목록을 돌려준다(데이터 버전 차이)
 import type { Medication, Section } from '../domain/index.ts'
-import { isPlainObject } from '../phrases/consistency.ts'
 import type { IngredientIndex } from '../phrases/dictionary.ts'
 import { fillDoseWith } from '../phrases/fillDose.ts'
 import type { PhraseData } from '../phrases/load.ts'
 import { type LanguageFile, SLOT_KEYS } from '../phrases/schema.ts'
+import { HELP_LINES, type HelpLine } from './helpLines.ts'
 import type { BookletPayload, PayloadItem, PayloadMed, PayloadMedId } from './payload.ts'
+import { extraChapters, extraFixedPaths, koMissing } from './viewExtras.ts'
+import { fixedText, medNameBy, own } from './viewLookup.ts'
 import {
   type BookletView,
   type BuildViewResult,
@@ -22,76 +24,81 @@ import {
   type ViewSentence,
 } from './viewTypes.ts'
 
-type Lookup = Readonly<Record<string, string>>
 type RegularMed = Extract<PayloadMed, { irregular: false }>
 
 const LABEL_KEYS = ['langName', 'disclaimer', 'aiBadge', 'aiNote', 'scanQr'] as const
 
-// 프로토타입 키(`toString` 등)를 값으로 잡지 않는 조회
-const own = (table: Lookup, key: string): string | undefined =>
-  Object.hasOwn(table, key) ? table[key] : undefined
-
-// `fixed`의 점 경로(예: chapters.cover) 문구. 중간 단계가 없거나 문자열이 아니면 undefined
-function fixedText(file: LanguageFile, path: string): string | undefined {
-  const found = path.split('.').reduce<unknown>((node, key) => {
-    return isPlainObject(node) && Object.hasOwn(node, key) ? node[key] : undefined
-  }, file.fixed)
-  return typeof found === 'string' ? found : undefined
-}
-
-/** 페이로드를 장 목록으로 바꾼다. 사전에 없는 코드가 있으면 `{ ok: false, missing }` */
-export function buildView(payload: BookletPayload, phrases: PhraseData): BuildViewResult {
+/**
+ * 페이로드를 장 목록으로 바꾼다. 사전에 없는 코드가 있으면 `{ ok: false, missing }`.
+ * 도움 전화 목록은 기본이 번들 help-lines.json이고, 테스트에서 주입할 수 있다
+ */
+export function buildView(
+  payload: BookletPayload,
+  phrases: PhraseData,
+  helpLines: readonly HelpLine[] = HELP_LINES,
+): BuildViewResult {
   const file = phrases.languages[payload.lang]
-  const missing = collectMissing(payload, file, phrases.ingredients)
+  const sources: Sources = { file, ko: phrases.languages.ko, helpLines }
+  const missing = collectMissing(payload, sources, phrases.ingredients)
   if (missing.length > 0) return { ok: false, missing }
   const view: BookletView = {
     lang: payload.lang,
     labels: labels(file),
-    chapters: chapters(payload, file, phrases.ingredients),
+    chapters: chapters(payload, sources, phrases.ingredients),
   }
   return { ok: true, view }
 }
 
-// 빠진 코드를 만난 순서(고정 문구 → 문장 → 약)로 중복 없이 모은다
+// 책자 언어 파일·병기용 ko 파일·도움 전화 목록
+interface Sources {
+  readonly file: LanguageFile
+  readonly ko: LanguageFile
+  readonly helpLines: readonly HelpLine[]
+}
+
+// 빠진 코드를 만난 순서(책자 언어 고정 문구 → ko 고정 문구 → 문장 → 약)로 중복 없이 모은다.
+// 책자 언어는 ko가 아니므로(LangSchema) ko 파일 경로는 `ko:fixed.<경로>`로 따로 적는다
 function collectMissing(
   payload: BookletPayload,
-  file: LanguageFile,
+  { file, ko, helpLines }: Sources,
   ingredients: IngredientIndex,
 ): string[] {
-  const fixedPaths = [...CHAPTER_IDS.map((id) => `chapters.${id}`), ...LABEL_KEYS]
+  const fixedPaths = [
+    ...CHAPTER_IDS.map((id) => `chapters.${id}`),
+    ...LABEL_KEYS,
+    ...extraFixedPaths(helpLines),
+  ]
   const fixed = fixedPaths.filter((path) => fixedText(file, path) === undefined)
   const education = payload.sections
     .flatMap((section) => section.items)
     .flatMap((item) =>
       item.k === 'p' && own(file.education, item.code) === undefined ? [item.code] : [],
     )
+  // 시점 이름은 약 시간표뿐 아니라 기록표 머리글에도 쓰므로 약 구성과 관계없이 항상 검사한다
+  const slots = SLOT_KEYS.filter((key) => own(file.slots, key) === undefined)
   const meds = payload.meds.flatMap((med) => medMissing(med, file, ingredients))
   return [
     ...new Set([
       ...fixed.map((path) => `fixed.${path}`),
+      ...koMissing(ko),
+      ...slots.map((key) => `slots.${key}`),
       ...education.map((code) => `education.${code}`),
       ...meds,
     ]),
   ]
 }
 
-// 약 하나에 필요한 사전 성분·단위·시점 이름(시간표 4칸)·식사 조건
+// 약 하나에 필요한 사전 성분·단위·식사 조건(시점 이름은 collectMissing이 항상 검사한다)
 function medMissing(med: PayloadMed, file: LanguageFile, ingredients: IngredientIndex): string[] {
   const { id } = med
   const ingredient =
     'atc' in id && !Object.hasOwn(ingredients.entries, id.atc) ? [`ingredients.${id.atc}`] : []
   if (med.irregular) return ingredient
   const unit = own(file.units, med.unitCode) === undefined ? [`units.${med.unitCode}`] : []
-  const slots = SLOT_KEYS.filter((key) => own(file.slots, key) === undefined)
   const meals = med.slots.flatMap(({ mealCode }) =>
     mealCode !== undefined && own(file.meals, mealCode) === undefined ? [mealCode] : [],
   )
-  return [
-    ...ingredient,
-    ...unit,
-    ...slots.map((key) => `slots.${key}`),
-    ...meals.map((code) => `meals.${code}`),
-  ]
+  return [...ingredient, ...unit, ...meals.map((code) => `meals.${code}`)]
 }
 
 // 아래 함수들은 collectMissing을 통과한 뒤에만 불린다. `?? 키` 대체값은 타입 좁히기용이다
@@ -108,7 +115,7 @@ function labels(file: LanguageFile): ViewLabels {
 
 function chapters(
   payload: BookletPayload,
-  file: LanguageFile,
+  { file, ko, helpLines }: Sources,
   ingredients: IngredientIndex,
 ): Chapter[] {
   const title = (id: ChapterId) => fixedText(file, `chapters.${id}`) ?? id
@@ -134,10 +141,7 @@ function chapters(
       ...(nextVisit === undefined ? {} : { nextVisit }),
       sentences: sentencesOf('nextVisit'),
     },
-    { id: 'record', title: title('record') },
-    { id: 'help', title: title('help') },
-    { id: 'questions', title: title('questions') },
-    { id: 'emergency', title: title('emergency') },
+    ...extraChapters({ payload, file, ko, ingredients, helpLines, title }),
   ]
 }
 
@@ -159,10 +163,7 @@ function toSentence(item: PayloadItem, file: LanguageFile): ViewSentence {
 
 // 약 이름: 사전 등재면 zh는 innZh·그 밖은 inn, 미등재면 제품명
 function medName(id: PayloadMedId, payload: BookletPayload, ingredients: IngredientIndex): string {
-  if (!('atc' in id)) return id.name
-  const entry = Object.hasOwn(ingredients.entries, id.atc) ? ingredients.entries[id.atc] : undefined
-  if (entry === undefined) return id.atc
-  return payload.lang === 'zh' ? entry.names.innZh : entry.names.inn
+  return medNameBy(id, ingredients, (names) => (payload.lang === 'zh' ? names.innZh : names.inn))
 }
 
 // 정상 약은 시간표와 복용 문장, 자유 용법 약은 이름 + 자유 용법 문장.
